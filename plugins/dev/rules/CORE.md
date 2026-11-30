@@ -32,7 +32,9 @@ When a fix fails in a way its assumed cause did not predict, or before a third f
 
 Failed fix-and-verify attempts at the same failure count against a limit of three; each grant from the user adds three. When the count reaches the limit, stop and report what you tried, what happened, and the evidence or decision you need; stop sooner when attempts yield no new evidence. Diagnosis that makes no lasting change and other authorized work may continue.
 
-The failed-fix count persists across hypotheses, delegation, and sessions until verification passes. Record it as `Failed fixes: <n>/<limit> — <failure>`, such as `Failed fixes: 3/3`, in a [handoff](../skills/handoff/SKILL.md). For a plan approved or later, the count is the one `dev-stack.js fix-failed` logs, which spans every failure on the plan ([plan.md — Review rounds](plan.md#review-rounds)).
+The failed-fix count persists across hypotheses, delegation, and sessions until verification passes. Record it as `Failed fixes: <n>/<limit> — <failure>`, such as `Failed fixes: 3/3`, in a [handoff](../skills/handoff/SKILL.md).
+
+For a plan approved or later, [plan.md — Review rounds](plan.md#review-rounds) owns the count instead: `dev-stack.js fix-failed` logs it across every failure on the plan, and it restarts only where plan.md says.
 
 ## Load on demand
 
