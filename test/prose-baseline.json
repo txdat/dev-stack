@@ -1,16 +1,4 @@
 {
-  "plugins/dev/rules/frontend-design.md: For a new view, or a change the": {
-    "words": 58,
-    "sentence": 50
-  },
-  "plugins/dev/rules/frontend-design.md: When the project has no design system, the": {
-    "words": 44,
-    "sentence": 44
-  },
-  "plugins/dev/rules/frontend-design.md: Never add these unless the user or the": {
-    "words": 44,
-    "sentence": 44
-  },
   "plugins/dev/skills/fix-bug/SKILL.md: Write the reproduction test and any logging in": {
     "words": 104,
     "sentence": 62
