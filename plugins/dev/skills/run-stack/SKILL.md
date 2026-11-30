@@ -72,7 +72,7 @@ The table below owns how each event in it changes a plan's stops, Status, `Tip:`
 |---|---|---|---|---|
 | The plan's Status changes, other than by a review verdict; its spec or a spec below it changes; or its Branch's tip changes | as the change sets them | ends; reverting the change restores it | holds | unchanged |
 | A later stop | unchanged | replaced by the later stop | holds | unchanged |
-| `dev-stack.js resume <plan>` | unchanged | ends | ends; a `Failed fixes` stop at its limit takes the user's grant under [CORE.md — Work](../../rules/CORE.md#work) | at or past the limit, the limit becomes the current round plus 3 |
+| `dev-stack.js resume <plan>` | unchanged | ends | ends; a `Failed fixes` stop at its limit takes the user's grant under [plan.md — Review rounds](../../rules/plan.md#review-rounds) | at or past the limit, the limit becomes the current round plus 3 |
 | `dev-stack.js reopen <plan>`, for each plan it returns | `planning`, `Tip: -`; it returns the plan and every plan above it that is approved or later | ends | ends | both counts restart, with limit 3 |
 | `dev-stack.js auto-reopen <plan>`, for each plan it returns | as for `reopen` | ends, through the Status change | refuses | both counts restart, with limit 3 |
 

@@ -260,8 +260,8 @@ const LOG_VERBS = [
  * change only dev-stack or the user may make: a frozen or published plan changed, moved, or
  * deleted, an approved plan back below approved, a plan moved or deleted while the stack log holds
  * its lines, an unapproved plan moved to approved or later except by dev-stack approve, an approved
- * plan back to planning except by dev-stack auto-reopen, or a stack log that lost a stop, review, fix-failed,
- * or auto-reopen line, or gained a resume or reopen. A plan auto-approved during the command over a
+ * plan back to planning except by dev-stack auto-reopen, or a stack log that lost a stop, review,
+ * fix-failed, or auto-reopen line, or gained a resume or reopen. A plan auto-approved during the command over a
  * parent it restores below approved is restored too. A plan it restores loses the approve and
  * auto-reopened lines the command added for it, so its header and log agree. A command still
  * running after the call returns (a background job) is never compared, a forged log line it cannot
