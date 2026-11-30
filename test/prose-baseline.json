@@ -1,12 +1,4 @@
 {
-  "AGENTS.md: All code is TypeScript; Node 24 runs the": {
-    "words": 85,
-    "sentence": 56
-  },
-  "AGENTS.md: `core/` holds the workflow logic as synchronous code": {
-    "words": 98,
-    "sentence": 33
-  },
   "README.md: `dist/` is not committed: rebuild after each change": {
     "words": 70,
     "sentence": 45
