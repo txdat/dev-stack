@@ -1,7 +1,7 @@
 // The dev plugin's OpenCode V2 plugin: the rules as a system-prompt part, the skills and
 // /dev-stack-* commands registered in memory, the phase gates on a skill load and a typed
-// /dev-<skill>, the record guard and serial-test check on shell and edit calls, and the post check
-// that restores plans a shell call changed. OpenCode runs the plugin inside its server under Node,
+// /dev-<skill>, the record guard and serial-test check on shell, edit, and patch calls, and the
+// post check that restores plans a shell or patch call changed. OpenCode runs the plugin inside its server under Node,
 // so it calls core in-process, as the Pi extension and the DSH Host plugin do.
 //
 // A phase load is the `skill` tool, whose input is the skill ID alone. The plan a phase resolves is
@@ -14,6 +14,7 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { b, utf8 } from "../core/bytes.ts";
 import { type GateResult, gateContinue, skillSlug } from "../core/gate-check.ts";
+import { patchBlock } from "../core/patch.ts";
 import { stackCommand } from "../core/stack-command.ts";
 import { COMMANDS, RULE_FILES, RULES_MARK, rulesText } from "../hooks/commands.ts";
 import type {
@@ -31,7 +32,7 @@ import {
   gateCtx,
   gatedPhase,
   messageText,
-  patchTouchesGuarded,
+  patchText,
   plansIn,
   planText,
   serialDeny,
@@ -186,16 +187,21 @@ const beforeTool = async (ctx: OpenCodeContext, event: ToolHookBefore): Promise<
     if (reason !== undefined) throw new Error(reason);
     return;
   }
-  if (tool === "patch") {
-    if (patchTouchesGuarded(event.input))
-      throw new Error(
-        "[dev] Use the edit or write tool for changes under docs/plans, docs/runbook, and docs/architecture: the patch tool is not checked by the record guard.",
-      );
-    return;
-  }
-  if (tool !== "shell" && tool !== "write" && tool !== "edit") return;
+  if (tool !== "shell" && tool !== "write" && tool !== "edit" && tool !== "patch") return;
 
   const cwd = await cwdOf(ctx, sessionID);
+  if (tool === "patch") {
+    let reason: string | undefined;
+    try {
+      reason = patchBlock("patch", patchText(event.input), id, gateCtx(cwd), cwd);
+    } catch (e) {
+      const why = e instanceof Error ? e.message : String(e);
+      await warn(ctx, sessionID, `the record guard failed, patch ran unguarded: ${why}`);
+      return;
+    }
+    if (reason !== undefined) throw new Error(`[dev] ${reason}`);
+    return;
+  }
   const workdir = stringOf(objectOf(event.input)["workdir"]);
   const at = tool === "shell" && workdir !== "" ? path.resolve(cwd, workdir) : cwd;
   if (tool === "shell") {
@@ -225,9 +231,9 @@ const reportAfter = (event: ToolHookAfter, report: string): void => {
   event.error.message = event.error.message === "" ? report : `${event.error.message}\n\n${report}`;
 };
 
-/** After a shell call: compare the plans with the snapshot its pre check took and report. */
+/** After a shell or patch call: compare the plans with the snapshot its pre check took and report. */
 const afterTool = async (ctx: OpenCodeContext, event: ToolHookAfter): Promise<void> => {
-  if (event.tool !== "shell") return;
+  if (event.tool !== "shell" && event.tool !== "patch") return;
   const cwd = await cwdOf(ctx, event.sessionID);
   const verdict = check(bashPostCall(event.id, event.status === "error"), cwd);
   if (verdict === undefined) return;
@@ -236,7 +242,7 @@ const afterTool = async (ctx: OpenCodeContext, event: ToolHookAfter): Promise<vo
     await warn(
       ctx,
       event.sessionID,
-      `the plan check after the shell command failed, its changes went unchecked: ${verdict.error}`,
+      `the plan check after the ${event.tool} call failed, its changes went unchecked: ${verdict.error}`,
     );
 };
 
