@@ -1,15 +1,28 @@
-// Mechanical checks for the dev phases: a test-first proof commit, a diff's artifacts, and a
-// plan's PC Checks (../rules/plan.md#verification, ../skills/design-feature/SKILL.md#6-finish).
+// Mechanical checks for the dev phases: a test-first proof commit, a TC test's run at it, a diff's
+// artifacts, and a plan's PC Checks (../rules/plan.md#verification,
+// ../skills/design-feature/SKILL.md#6-finish).
 
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import { b, rowsOf, stripNewlines, utf8 } from "./bytes.ts";
 import { type Command, Exit, Output } from "./cli.ts";
-import { type Env, exitCode, git, isDir, isFile, readable, readBytes, spawnEnv } from "./sys.ts";
+import {
+  type Env,
+  exitCode,
+  git,
+  isDir,
+  isFile,
+  P,
+  readable,
+  readBytes,
+  run,
+  spawnEnv,
+} from "./sys.ts";
+import { DEFAULT_DEPS } from "./worktree.ts";
 
 const USAGE =
-  "usage: dev-check.js proof <commit> [--test path] [--stub path] | artifacts <base> [head] | pcs <plan> [--cwd dir] [PC-<n> ...]";
+  "usage: dev-check.js proof <commit> [--test path] [--stub path] | red <proof commit> [--refactor] --expect <test name> ... -- <command> [arg ...] | artifacts <base> [head] | pcs <plan> [--cwd dir] [PC-<n> ...]";
 
 const block = (text: string): never => {
   throw new Exit(1, `BLOCK ${text}\n`);
@@ -172,6 +185,73 @@ export const planPcs = (text: string): [string, string][] => {
 };
 
 /** Runs a Check as `timeout 120 bash -c "$cmd" </dev/null 2>&1` does: status and merged output. */
+/** How many lines of a test run's output red prints. */
+const RED_TAIL = 60;
+
+/**
+ * Runs a TC's test at its proof commit in a temporary detached worktree with the repository's
+ * dependencies linked (../rules/plan.md#verification). A `test(red)` test must fail, and a refactor's
+ * `test: baseline` test must pass. Either way its output must name each --expect test, so a run
+ * that fails to load, or selects no test, never counts.
+ */
+const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 => {
+  const sep = argv.indexOf("--");
+  if (sep < 2 || sep === argv.length - 1) usage();
+  const commit = argv[1] as string;
+  const expect: string[] = [];
+  let refactor = false;
+  for (let i = 2; i < sep; i++) {
+    if (argv[i] === "--refactor") refactor = true;
+    else if (argv[i] === "--expect" && i + 1 < sep) expect.push(argv[++i] as string);
+    else usage();
+  }
+  if (expect.length === 0 || expect.includes("")) usage();
+  const command = argv.slice(sep + 1);
+  const rv = git(["rev-parse", "--verify", "--quiet", "--end-of-options", `${commit}^{commit}`], {
+    cwd,
+    env,
+  });
+  if (rv.code !== 0) block(`unknown proof commit: ${commit}`);
+  const sha = stripNewlines(rv.stdout);
+  const top = git(["rev-parse", "--show-toplevel"], { cwd, env });
+  if (top.code !== 0) block(`not a Git repository: ${cwd}`);
+  const root = stripNewlines(top.stdout);
+  const dir = fs.mkdtempSync(`${os.tmpdir()}/dev-red-`);
+  const wt = `${b(dir)}/wt`;
+  let ran: ReturnType<typeof run>;
+  try {
+    const add = git(["worktree", "add", "--detach", "--quiet", wt, sha], { cwd, env });
+    if (add.code !== 0) block(`cannot create a worktree at ${sha}: ${stripNewlines(add.stderr)}`);
+    for (const d of DEFAULT_DEPS)
+      if (isDir(`${root}/${d}`) && !fs.existsSync(P(`${wt}/${d}`)))
+        fs.symlinkSync(P(`${root}/${d}`), P(`${wt}/${d}`));
+    ran = run(command, { cwd: wt, env });
+  } finally {
+    git(["worktree", "remove", "--force", wt], { cwd, env });
+    fs.rmSync(dir, { recursive: true, force: true });
+    git(["worktree", "prune"], { cwd, env });
+  }
+  const out = stripNewlines(`${ran.stdout}${ran.stderr}`);
+  o.out(`ran at ${sha}, exit ${ran.code}: ${command.join(" ")}\n`);
+  if (out !== "") for (const l of out.split("\n").slice(-RED_TAIL)) o.out(`  ${l}\n`);
+  if (ran.code === 126 || ran.code === 127)
+    block(`the command could not run at ${sha} (exit ${ran.code}); fix the command`);
+  const missing = expect.filter((name) => !out.includes(name));
+  if (refactor) {
+    if (ran.code !== 0) block(`a refactor's baseline test fails at ${sha}; it must pass there`);
+  } else if (ran.code === 0) block(`the test passes at ${sha}; a test(red) test must fail there`);
+  if (missing.length > 0)
+    block(
+      `the output never names ${missing.join(", ")}: the run did not reach the test, such as a load, import, or syntax failure, or a command that selects no test`,
+    );
+  o.out(
+    refactor
+      ? `PASS ${sha}: the baseline test passes\n`
+      : `PASS ${sha}: the test fails; read the output above to confirm it fails for the missing behavior\n`,
+  );
+  return { code: 0 };
+};
+
 const runCheck = (cmd: string, cwd: string, env: Env): { code: number; out: string } => {
   const dir = fs.mkdtempSync(`${os.tmpdir()}/dev-check-`);
   const file = `${dir}/out`;
@@ -254,11 +334,13 @@ export const devCheck: Command = (ctx) => {
     const r =
       sub === "proof"
         ? proof(ctx.cwd, ctx.env, ctx.argv, o)
-        : sub === "artifacts"
-          ? artifacts(ctx.cwd, ctx.env, ctx.argv, o)
-          : sub === "pcs"
-            ? pcs(ctx.cwd, ctx.env, ctx.argv, o)
-            : usage();
+        : sub === "red"
+          ? red(ctx.cwd, ctx.env, ctx.argv, o)
+          : sub === "artifacts"
+            ? artifacts(ctx.cwd, ctx.env, ctx.argv, o)
+            : sub === "pcs"
+              ? pcs(ctx.cwd, ctx.env, ctx.argv, o)
+              : usage();
     return o.done(r.code);
   } catch (e) {
     if (e instanceof Exit) {
