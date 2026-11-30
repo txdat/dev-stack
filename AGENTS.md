@@ -80,14 +80,6 @@ A harness is supported when its adapter runs the gates, injects `rules/`, and lo
 2. Its row in the [README.md](README.md) install table.
 3. Its driver in [test/autopilot-e2e.test.ts](test/autopilot-e2e.test.ts): autopilot's direct-edit lane, autopilot's plan-backed lane, run-stack's plan-backed lane, and the record guard's restore lane, which checks the plans after a shell call.
 
-## Review eval
-
-`plugins/dev/eval/` holds the seeded-defect fixtures, and [its README](plugins/dev/eval/README.md) owns their format, the grading rules, and the commands. The runner measures whether a review skill's prose catches a wrong plan or change, which no gate checks.
-
-1. Change a review skill's or a review rule's prose against a measured result: run the set before and after the change on each model the skill's frontmatter names, and report both caught counts.
-2. A `/recap` finding on a real session ranks the backlog for the next rule change; a fixture the runner reproduces ranks above a finding that no fixture reproduces.
-3. Add a fixture for each defect class the change is meant to catch: one seeded defect, the facets a correct finding states, and a reference answer that `check` grades.
-
 ## Code
 
 All code is TypeScript; Node 24 runs the CLIs, the gate, the build, and the tests. Tests run the `.ts` sources under Node, and `test/dist.test.ts` checks a fresh build.
