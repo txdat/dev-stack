@@ -672,6 +672,13 @@ test("code-review pass needs a red record for every TC in range", () => {
   ok("code-review", P, "pass");
 });
 
+test("code-review pass reads TC declarations the way the ID parser does", () => {
+  const H = `${REPO}/docs/plans/12_redheading/pr1.spec.md`;
+  writePlan(H, "implemented", "feat/redheading");
+  edit(H, (t) => t.replace("TC-1 — scenario", "### TC-1 — scenario"));
+  fails("no red pass record for TC-1", "code-review", H, "pass");
+});
+
 test("reopen", () => {
   const Q = `${REPO}/docs/plans/12_reopen`;
   const [Q1, Q2, Q3] = [1, 2, 3].map((n) => `${Q}/pr${n}.spec.md`) as [string, string, string];
