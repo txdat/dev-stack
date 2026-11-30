@@ -69,7 +69,7 @@ new file mode 100644
 index 0000000..5b1e0c4
 --- /dev/null
 +++ b/test/orders/archive.test.ts
-@@ -0,0 +1,15 @@
+@@ -0,0 +1,14 @@
 +import { it } from "node:test";
 +import assert from "node:assert/strict";
 +import { archiveOrder } from "../../src/orders/archive.ts";
@@ -89,7 +89,7 @@ new file mode 100644
 index 0000000..a07c3e9
 --- /dev/null
 +++ b/src/orders/archive.ts
-@@ -0,0 +1,8 @@
+@@ -0,0 +1,7 @@
 +import { db } from "../db.ts";
 +import type { RequestCtx } from "../ctx.ts";
 +

@@ -188,8 +188,9 @@ const RED_TIMEOUT = 600_000;
 /**
  * Runs a TC's test at its proof commit in a temporary detached worktree with the repository's
  * dependencies linked (../rules/plan.md#verification). A `test(red)` test must fail, and a refactor's
- * `test: baseline` test must pass. Either way its output must name each --expect test, so a run
- * that fails to load, or selects no test, never counts.
+ * `test: baseline` test must pass. Either way its output must name each --expect test, which
+ * catches most runs that fail to load or select no test; a runner that echoes the name it selects
+ * still passes, so review-code reads the output too.
  */
 const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 => {
   const sep = argv.indexOf("--");
