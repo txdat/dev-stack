@@ -61,7 +61,9 @@ Do not write facts that unrelated merges can falsify: line numbers, counts, "the
 - A Check tests structure, never a count: a definition with `grep -q`, or a forbidden use with `! grep -q`. The gate refuses a count of matches, such as `grep -c`, `rg -c`, or `wc -l`, and a Check that is not on the PC's own line.
 - A rule over a class of entities or states depends on finding every site that reads or writes that class: make that search a Check.
 
-A contract of a plan below this one follows [plan.md — Stacks](../../rules/plan.md#stacks). Before removing an existing guard or behavior, find out why it exists.
+A contract of a plan below this one follows [plan.md — Stacks](../../rules/plan.md#stacks).
+
+Before removing an existing guard or behavior, find out why it exists.
 
 ## 4. Keep it simple
 
@@ -73,7 +75,7 @@ For each decision that adds abstraction, a scan or unbounded read, state, a depe
 
 Use one plan and one PR unless review needs separable parts or the work holds both a refactor and a feature or fix; judge by distinct behaviors, contracts, and migration risks, not line count.
 
-A refactor is a restructuring of existing code that preserves behavior and could merge alone on Base. When the work holds both, the refactor is its own `Type: refactor` plan, below the feature or fix plan that needs it; never put both in one plan. Removing code that the feature or fix replaces or leaves unused belongs to the feature or fix plan.
+A refactor is a restructuring of existing code that preserves behavior and could merge alone on Base. When the work holds both a refactor and a feature or fix, the refactor is its own `Type: refactor` plan, below the feature or fix plan that needs it; never put both in one plan. Removing code that the feature or fix replaces or leaves unused belongs to the feature or fix plan.
 
 Each further PR is a plan stacked on the one it needs, correct and safe to merge after its parent alone, with incomplete behavior unexposed. The stack is dependency order and merge order.
 

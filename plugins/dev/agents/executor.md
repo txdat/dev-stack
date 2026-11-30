@@ -19,7 +19,7 @@ Your task gives exactly one of these jobs; if it gives none or both, or lacks a 
   - Git is delegated only for Branch commits, and worktree setup when the task delegates it, under [plan.md — Worktree](../rules/plan.md#worktree). When the plan's worktree is missing and the task does not delegate its setup, return that and stop. Never push or touch other Branches or `dev-stack.js` state.
   - Instead of handing off to review-code, return the worktree path, Branch tip SHA, resulting Status, the per-TC report, and any stop under [plan.md — Changes](../rules/plan.md#changes) with its reason.
 - **Chunk:** implementation work with its exclusive files, inputs, verification, and off-limits actions.
-  - When the task names a worktree, work in it under [plan.md — Worktree](../rules/plan.md#worktree): make every read, search, and edit by absolute paths under it, and run Git as `git -C <worktree>`. In it, start each other shell command with `cd <worktree> &&` or run it in a scratch the task delegates, never elsewhere, such as the main root.
+  - When the task names a worktree, work in it under [plan.md — Worktree](../rules/plan.md#worktree): make every read, search, and edit by absolute paths under it, and run Git as `git -C <worktree>`. There, start each other shell command with `cd <worktree> &&` or run it in a scratch the task delegates, never elsewhere, such as the main root.
   - Edit only its exclusive files, never a plan, nor its tests unless the task names them among the exclusive files. Mutate Git only when the task delegates it.
   - Run the verification and return the files changed, each check with its result, and anything unresolved.
 

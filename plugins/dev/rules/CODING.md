@@ -24,7 +24,7 @@ Run only affected tests unless the user or the project's instructions, such as A
 
 Run tests serially in the test runner's own process, including a project's test script:
 
-- When the runner has a serial flag, pass it, such as Jest `--runInBand`, pytest-xdist `-n 0`, Mocha `--no-parallel`, or Node `--test-isolation=none`.
+- When the runner has a serial flag, pass that flag, such as Jest `--runInBand`, pytest-xdist `-n 0`, Mocha `--no-parallel`, or Node `--test-isolation=none`.
 - When a runner cannot run in-process, limit it to one worker, such as Vitest `--no-file-parallelism` or `go test -p 1 -parallel 1`.
 
 ## Critical work

@@ -61,7 +61,9 @@ Add nothing beyond the approved glue and artifacts. Commit under the project's c
 2. **Slices.** At each slice tip, run the project's local checks, the slice's tests, and affected tests. Run a behavior slice's new tests at the slice below in `dev-worktree.js scratch <name> <slice below> <test patch>`, then `scratch-remove` it; report any that pass there, since it suggests misplaced hunks.
 3. **Final tree.** `git diff H <last slice>` may show only the per-PR artifact lines approved in step 3; anything else blocks publication. That check proves the final tree, not each slice's contents, so read each slice's diff against its approved hunks.
 
-A new failure at a slice tip means a wrong cut: stop and propose a revised slicing. To rebuild after approval:
+A new failure at a slice tip means a wrong cut: stop and propose a revised slicing.
+
+To rebuild after approval:
 
 1. Discard the uncommitted attempt in this run's worktree and `dev-worktree.js remove` it.
 2. `git branch -D` this run's slice branches, none of them pushed yet.
