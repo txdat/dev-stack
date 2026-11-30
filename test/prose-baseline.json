@@ -191,30 +191,6 @@
     "words": 123,
     "sentence": 25
   },
-  "plugins/dev/skills/design-feature/SKILL.md: Decisions that affect behavior, scope, contracts, the data": {
-    "words": 132,
-    "sentence": 48
-  },
-  "plugins/dev/skills/design-feature/SKILL.md: Do not write facts that unrelated merges can": {
-    "words": 145,
-    "sentence": 46
-  },
-  "plugins/dev/skills/design-feature/SKILL.md: Reuse code that implements the same concept, per": {
-    "words": 98,
-    "sentence": 38
-  },
-  "plugins/dev/skills/design-feature/SKILL.md: Use one plan and one PR unless review": {
-    "words": 174,
-    "sentence": 34
-  },
-  "plugins/dev/skills/design-feature/SKILL.md: Link the issue the user supplied, or record": {
-    "words": 75,
-    "sentence": 48
-  },
-  "plugins/dev/skills/design-feature/SKILL.md: Revise only an unapproved plan; an approved plan": {
-    "words": 122,
-    "sentence": 45
-  },
   "plugins/dev/skills/design-system/SKILL.md: Finish when the recommendation meets the constraints, every": {
     "words": 83,
     "sentence": 37
