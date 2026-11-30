@@ -656,11 +656,31 @@ test("revert-check runs the tests without the change and restores it", () => {
   assert.match(passing.out, /FAIL: the command passes without the change/);
   assert.equal(git(tree, "status", "--porcelain", "--untracked-files=all"), "");
 
+  // A command that cannot start, or a shell's "not found", proves nothing and is an error.
+  for (const cmd of [["no-such-command-x"], ["sh", "-c", "no-such-command-x"]]) {
+    const r2 = w(["revert-check", tree, testSha, "--", ...cmd]);
+    assert.equal(r2.code, 1, r2.all);
+    assert.match(r2.all, /could not run \(exit 127\)/);
+    assert.ok(!r2.out.includes("PASS"), r2.out);
+    assert.equal(git(tree, "status", "--porcelain", "--untracked-files=all"), "");
+  }
+  rejects(check("--keep", "src/never.txt"), "a --keep path the change never touched");
+
+  // --to bounds the files to one fix: a later fix's file stays.
+  write(`${tree}/src/later.txt`, "later\n");
+  git(tree, "add", "-A");
+  git(tree, "commit", "-qm", "later fix");
+  const bounded = w(["revert-check", tree, testSha, "--to", head, "--", "sh", "test/a.test.sh"]);
+  assert.equal(bounded.code, 0, bounded.all);
+  assert.ok(bounded.out.includes("src/a.txt") && !bounded.out.includes("later.txt"), bounded.out);
+  assert.ok(exists(`${tree}/src/later.txt`));
+  rejects(w(["revert-check", tree, testSha, "--to", "no-such-ref", "--", "true"]), "a bad --to");
+
   write(`${tree}/src/a.txt`, "dirty\n");
   rejects(check(), "an uncommitted change");
   git(tree, "checkout", "--", "src/a.txt");
   rejects(w(["revert-check", tree, testSha, "sh"]), "no --");
   rejects(w(["revert-check", tree, "no-such-ref", "--", "true"]), "a missing ref");
   rejects(w(["revert-check", dir, testSha, "--", "true"]), "the main root");
-  rejects(w(["revert-check", tree, head, "--", "true"]), "no non-test change");
+  rejects(w(["revert-check", tree, "HEAD", "--", "true"]), "no non-test change");
 });

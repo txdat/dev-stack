@@ -89,7 +89,7 @@ Otherwise, when the project's instructions require a review of the change, the m
 Then run [review-change](../review-change/SKILL.md) on the branch in a reviewer under [artifact.md — Review](../../rules/artifact.md#review). Delegate its blocking findings to a review-fixes chunk:
 
 - For each finding about code behavior, the chunk commits a test that fails without the fix, then the fix in its own commit on the branch, with the finding's evidence rerun and the local checks and affected tests passing.
-- Before returning, the chunk reruns the checks at its final tip and runs the revert-and-restore for each such finding, with that finding's test commit, the commit before the fix, as `<test SHA>`.
+- Before returning, the chunk reruns the checks at its final tip and runs the revert-and-restore for each such finding, with that finding's test commit as `<test SHA>` and `--to <fix SHA>`, so only that fix's files revert.
 
 The main agent decides a finding the chunk returns with options under [Decisions](#decisions), records the choice in the report, and returns the finding to the chunk. It returns a check failure the chunk reports, or a revert-and-restore run its report lacks, to the chunk as a fix attempt.
 
