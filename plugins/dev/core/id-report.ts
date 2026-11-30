@@ -40,6 +40,13 @@ const scan = (s: string): string[] => {
   return ids;
 };
 
+/**
+ * A line without the marker a declaration may carry: an optional bullet, table pipe, or heading
+ * hashes. plan-lib.ts tcs reads TC declarations the same way.
+ */
+export const declarationLead = (line: string): string =>
+  line.replace(new RegExp(`^${S}*([-*|]${S}*|#+${S}+)?`), "");
+
 const pfx = (id: string): string => id.slice(0, 2);
 
 /** The fields each AC, TC, and DD carries (../rules/plan.md#schema); TC's Proves: is checked apart. */
@@ -122,7 +129,7 @@ export const idReport = (text: string, opts: { fields?: boolean } = {}): string[
 
     const ids = scan(line);
     const n = ids.length;
-    const lead = line.replace(new RegExp(`^${S}*([-*|]${S}*|#+${S}+)?`), "");
+    const lead = declarationLead(line);
     // A line in the owning section that begins with an ID declares it.
     const first = ids[0] ?? "";
     const decl = n > 0 && lead.startsWith(first) && OWNER[pfx(first)] === sec ? first : "";

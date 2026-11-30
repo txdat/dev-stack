@@ -14,6 +14,7 @@ import {
   trimSpace,
   versionCompare,
 } from "./bytes.ts";
+import { declarationLead } from "./id-report.ts";
 import {
   basename,
   dirname,
@@ -506,7 +507,7 @@ export class PlanLib {
         continue;
       }
       if (sec !== "Test Cases") continue;
-      const lead = row.replace(/^[ \t\n\v\f\r]*([-*][ \t\n\v\f\r]*)?/, "");
+      const lead = declarationLead(row);
       const m = /^TC-[1-9][0-9]*/.exec(lead);
       if (m?.[0] && !/[A-Za-z0-9_]/.test(lead.charAt(m[0].length))) out.push(m[0]);
     }
