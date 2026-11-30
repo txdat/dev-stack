@@ -1,10 +1,1 @@
-{
-  "plugins/dev/skills/review-code/SKILL.md: Compare each test with its approved TC: fixture,": {
-    "words": 102,
-    "sentence": 43
-  },
-  "plugins/dev/skills/review-code/SKILL.md: Break the behavior, not only confirm it. Prove": {
-    "words": 95,
-    "sentence": 33
-  }
-}
+{}
