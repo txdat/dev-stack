@@ -49,8 +49,11 @@ const USAGE = [
   "create-pr), revise after a needs-changes review or a reopen, merge-forward when a",
   "reviewed plan's parent is not reviewed or its reviewed SHA lacks the parent's, or",
   "stopped, wait-parent, wait-user, blocked, or done. --tree prints the stack as a tree",
-  "instead, and --md as a Markdown table, both with a colored dot per status and",
-  "a mark per action.",
+  "instead, and --md as a Markdown table, both with a dot per status and a mark",
+  b("per action: ⚪ planning, 🟠 needs-changes, 🔘 ready, 🔵 approved, 🔷"),
+  b("auto-approved, 🟡 implemented, 🟢 reviewed, 🟣 published; ➡️ a runnable phase,"),
+  b("🔀 merge-forward, 📝 revise, 👤 wait-user, ⏳ wait-parent, ⛔ blocked,"),
+  b("🛑 stopped, ✅ done. A field that is '-' alone is none."),
   "review sets Status to the review-feature verdict, ready or needs-changes,",
   "and Spec to its hash of the current spec, and logs the round <k>/<limit>;",
   "code-review logs a review-code verdict the same way. A needs-changes verdict",
@@ -747,7 +750,7 @@ const DOT: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries({
     planning: "⚪",
     "needs-changes": "🟠",
-    ready: "🟤",
+    ready: "🔘",
     approved: "🔵",
     "auto-approved": "🔷",
     implemented: "🟡",
@@ -757,10 +760,10 @@ const DOT: Readonly<Record<string, string>> = Object.fromEntries(
 );
 const MARK: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries({
-    "review-feature": "⏩",
-    "execute-feature": "⏩",
-    "review-code": "⏩",
-    "create-pr": "⏩",
+    "review-feature": "➡️",
+    "execute-feature": "➡️",
+    "review-code": "➡️",
+    "create-pr": "➡️",
     "merge-forward": "🔀",
     revise: "📝",
     "wait-user": "👤",
@@ -772,7 +775,7 @@ const MARK: Readonly<Record<string, string>> = Object.fromEntries(
 );
 
 const marked = (v: string, map: Readonly<Record<string, string>>): string =>
-  `${Object.hasOwn(map, v) ? map[v] : b("❔")} ${v}`;
+  v === "-" || v === "" ? v : `${Object.hasOwn(map, v) ? map[v] : b("❓")} ${v}`;
 
 /** Cuts the plan paths in s, all under pre, to their pr<N>. */
 const short = (text: string, pre: string): string => {

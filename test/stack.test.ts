@@ -327,7 +327,7 @@ test("approve: an agent's approval, as auto-approved", () => {
   assert.equal(skillGate("dev-review-feature", G), "");
   assert.equal(
     ok("next", R, "--md").split("\n")[2],
-    "| pr1 | 🔷 auto-approved | - | ⏩ execute-feature | - |",
+    "| pr1 | 🔷 auto-approved | - | ➡️ execute-feature | - |",
   );
   assert.equal(ok("check", R).split("\n")[0], `SKIP ${R} (auto-approved)`);
   assert.ok(skillGate("dev-review-code", R).includes("not yet implemented"));
@@ -371,7 +371,7 @@ test("next views", () => {
     "| plan | status | parent | action | reason |",
     "|---|---|---|---|---|",
   ]);
-  assert.equal(md[2], "| pr1 | 🔵 approved | - | ⏩ execute-feature | - |");
+  assert.equal(md[2], "| pr1 | 🔵 approved | - | ➡️ execute-feature | - |");
   assert.equal(md[3], "| pr2 | 🔵 approved | pr1 | ⏳ wait-parent | pr1 must be reviewed first |");
   assert.equal(md.length, 6);
   fails("Usage", "next", R, "--json");
@@ -379,10 +379,10 @@ test("next views", () => {
   assert.equal(
     ok("next", R, "--tree"),
     [
-      "pr1 🔵 approved  ⏩ execute-feature",
+      "pr1 🔵 approved  ➡️ execute-feature",
       "├─ pr2 🔵 approved  ⏳ wait-parent — pr1 must be reviewed first",
-      "│  └─ pr4 ⚪ planning  ⏩ review-feature",
-      "└─ pr3 ⚪ planning  ⏩ review-feature",
+      "│  └─ pr4 ⚪ planning  ➡️ review-feature",
+      "└─ pr3 ⚪ planning  ➡️ review-feature",
     ].join("\n"),
   );
 });
@@ -878,4 +878,20 @@ test("doc-review and doc-check: runbooks and architecture documents", () => {
   write(wt, runbook("draft", "-"));
   ok("doc-review", wt, "ready");
   assert.equal(ok("doc-check", wt), `${wt} ready spec-holds`);
+});
+
+test("a view marks an unknown status and leaves '-' alone", () => {
+  const P = `${REPO}/docs/plans/13_views/pr1.spec.md`;
+  writePlan(P, "bogus", "feat/views");
+  assert.equal(
+    ok("next", P, "--md").split("\n")[2],
+    "| pr1 | ❓ bogus | - | ⛔ blocked | unknown status 'bogus' |",
+  );
+  replaceLine(P, /^Status: .*$/m, "");
+  assert.equal(
+    ok("next", P, "--md").split("\n")[2],
+    "| pr1 | - | - | ⛔ blocked | unknown status '' |",
+  );
+  assert.equal(ok("next", P, "--tree"), "pr1 -  ⛔ blocked — unknown status ''");
+  fs.rmSync(path.dirname(P), { recursive: true, force: true });
 });
