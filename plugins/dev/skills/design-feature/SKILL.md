@@ -46,6 +46,13 @@ Record every decision as a `DD-n` and cite it rather than repeating it.
 
 **ACs.** Write ACs before TCs. Each states one observable outcome, its source, and Success and Failure results decidable without reading a TC. Describe behavior, not mechanism, unless a mechanism is a stated constraint. Make subjective requirements decidable with a measure or a concrete scenario. Then ask: could every AC pass while the Goal still fails? Fix the gap before writing TCs.
 
+For each new boundary, stored state, or asynchronous result, cover each applicable item with an AC or list it as out in `Scope`:
+
+- **Boundary:** who may call it, and the result for a caller who may not.
+- **Asynchronous result:** where the client reads the result, and what it reads while the work is pending.
+- **Stored state:** how long it lives, and what happens after.
+- **Failure path:** what happens on failure, including partial work.
+
 **TCs.** Give each TC a concrete fixture, action, and expected result:
 
 - The fixture holds enough data to derive the expected result. Use exact values; express allowed variability as a set, tolerance, or invariant.
