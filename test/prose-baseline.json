@@ -39,10 +39,6 @@
     "words": 44,
     "sentence": 44
   },
-  "plugins/dev/skills/explain/SKILL.md: Trace the mechanism from its trigger to its": {
-    "words": 96,
-    "sentence": 34
-  },
   "plugins/dev/skills/fix-bug/SKILL.md: Write the reproduction test and any logging in": {
     "words": 104,
     "sentence": 62
