@@ -69,7 +69,7 @@ const USAGE = [
   "stack's log why run-stack stopped a plan; it holds until the plan changes",
   "or resume clears it, and a round limit holds until resume. fix-failed logs a failed fix",
   "on a plan approved or later and prints Failed fixes: <n>/<limit>; at the limit the plan",
-  "holds until resume, which grants three more. A review-code pass or a reopen resets the count.",
+  "holds until resume, which grants three more. A review-code pass, reopen, or auto-reopen resets the count.",
   "Only the user runs resume and reopen.",
   "auto-reopen, autopilot's reopen, returns plans to planning as reopen does when",
   "the approval of each is auto-approved, once per plan; it clears no stop: the",

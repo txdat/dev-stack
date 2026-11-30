@@ -298,7 +298,7 @@ test("approve: an agent's approval, as auto-approved", () => {
   fails("no ready verdict from dev-stack.js review", "approve", S);
   writePlan(S, "planning", "feat/sib", "pr1");
   ok("review", S, "ready");
-  ok("stop", S, "Failed fixes: 3/3 — test");
+  ok("stop", S, "PC-1 failed");
   fails("is stopped", "approve", S);
   ok("resume", S);
   const spec = fieldOf(S, "Spec");
@@ -514,6 +514,9 @@ test("run stops", () => {
   ok("fix-failed", S, "at the raised limit");
   assert.equal(reason(), "stopped|Failed fixes: 6/6 — at the raised limit");
   ok("resume", S);
+  // A resume below the limit grants nothing.
+  ok("resume", S);
+  assert.match(ok("fix-failed", S, "c"), /^Failed fixes: 7\/9 — c/);
   // A review-code pass resets the count and its limit.
   ok("code-review", S, "pass");
   assert.match(ok("fix-failed", S, "after a pass"), /^Failed fixes: 1\/3 — after a pass/);
@@ -636,10 +639,11 @@ test("reopen", () => {
   ok("review", Q2, "ready");
   setStatus(Q2, "approved");
   fails("reopen takes a plan approved or later", "reopen", Q3);
-  ok("stop", Q1, "Failed fixes: 3/3 — tests");
-  assert.ok(rowOf(Q1).startsWith("stopped"), rowOf(Q1));
+  for (let i = 0; i < 3; i++) ok("fix-failed", Q1, "tests");
+  assert.ok(rowOf(Q1).startsWith("stopped|Failed fixes: 3/3"), rowOf(Q1));
   for (const q of [Q1, Q2]) replaceLine(q, /^Tip: .*$/m, "Tip: 1234567");
   assert.equal(ok("reopen", Q1), `Reopened to planning: ${Q1} ${Q2}`);
+  assert.deepEqual(lib().fixBudget(b(Q1)), { count: 0, limit: 3, failure: b("tests") });
   for (const q of [Q1, Q2, Q3]) assert.ok(hasLine(q, "Status: planning"), q);
   for (const q of [Q1, Q2]) assert.ok(hasLine(q, "Tip: -"), q);
   assert.ok(rowOf(Q1).startsWith("revise"), rowOf(Q1));
@@ -722,8 +726,8 @@ test("renumber and drop", () => {
   git(REPO, "branch", "feat/k3");
   fails("Branch feat/k3 exists", "renumber", k(1), "4=5");
   git(REPO, "branch", "-D", "-q", "feat/k3");
-  ok("stop", k(3), "Failed fixes: 3/3 — x");
-  fails("is stopped: Failed fixes: 3/3", "drop", k(3));
+  ok("stop", k(3), "PC-1 failed");
+  fails("is stopped: PC-1 failed", "drop", k(3));
   fails("is stopped", "renumber", k(1), "3=5", "4=6");
   ok("resume", k(3));
   ok("drop", k(3));

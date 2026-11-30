@@ -160,7 +160,11 @@ A review-code pass ends its review phase, and the next one counts from 1 with li
 
 A needs-changes verdict counts as a round, never as a failed fix; `Failed fixes` ([CORE.md — Work](CORE.md#work)) counts only a repair whose own verification fails before re-review.
 
-The agent whose fix-and-verify attempt fails on a plan logs it with `node $DEV_LIB/bin/dev-stack.js fix-failed <plan> "<failure>"`, which prints `Failed fixes: <n>/<limit>`. That logged count is the plan's count; a stop reason's own `Failed fixes` text never counts. At the limit the plan is under a held stop until the user's `resume`, which grants three more. A review-code pass or a reopen restarts the count with limit 3.
+The main agent logs each failed fix-and-verify attempt on a plan approved or later, its own or one a subagent returns, with `node $DEV_LIB/bin/dev-stack.js fix-failed <plan> "<failure>"`. It prints `Failed fixes: <n>/<limit>`:
+
+- The logged count spans every failure on the plan. A stop reason's own `Failed fixes` text never counts.
+- At the limit the plan is under a held stop until the user's `resume`, which grants three more.
+- A review-code pass, `reopen`, or `auto-reopen` restarts the count with limit 3.
 
 For a review-code repair, that verification runs the local checks and the plan's TC and affected tests at the repaired tip. When any blocking `ran` finding carries a repro, it also runs each such finding's command in one `scratch <issue>_<slug>-pr<N>-r<round>-fix <tip SHA> <repro> ...`. Whoever runs the verification creates that scratch and removes it with `scratch-remove` after the run; the main agent reruns that verification after a delegated repair.
 
