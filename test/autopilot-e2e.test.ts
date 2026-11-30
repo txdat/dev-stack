@@ -39,6 +39,7 @@ const AGY_HOOK = path.join(BIN, "agy-hook.ts");
 const CODEX_HOOK = path.join(BIN, "codex-hook.ts");
 const STACK = path.join(BIN, "dev-stack.ts");
 const WORKTREE = path.join(BIN, "dev-worktree.ts");
+const CHECK = path.join(BIN, "dev-check.ts");
 
 /** One gate verdict as its harness reports it: allowed, or refused with the reason it shows. */
 type Verdict = { allowed: boolean; reason: string };
@@ -355,6 +356,7 @@ const deliver = async (dir: string, plan: string, branch: string, h: Harness): P
     "git add -A && git commit -qm 'test(red): the cache is configurable'",
     wt,
   );
+  const proof = git(wt, "rev-parse", "HEAD");
   await writes(
     "the implementation",
     h,
@@ -367,6 +369,13 @@ const deliver = async (dir: string, plan: string, branch: string, h: Harness): P
     h,
     "git add -A && git commit -qm 'feat: configurable cache'",
     wt,
+  );
+  // review-code reruns the TC at its proof commit, which records the red run code-review requires.
+  await runs(
+    "review-code reruns the TC at its proof commit",
+    h,
+    `${RUN} ${CHECK} red ${proof} --plan ${plan} --tc TC-1 --expect 'TC-1 t' -- sh -c 'echo "TC-1 t"; exit 1'`,
+    dir,
   );
   const tip = git(wt, "rev-parse", "HEAD");
   const approved = /^Status: (.*)$/m.exec(read(plan))?.[1] ?? "";
