@@ -118,18 +118,131 @@ test("the manifests point at the built plugin", () => {
   assert.ok(fs.existsSync(path.join(OUT, dshEntry.slice("./dist/dev/".length))), dshEntry);
 });
 
-test("the rules' and skills' links and CLI paths resolve in the built plugin", () => {
-  for (const f of files(OUT).filter((f) => f.endsWith(".md"))) {
-    const text = fs.readFileSync(f, "utf8");
-    for (const [, target] of text.matchAll(/\]\(([^)#\s]+)(#[^)]*)?\)/g)) {
-      if (/^[a-z]+:/.test(target as string)) continue;
-      const to = path.resolve(path.dirname(f), target as string);
-      assert.ok(to.startsWith(`${OUT}/`), `${f}: ${target} leaves the plugin`);
-      assert.ok(fs.existsSync(to), `${f}: ${target} does not exist`);
+const headingSlug = (raw: string): string =>
+  raw
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/[`*]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9 _-]+/g, "")
+    .replace(/ /g, "-");
+
+const stripFences = (text: string): string => {
+  const out: string[] = [];
+  let fence = "";
+  for (const line of text.split(/\r?\n/)) {
+    const m = /^(`{3,}|~{3,})/.exec(line);
+    if (m) {
+      const mark = m[1] ?? "";
+      if (fence === "") fence = mark;
+      else if (
+        mark[0] === fence[0] &&
+        mark.length >= fence.length &&
+        line.slice(mark.length).trim() === ""
+      )
+        fence = "";
+      continue;
+    }
+    if (fence === "") out.push(line);
+  }
+  return out.join("\n");
+};
+
+const headingsOf = (file: string, cache: Map<string, Set<string>>): Set<string> => {
+  const cached = cache.get(file);
+  if (cached) return cached;
+  const anchors = new Set<string>();
+  const seen = new Map<string, number>();
+  for (const line of stripFences(fs.readFileSync(file, "utf8")).split("\n")) {
+    const m = /^#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/.exec(line);
+    if (!m) continue;
+    const base = headingSlug(m[1] ?? "");
+    const count = seen.get(base) ?? 0;
+    seen.set(base, count + 1);
+    anchors.add(count === 0 ? base : `${base}-${count}`);
+  }
+  cache.set(file, anchors);
+  return anchors;
+};
+
+const brokenReferences = (root: string, coreDir: string): string[] => {
+  const problems: string[] = [];
+  const headingCache = new Map<string, Set<string>>();
+  for (const f of files(root).filter((f) => f.endsWith(".md"))) {
+    const text = stripFences(fs.readFileSync(f, "utf8"));
+    for (const [, rawTarget = "", rawAnchor = ""] of text.matchAll(
+      /\]\(([^)#\s]*)(?:#([^)\s]*))?\)/g,
+    )) {
+      if (rawTarget === "" && rawAnchor === "") continue;
+      if (/^[a-z]+:/.test(rawTarget)) continue;
+      const to = rawTarget === "" ? f : path.resolve(path.dirname(f), rawTarget);
+      if (!to.startsWith(`${root}/`)) {
+        problems.push(`${f}: ${rawTarget} leaves the plugin`);
+        continue;
+      }
+      if (!fs.existsSync(to)) {
+        problems.push(`${f}: ${rawTarget} does not exist`);
+        continue;
+      }
+      if (rawAnchor !== "" && fs.statSync(to).isFile()) {
+        if (!headingsOf(to, headingCache).has(rawAnchor))
+          problems.push(`${f}: ${rawTarget}#${rawAnchor} matches no heading`);
+      }
     }
     for (const [cli] of text.matchAll(/\$DEV_LIB\/bin\/[a-z-]+\.[a-z]+/g))
-      assert.ok(fs.existsSync(path.join(OUT, cli.slice("$DEV_LIB/".length))), `${f}: ${cli}`);
+      if (!fs.existsSync(path.join(root, cli.slice("$DEV_LIB/".length))))
+        problems.push(`${f}: ${cli} does not exist`);
   }
+  for (const f of files(coreDir).filter((f) => f.endsWith(".ts"))) {
+    const text = fs.readFileSync(f, "utf8");
+    for (const [, target = "", anchor = ""] of text.matchAll(
+      /((?:rules|skills|agents)\/[A-Za-z0-9_./-]+\.md)(?:#([A-Za-z0-9-]+))?/g,
+    )) {
+      const to = path.join(root, target);
+      if (!fs.existsSync(to)) {
+        problems.push(`${f}: ${target} does not exist`);
+        continue;
+      }
+      if (anchor !== "" && !headingsOf(to, headingCache).has(anchor))
+        problems.push(`${f}: ${target}#${anchor} matches no heading`);
+    }
+  }
+  return problems;
+};
+
+test("the rules' and skills' links, anchors, and CLI paths resolve in the built plugin", () => {
+  assert.deepEqual(brokenReferences(OUT, path.join(PLUGIN, "core")), []);
+
+  const fakeRoot = tmp("dev-dist-anchors-root");
+  const fakeCore = tmp("dev-dist-anchors-core");
+  fs.mkdirSync(path.join(fakeRoot, "rules"), { recursive: true });
+  fs.writeFileSync(
+    path.join(fakeRoot, "rules/a.md"),
+    [
+      "# Title (`x`)",
+      "## Dup",
+      "## Dup",
+      "```markdown",
+      "## Fenced Only",
+      "```",
+      "[ok](#dup)",
+      "[ok2](#dup-1)",
+      "[bad-self](#missing)",
+      "[bad-fence](#fenced-only)",
+      "",
+    ].join("\n"),
+  );
+  fs.writeFileSync(path.join(fakeRoot, "rules/b.md"), "[good](a.md#title-x)\n[bad](a.md#nope)\n");
+  fs.writeFileSync(
+    path.join(fakeCore, "msg.ts"),
+    'const ok = "(rules/a.md#title-x)";\nconst bad = "(rules/a.md#missing)";\nconst badFile = "(rules/none.md#x)";\n',
+  );
+  const found = brokenReferences(fakeRoot, fakeCore);
+  assert.equal(found.length, 5, JSON.stringify(found));
+  assert.ok(found.some((e) => e.includes("#missing") && e.includes("a.md")));
+  assert.ok(found.some((e) => e.includes("#fenced-only")));
+  assert.ok(found.some((e) => e.includes("a.md#nope")));
+  assert.ok(found.some((e) => e.includes("msg.ts: rules/a.md#missing")));
+  assert.ok(found.some((e) => e.includes("msg.ts: rules/none.md does not exist")));
 });
 
 test("the built hook guards the user's commands and trusts its own .js CLIs", () => {
