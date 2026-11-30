@@ -1,6 +1,7 @@
 // The `*** Begin Patch` format that Codex's apply_patch and OpenCode's patch take, modeled for the
 // record guard: each file a patch writes becomes the Write call that leaves the same text, so the
-// guard judges it as it judges a Write, and a delete or move of a guarded file is refused.
+// guard judges it as it judges a Write. A delete or move of a guarded file, or a patch it cannot
+// model that names one, is refused.
 
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -96,7 +97,8 @@ export const patchOps = (patch: string, cwd: string): PatchOps | undefined => {
           at = fileLines.length;
           continue;
         }
-        // An end-of-file hunk matches only at the file's end, as Codex applies it.
+        // An end-of-file hunk matches only at the file's end, as Codex applies it; OpenCode's patch
+        // tool takes the same format.
         let pos = -1;
         const matches = (k: number) => old.every((o, j) => fileLines[k + j] === o);
         if (eof) {
