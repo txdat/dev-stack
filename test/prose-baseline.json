@@ -162,21 +162,5 @@
   "plugins/dev/skills/review-system/SKILL.md: Check the recommendation against the Goal and constraints,": {
     "words": 96,
     "sentence": 32
-  },
-  "plugins/dev/skills/run-stack/SKILL.md: The user invoking or asking for run-stack authorizes": {
-    "words": 82,
-    "sentence": 49
-  },
-  "plugins/dev/skills/run-stack/SKILL.md: revise: `next` names it after a needs-changes verdict,": {
-    "words": 151,
-    "sentence": 37
-  },
-  "plugins/dev/skills/run-stack/SKILL.md: review-code: the plan's review-code reviewer under artifact.md —": {
-    "words": 100,
-    "sentence": 42
-  },
-  "plugins/dev/skills/run-stack/SKILL.md: Report the tree from `dev-stack.js next <root> --tree`": {
-    "words": 119,
-    "sentence": 49
   }
 }
