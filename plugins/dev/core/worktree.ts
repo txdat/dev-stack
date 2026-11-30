@@ -46,7 +46,7 @@ const USAGE = [
   "Exit: 0 ok, 1 failure, 2 usage, 4 confirmation needed (remove).",
 ].join("\n");
 
-const DEFAULT_DEPS = ["node_modules", "vendor", ".venv", "venv", "Pods"];
+export const DEFAULT_DEPS = ["node_modules", "vendor", ".venv", "venv", "Pods"];
 
 const validName = (name: string): void => {
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name) && !/^\.[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name))
