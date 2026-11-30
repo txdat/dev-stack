@@ -10,7 +10,15 @@ import * as fs from "node:fs";
 import { b, byteCompare, rowsOf } from "./bytes.ts";
 import { type Command, type Ctx, Exit, fail, guard, Output } from "./cli.ts";
 import { gateIndexed } from "./gate-check.ts";
-import { AUTOPILOT_LINE, heldStop, PlanLib, planNumber, stackLog, statusRank } from "./plan-lib.ts";
+import {
+  AUTOPILOT_LINE,
+  appendLog,
+  heldStop,
+  PlanLib,
+  planNumber,
+  stackLog,
+  statusRank,
+} from "./plan-lib.ts";
 import { docCheck, docReview } from "./stack-doc.ts";
 import { mdView, treeView } from "./stack-view.ts";
 import { dirname, git, globNames, isFile, isLink, P, readBytes, replaceBytes } from "./sys.ts";
@@ -48,7 +56,9 @@ const USAGE = [
   b("🛑 stopped, ✅ done. A field that is '-' alone is none."),
   "review sets Status to the review-feature verdict, ready or needs-changes,",
   "and Spec to its hash of the current spec, and logs the round <k>/<limit>;",
-  "code-review logs a review-code verdict the same way. A needs-changes verdict",
+  "code-review logs a review-code verdict the same way; a pass needs a dev-check.js red",
+  "record for each TC of a plan other than Type: config, at a commit between the review",
+  "base and the Branch tip. A needs-changes verdict",
   "at or past the limit stops the plan. The limit starts at 3; resume at or past the limit sets it to the current round plus 3.",
   "autopilot records in the stack's log that run-stack --auto-approve drives the",
   "stack, as autopilot runs it; approve refuses a plan of a stack without it.",
@@ -174,7 +184,7 @@ class Stack {
   /** Appends event to plan's lines in the stack log. */
   logEvent(plan: string, event: string): void {
     try {
-      fs.appendFileSync(P(stackLog(plan)), P(`pr${planNumber(plan)}: ${event}\n`));
+      appendLog(plan, event);
     } catch (e) {
       fail(`Cannot write ${stackLog(plan)}: ${e instanceof Error ? e.message : String(e)}`);
     }
@@ -300,9 +310,9 @@ class Stack {
   }
 
   /**
-   * Logs review-code's verdict on an implemented plan; a needs-changes verdict at or past the limit
-   * stops the plan until the user's resume or reopen. Status and Tip stay with review-code
-   * (../skills/review-code/SKILL.md#finalize).
+   * Logs review-code's verdict on an implemented plan; a pass needs a red record for each TC, and a
+   * needs-changes verdict at or past the limit stops the plan until the user's resume or reopen.
+   * Status and Tip stay with review-code (../skills/review-code/SKILL.md#finalize).
    */
   codeReview(plan: string, verdict: string): void {
     if (verdict !== "pass" && verdict !== "needs-changes") usage();
@@ -312,11 +322,8 @@ class Stack {
       );
     this.requireOpen(plan);
     const key = this.keyOf(plan);
-    const r = git(
-      ["rev-parse", "--verify", "-q", `refs/heads/${this.lib.fieldOr(plan, "Branch")}^{commit}`],
-      { cwd: this.lib.repoRoot, env: this.lib.env },
-    );
-    const tip = r.code === 0 ? r.stdout.replace(/\n+$/, "") : "-";
+    const tip = this.lib.commitOf(`refs/heads/${this.lib.fieldOr(plan, "Branch")}`) ?? "-";
+    if (verdict === "pass") this.requireRed(plan, tip);
     const { round, limit } = this.lib.roundBudget(plan, "code-review");
     const k = round + 1;
     this.logEvent(plan, `code-review ${verdict} (${k}/${limit}) at ${tip}`);
@@ -327,6 +334,39 @@ class Stack {
         `Stopped: review-code round limit (${k}/${limit}); only the user grants more rounds, with dev-stack.js resume.\n`,
       );
     }
+  }
+
+  /**
+   * Fails unless every TC of plan has a `red pass` record between the review base and the Branch
+   * tip (../skills/review-code/SKILL.md#behavior), as dev-check.js red wrote it. A Type: config
+   * plan's TCs are checks of the config, not RED tests (../rules/plan.md#verification).
+   */
+  requireRed(plan: string, tip: string): void {
+    if (this.lib.fieldOr(plan, "Type") === "config") return;
+    const tcs = this.lib.tcs(plan);
+    if (tcs.length === 0) return;
+    const base = this.lib.reviewBase(plan);
+    const covered =
+      base === undefined
+        ? []
+        : this.lib.redRuns(plan).filter((r) => this.between(base, tip, r.sha));
+    const missing = tcs.filter((tc) => !covered.some((r) => r.tcs.includes(tc)));
+    if (missing.length === 0) return;
+    const where =
+      base === undefined
+        ? "its review base and the Branch tip; the review base does not resolve from its Base, Branch, and PR target"
+        : `${base} and ${tip}`;
+    fail(
+      `${plan} has no red pass record for ${missing.join(", ")} between ${where}; rerun each TC's test with dev-check.js red <commit> --plan ${plan} --tc ${missing[0]} --expect <test name> -- <its command> (skills/review-code/SKILL.md#behavior).`,
+    );
+  }
+
+  /** Whether sha is between base and tip, both ends included. */
+  private between(base: string, tip: string, sha: string): boolean {
+    const cwd = this.lib.repoRoot;
+    const env = this.lib.env;
+    if (git(["merge-base", "--is-ancestor", base, sha], { cwd, env }).code !== 0) return false;
+    return git(["merge-base", "--is-ancestor", sha, tip], { cwd, env }).code === 0;
   }
 
   /** Returns plan and every plan stacked above it that is approved or later to planning. */

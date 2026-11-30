@@ -491,29 +491,6 @@ class Gate {
   }
 
   /**
-   * Where the plan's branch leaves its PR target. For Base, the fork point from origin/<Base> (or
-   * the local branch without one), as dev-publish resolves it: Base may advance without the plan
-   * merging it. For a parent plan's branch, its tip, which the branch must contain; that branch
-   * may exist only as origin/<branch> after dev-worktree.js remove.
-   */
-  reviewBase(target: string): string | undefined {
-    if (this.parentPlan === "") {
-      const sha =
-        this.treeSha(`refs/remotes/origin/${target}`) ?? this.treeSha(`refs/heads/${target}`);
-      if (sha === undefined) return undefined;
-      const r = git(["merge-base", sha, "HEAD"], { cwd: this.tree, env: this.lib.env });
-      return r.code === 0 ? stripNewlines(r.stdout) : undefined;
-    }
-    const sha =
-      this.treeSha(`refs/heads/${target}`) ?? this.treeSha(`refs/remotes/origin/${target}`);
-    if (sha === undefined) return undefined;
-    return git(["merge-base", "--is-ancestor", sha, "HEAD"], { cwd: this.tree, env: this.lib.env })
-      .code === 0
-      ? sha
-      : undefined;
-  }
-
-  /**
    * How plan proves itself: refactors with a passing baseline commit, config plans with their TC
    * checks at the tip and no proof commit (re undefined), the rest with a failing test.
    */
@@ -686,7 +663,7 @@ class Gate {
     this.requireHead();
     const branch = this.field(this.plan, "Branch");
     const target = this.lib.prTarget(this.plan) ?? "";
-    const base = this.reviewBase(target);
+    const base = this.lib.reviewBase(this.plan);
     if (base === undefined)
       block(
         `The PR target '${target}' is missing or is not an ancestor of '${branch}'. If a repair landed on the parent plan's branch, merge it forward first (rules/plan.md#worktree).`,

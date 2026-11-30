@@ -250,6 +250,7 @@ const LOG_VERBS = [
   /: stop /,
   /: review /,
   /: code-review /,
+  /: red /,
   /: fix-failed /,
   /: approve /,
   /: auto-reopened$/,
@@ -261,12 +262,12 @@ const LOG_VERBS = [
  * deleted, an approved plan back below approved, a plan moved or deleted while the stack log holds
  * its lines, an unapproved plan moved to approved or later except by dev-stack approve, an approved
  * plan back to planning except by dev-stack auto-reopen, or a stack log that lost a stop, review,
- * fix-failed, or auto-reopen line, or gained a resume or reopen. A plan auto-approved during the
- * command over a parent it restores below approved is restored too. A plan it restores loses the approve and
- * auto-reopened lines the command added for it, so its header and log agree. A command still
- * running after the call returns (a background job) is never compared, a forged log line it cannot
- * tell from dev-stack's passes, and a change the user makes during the call to the same
- * repository's plans is restored as the agent's.
+ * code-review, red, fix-failed, or auto-reopen line, or gained a resume or reopen. A plan
+ * auto-approved during the command over a parent it restores below approved is restored too. A plan
+ * it restores loses the approve and auto-reopened lines the command added for it, so its header and
+ * log agree. A command still running after the call returns (a background job) is never compared, a
+ * forged log line it cannot tell from dev-stack's passes, and a change the user makes during the
+ * call to the same repository's plans is restored as the agent's.
  *
  * Returns the report, or undefined when nothing was restored.
  */

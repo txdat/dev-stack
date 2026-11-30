@@ -9,7 +9,7 @@ import { block, type GateCtx, type HookInput, member, str } from "./hook-input.t
 import { basename, dirname, P, realpathM } from "./sys.ts";
 
 export const LOG_BLOCK =
-  "The stack log is written only by dev-stack.js (review, code-review, approve, stop, fix-failed, and autopilot's claim and auto-reopen; resume and reopen are the user's). Read it, never write it (rules/plan.md#changes).";
+  "The stack log is written only by dev-stack.js (review, code-review, approve, stop, fix-failed, and autopilot's claim and auto-reopen) and dev-check.js red (a proof rerun); resume and reopen are the user's. Read it, never write it (rules/plan.md#changes).";
 
 // ── shell commands, before they run ──────────────────────────────────
 

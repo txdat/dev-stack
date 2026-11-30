@@ -4,6 +4,7 @@
 // never after. Methods return values and status; callers decide how to fail. All text is byte
 // strings (bytes.ts).
 
+import * as fs from "node:fs";
 import {
   b,
   byteCompare,
@@ -22,6 +23,7 @@ import {
   isDir,
   isFile,
   isLink,
+  P,
   readable,
   readBytes,
   realpathM,
@@ -76,6 +78,11 @@ export const planNumber = (plan: string): string => {
 
 /** The stack's log path. */
 export const stackLog = (plan: string): string => `${dirname(plan)}/log`;
+
+/** Appends event to plan's lines in the stack log, the one writer dev-stack and dev-check share. */
+export const appendLog = (plan: string, event: string): void => {
+  fs.appendFileSync(P(stackLog(plan)), P(`pr${planNumber(plan)}: ${event}\n`));
+};
 
 /** The stack log line dev-stack autopilot writes; approve requires it. */
 export const AUTOPILOT_LINE = "stack: autopilot";
@@ -446,6 +453,77 @@ export class PlanLib {
     const parent = this.parent(plan);
     if (parent === undefined) return undefined;
     return parent !== "" ? this.field(parent, "Branch") : this.field(plan, "Base");
+  }
+
+  /** The commit ref resolves to in the main root; undefined when it does not. */
+  commitOf(ref: string): string | undefined {
+    const r = git(["rev-parse", "--verify", "-q", `${ref}^{commit}`], {
+      cwd: this.repoRoot,
+      env: this.env,
+    });
+    return r.code === 0 ? stripNewlines(r.stdout) : undefined;
+  }
+
+  /**
+   * Where plan's Branch leaves its PR target (../rules/plan.md#verification): the merge-base with
+   * origin/<Base> (or local Base without one), or the parent's tip, which the Branch contains;
+   * undefined when a ref or the merge-base is missing.
+   */
+  reviewBase(plan: string): string | undefined {
+    const target = this.prTarget(plan);
+    const branch = this.fieldOr(plan, "Branch");
+    if (target === undefined || target === "" || branch === "") return undefined;
+    const head = this.commitOf(`refs/heads/${branch}`);
+    if (head === undefined) return undefined;
+    const parent = this.parent(plan) ?? "";
+    const tip =
+      parent === ""
+        ? (this.commitOf(`refs/remotes/origin/${target}`) ?? this.commitOf(`refs/heads/${target}`))
+        : (this.commitOf(`refs/heads/${target}`) ?? this.commitOf(`refs/remotes/origin/${target}`));
+    if (tip === undefined) return undefined;
+    if (parent !== "")
+      return git(["merge-base", "--is-ancestor", tip, head], { cwd: this.repoRoot, env: this.env })
+        .code === 0
+        ? tip
+        : undefined;
+    const r = git(["merge-base", tip, head], { cwd: this.repoRoot, env: this.env });
+    return r.code === 0 ? stripNewlines(r.stdout) : undefined;
+  }
+
+  /** Plan's TC IDs declared under ## Test Cases, in order. */
+  tcs(plan: string): string[] {
+    const out: string[] = [];
+    let sec = "";
+    let fenced = false;
+    for (const row of rowsOf(readBytes(plan) ?? "")) {
+      if (/^[ \t\n\v\f\r]*(```|~~~)/.test(row)) {
+        fenced = !fenced;
+        continue;
+      }
+      if (fenced) continue;
+      if (row.startsWith("## ")) {
+        sec = row.slice(3).replace(/[ \t\n\v\f\r]+$/, "");
+        continue;
+      }
+      if (sec !== "Test Cases") continue;
+      const lead = row.replace(/^[ \t\n\v\f\r]*([-*][ \t\n\v\f\r]*)?/, "");
+      const m = /^TC-[1-9][0-9]*/.exec(lead);
+      if (m?.[0] && !/[A-Za-z0-9_]/.test(lead.charAt(m[0].length))) out.push(m[0]);
+    }
+    return out;
+  }
+
+  /** The `red pass <sha> <TC-1,TC-2>` records plan logged since its last reopen. */
+  redRuns(plan: string): { sha: string; tcs: string[] }[] {
+    let runs: { sha: string; tcs: string[] }[] = [];
+    for (const line of this.logLines(plan)) {
+      if (line === "reopened" || line === "auto-reopened") runs = [];
+      else {
+        const m = /^red pass ([0-9a-f]{7,64}) ([^ \t]+) -- /.exec(line);
+        if (m?.[1] && m[2]) runs.push({ sha: m[1], tcs: m[2].split(",") });
+      }
+    }
+    return runs;
   }
 
   /** Whether plan was reviewed on top of its parent's current reviewed tip. */
