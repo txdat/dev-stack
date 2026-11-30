@@ -164,6 +164,8 @@ For a review-code repair, that verification runs the local checks and the plan's
 
 Outside a review-only request, each review-code round runs in a scratch the main agent creates from the plan's worktree with `node $DEV_LIB/bin/dev-worktree.js scratch <issue>_<slug>-pr<N>-r<round> <tip SHA> [<repro> ...]`, passing each open finding's saved repro. It gives the scratch's path to the reviewer, who runs every command there.
 
+Each scratch name in this section is the output of `node $DEV_LIB/bin/dev-worktree.js scratch-name <plan> <round> [<kind>]`, where `<kind>` is the suffix after `-r<round>-`, such as `fix` or `v2`. Never build a name by hand.
+
 When the round's `scratch` reports a repro as not applying, the main agent retries without it and gives that finding to the reviewer to rebuild. On a tip that changes a dependency manifest, it runs `isolate-dep` and installs in each scratch it opens.
 
 Each `ran` finding from the reviewer carries its repro from `scratch-diff <scratch> -- <its files>`, which the main agent saves under `/tmp` before ending the round with `scratch-remove`. A `ran` finding from the main agent's own tip check ([review-code.md — Finalize](../skills/review-code/SKILL.md#finalize)) carries no repro.

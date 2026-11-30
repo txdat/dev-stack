@@ -1,9 +1,11 @@
 // Main-agent-only worktree setup and cleanup, except that a reviewer may run scratch-diff on its
-// scratch; never edits, copies, or removes a plan.
+// scratch and a direct edit's chunk runs revert-check in its worktree; never edits, copies, or
+// removes a plan.
 
 import * as fs from "node:fs";
 import * as os from "node:os";
 import { b, byteCompare, lines, stripNewlines } from "./bytes.ts";
+import { testPath } from "./check.ts";
 import { type Command, fail, guard, Output, sh } from "./cli.ts";
 import { PlanLib } from "./plan-lib.ts";
 import {
@@ -17,6 +19,7 @@ import {
   P,
   readBytes,
   realpathM,
+  run,
   writeBytes,
 } from "./sys.ts";
 import { mainRoot } from "./utils.ts";
@@ -29,6 +32,8 @@ const USAGE = [
   "       dev-worktree.js scratch <name> <ref> [patch ...]",
   "       dev-worktree.js scratch-diff <scratch> [-- <path> ...]",
   "       dev-worktree.js scratch-remove <scratch>",
+  "       dev-worktree.js scratch-name <plan> <round> [fix|v|v<k>|f<k>]",
+  "       dev-worktree.js revert-check <worktree> <ref> [--keep <path> ...] -- <command> [arg ...]",
   "create makes <repo>-<slug> under $AI_WORKTREES_ROOT, or $HOME/wt, on <branch> from <parent>,",
   "or on <branch> as it is when it exists, and prints the new path.",
   "link-deps defaults to node_modules vendor .venv venv Pods.",
@@ -41,10 +46,20 @@ const USAGE = [
   "new unignored files included, as a patch limited to the paths given; it omits dependency links, isolated",
   "dependencies (default link-deps names <ref> does not track, including ones a patch created), and submodule changes.",
   "A ref resolves where the command runs. scratch-remove deletes the scratch, never a link target.",
+  "scratch-name prints a review-code round's scratch name, <issue>_<slug>-pr<N>-r<round>[-<kind>], for scratch.",
+  "revert-check, in a worktree with every change committed, reverts each non-test file changed since <ref>,",
+  "except --keep paths, to <ref> (deleting one absent there), runs the command there, then restores every file",
+  "from HEAD. It prints the files and the command's exit code and output, and exits 0 only when the command fails.",
   "Scratch commands refuse other worktrees; run them from inside the repository or a worktree, not a dependency link.",
   "Requires the owning phase authorization; does not approve a plan or install dependencies.",
   "Exit: 0 ok, 1 failure, 2 usage, 4 confirmation needed (remove).",
 ].join("\n");
+
+/** A plan's path as `<issue>_<slug>/pr<N>.spec.md`, however it is reached. */
+const PLAN_PATH = /(?:^|\/)([0-9]+_[a-z0-9-]+)\/pr([1-9][0-9]*)\.spec\.md$/;
+
+/** The scratch kinds of a review-code round (../rules/plan.md#review-rounds); "" is the round's own. */
+const SCRATCH_KIND = /^(|fix|v|v[1-9][0-9]*|f[1-9][0-9]*)$/;
 
 const DEFAULT_DEPS = ["node_modules", "vendor", ".venv", "venv", "Pods"];
 
@@ -122,6 +137,63 @@ export const devWorktree: Command = (ctx) => {
       const baseFile = `${gitDir}/scratch-base`;
       if (!isFile(baseFile)) fail(`Scratch worktree has no recorded base: ${wt}`);
       return { wt, base: stripNewlines(readBytes(baseFile) ?? "") };
+    };
+
+    /**
+     * autopilot's revert-and-restore (../skills/autopilot/SKILL.md): the change's tests must fail
+     * without its non-test files. Never stashes or resets; restores even when the command cannot run.
+     */
+    const revertCheck = (args: readonly string[]) => {
+      const sep = args.indexOf("--");
+      if (sep < 2 || sep === args.length - 1)
+        fail("revert-check requires a worktree, a ref, and a command after --.");
+      const [requested = "", ref = "", ...opts] = args.slice(0, sep);
+      const command = args.slice(sep + 1);
+      const keep: string[] = [];
+      for (let i = 0; i < opts.length; i += 2) {
+        if (opts[i] !== "--keep" || opts[i + 1] === undefined) fail("Options are --keep <path>.");
+        keep.push(opts[i + 1] as string);
+      }
+      const wt = registered(requested);
+      const g = (gitArgs: string[]) => git(gitArgs, { cwd: wt, env });
+      const status = () => g(["status", "--porcelain", "--untracked-files=all"]).stdout;
+      if (status() !== "") fail(`Commit every change in ${wt} first: revert-check never stashes.`);
+      const rv = g(["rev-parse", "--verify", "--quiet", "--end-of-options", `${ref}^{commit}`]);
+      if (rv.code !== 0) fail(`Ref does not resolve: ${ref}`);
+      const at = stripNewlines(rv.stdout);
+      const changed = g(["diff", "--no-renames", "--name-only", "-z", at, "HEAD"]);
+      if (changed.code !== 0) fail(`git diff failed: ${changed.stderr}`);
+      const files = changed.stdout
+        .split("\0")
+        .filter((f) => f !== "" && !testPath(f) && !keep.includes(f));
+      if (files.length === 0) fail(`No non-test file changed between ${ref} and HEAD.`);
+      let ran: ReturnType<typeof run> | undefined;
+      try {
+        for (const f of files) {
+          if (g(["cat-file", "-e", `${at}:${f}`]).code === 0)
+            sh(o, ["git", "-C", wt, "checkout", at, "--", f], { env, stdout: "err" });
+          else fs.rmSync(P(`${wt}/${f}`), { force: true });
+        }
+        ran = run(command, { cwd: wt, env });
+      } finally {
+        for (const f of files)
+          if (g(["cat-file", "-e", `HEAD:${f}`]).code === 0)
+            sh(o, ["git", "-C", wt, "checkout", "HEAD", "--", f], { env, stdout: "err" });
+          else {
+            fs.rmSync(P(`${wt}/${f}`), { force: true });
+            g(["rm", "-q", "--cached", "--ignore-unmatch", "--", f]);
+          }
+      }
+      const left = status();
+      o.out(`reverted to ${at}:\n${files.map((f) => `  ${f}\n`).join("")}`);
+      o.out(`exit ${ran.code}\n${ran.stdout}${ran.stderr}`);
+      if (left !== "") fail(`Restore left changes in ${wt}:\n${left}`);
+      if (ran.code === 0) {
+        o.out("FAIL: the command passes without the change.\n");
+        return o.done(1);
+      }
+      o.out("PASS: the command fails without the change.\n");
+      return o.done();
     };
 
     const n = argv.length;
@@ -339,6 +411,19 @@ export const devWorktree: Command = (ctx) => {
         sh(o, ["git", "-C", MAIN, "worktree", "remove", "--force", wt], { env, stdout: "err" });
         return o.done();
       }
+      case "scratch-name": {
+        if (n !== 3 && n !== 4)
+          fail("scratch-name requires a plan, a round, and an optional kind.");
+        const [, plan = "", round = "", kind = ""] = argv;
+        const m = PLAN_PATH.exec(plan);
+        if (!m) fail(`Not a plan path (<issue>_<slug>/pr<N>.spec.md): ${plan}`);
+        if (!/^[1-9][0-9]*$/.test(round)) fail(`Round must be a positive integer: ${round}`);
+        if (!SCRATCH_KIND.test(kind)) fail(`Unknown scratch kind: ${kind} (fix, v, v<k>, or f<k>)`);
+        o.out(`${m[1]}-pr${m[2]}-r${round}${kind === "" ? "" : `-${kind}`}\n`);
+        return o.done();
+      }
+      case "revert-check":
+        return revertCheck(argv.slice(1));
       default:
         o.err(`${USAGE}\n`);
         return o.done(2);

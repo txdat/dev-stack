@@ -74,11 +74,10 @@ The chunk builds the change:
 2. Before returning, with every change committed, the chunk reruns any original reproduction and the project's local checks and affected tests at its final tip, which must pass.
 3. For a code change, before returning, the chunk also runs the revert-and-restore, below.
 
-The revert-and-restore runs with every change committed and never stashes or resets:
+The revert-and-restore runs with every change committed: `node $DEV_LIB/bin/dev-worktree.js revert-check <worktree> <test SHA> -- <test command>`. It reverts each non-test file changed since the test commit, runs the test commit's tests, and restores those files, leaving `git status` clean. It exits 0 only when the tests fail; report its output.
 
-1. Revert each non-test file the change touches to the test commit with `git -C <worktree> checkout <test SHA> -- <file>`, deleting a file absent there.
-2. Run the test commit's tests and show each failing.
-3. Restore those files with `git -C <worktree> checkout HEAD -- <file>`, leaving `git status` as it was before the revert.
+- Pass each test file whose path has no test directory or test name, such as `_test.` or `.spec.`, with `--keep <path>`, so it stays.
+- Never revert by hand, stash, or reset.
 
 The main agent checks the chunk's return:
 
@@ -90,7 +89,7 @@ Otherwise, when the project's instructions require a review of the change, the m
 Then run [review-change](../review-change/SKILL.md) on the branch in a reviewer under [artifact.md — Review](../../rules/artifact.md#review). Delegate its blocking findings to a review-fixes chunk:
 
 - For each finding about code behavior, the chunk commits a test that fails without the fix, then the fix in its own commit on the branch, with the finding's evidence rerun and the local checks and affected tests passing.
-- Before returning, the chunk reruns the checks at its final tip and runs the revert-and-restore for each such finding, reverting that fix's non-test files to the commit before the fix.
+- Before returning, the chunk reruns the checks at its final tip and runs the revert-and-restore for each such finding, with that finding's test commit, the commit before the fix, as `<test SHA>`.
 
 The main agent decides a finding the chunk returns with options under [Decisions](#decisions), records the choice in the report, and returns the finding to the chunk. It returns a check failure the chunk reports, or a revert-and-restore run its report lacks, to the chunk as a fix attempt.
 
