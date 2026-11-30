@@ -175,6 +175,8 @@ export const devWorktree: Command = (ctx) => {
       const end = resolve(to);
       if (g(["merge-base", "--is-ancestor", end, "HEAD"]).code !== 0)
         fail(`--to ${to} is not HEAD or an ancestor of it.`);
+      if (g(["merge-base", "--is-ancestor", at, end]).code !== 0)
+        fail(`${ref} is not an ancestor of --to ${to}.`);
       const changed = g(["diff", "--no-renames", "--name-only", "-z", at, end]);
       if (changed.code !== 0) fail(`git diff failed: ${changed.stderr}`);
       const all = changed.stdout.split("\0").filter((f) => f !== "");

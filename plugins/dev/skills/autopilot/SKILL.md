@@ -74,7 +74,7 @@ The chunk builds the change:
 2. Before returning, with every change committed, the chunk reruns any original reproduction and the project's local checks and affected tests at its final tip, which must pass.
 3. For a code change, before returning, the chunk also runs the revert-and-restore, below.
 
-The revert-and-restore runs with every change committed: `node $DEV_LIB/bin/dev-worktree.js revert-check <worktree> <test SHA> -- <test command>`. It reverts each non-test file changed since the test commit, runs the test commit's tests, and restores those files, leaving `git status` clean. It exits 0 only when the tests fail; report its output.
+The revert-and-restore runs with every change committed: `node $DEV_LIB/bin/dev-worktree.js revert-check <worktree> <test SHA> -- <test command>`. It reverts each non-test file changed since the test commit, runs the tests, and restores those files, leaving `git status` clean. It exits 0 only when the tests fail; report its output.
 
 - Pass each test file whose path has no test directory or test name, such as `_test.` or `.spec.`, with `--keep <path>`, so it stays.
 - Never revert by hand, stash, or reset.

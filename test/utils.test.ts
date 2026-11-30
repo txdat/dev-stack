@@ -675,6 +675,9 @@ test("revert-check runs the tests without the change and restores it", () => {
   assert.ok(bounded.out.includes("src/a.txt") && !bounded.out.includes("later.txt"), bounded.out);
   assert.ok(exists(`${tree}/src/later.txt`));
   rejects(w(["revert-check", tree, testSha, "--to", "no-such-ref", "--", "true"]), "a bad --to");
+  rejects(w(["revert-check", tree, head, "--to", testSha, "--", "true"]), "a --to before the ref");
+  assert.match(w(["revert-check", dir, testSha, "--", "true"]).all, /never the main working tree/);
+  assert.match(check("--keep", "src/never.txt").all, /--keep names a path not changed/);
 
   write(`${tree}/src/a.txt`, "dirty\n");
   rejects(check(), "an uncommitted change");
