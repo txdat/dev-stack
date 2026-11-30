@@ -35,7 +35,7 @@ const gradeOf = (id: string, report: string | undefined) => {
 test("the fixture set holds one plan or diff per defect class, each with a key and an answer", () => {
   const ids = fixtures.map((f) => f.id);
   assert.deepEqual(ids.slice().sort(), ids, "fixtures are listed in id order");
-  assert.equal(ids.length, 7);
+  assert.equal(ids.length, 8);
   for (const f of fixtures) {
     assert.match(f.id, /^(plan|code)-[a-z0-9-]+$/, f.id);
     assert.match(f.skill, /^review-(feature|code)$/, f.id);
@@ -74,7 +74,7 @@ test("check grades every reference answer, and exit 1 names the fixture that mis
   const checked = run(reviewEval, ["check"], { cwd: tmp("review-eval-check") });
   assert.equal(checked.code, 0, checked.all);
   for (const f of fixtures) assert.match(checked.out, new RegExp(`^caught\\s+${f.id}\\s`, "m"));
-  assert.match(checked.out, /caught 7\/7 reference answers/);
+  assert.match(checked.out, /caught 8\/8 reference answers/);
 
   // A copy of the set with one answer replaced by a pass, and one fixture left without an answer.
   const dir = tmp("review-eval-check-copy");
@@ -86,7 +86,7 @@ test("check grades every reference answer, and exit 1 names the fixture that mis
   const missed = run(reviewEval, ["check", "--fixtures", dir], { cwd: dir });
   assert.equal(missed.code, 1, missed.all);
   assert.match(missed.out, /^missed\s+code-ac-deviation\s/m);
-  assert.match(missed.out, /caught 6\/7 reference answers/);
+  assert.match(missed.out, /caught 7\/8 reference answers/);
 
   fs.rmSync(`${dir}/plan-unowned-decision/expected.md`);
   const missing = run(reviewEval, ["check", "--fixtures", dir], { cwd: dir });
@@ -177,7 +177,7 @@ process.stdout.write(readFileSync(${JSON.stringify(FIXTURES)} + "/" + id + "/exp
     const prompt = fs.readFileSync(`${prompts}/${f.id}.md`, "utf8");
     assert.ok(prompt.includes(utf8(f.artifact).trimEnd()), `${f.id}: prompt on stdin`);
   }
-  assert.match(ran.out, /caught 7\/7/);
+  assert.match(ran.out, /caught 8\/8/);
   const meta = JSON.parse(fs.readFileSync(`${out}/meta.json`, "utf8"));
   assert.equal(meta.label, "before");
   assert.match(meta.reviewer, /reviewer\.mjs$/);
@@ -185,12 +185,12 @@ process.stdout.write(readFileSync(${JSON.stringify(FIXTURES)} + "/" + id + "/exp
   // Without --reviewer, run reads the directory it is pointed at and grades it.
   const again = run(reviewEval, ["run", "--out", out], { cwd: dir });
   assert.equal(again.code, 0, again.all);
-  assert.match(again.out, /caught 7\/7/);
+  assert.match(again.out, /caught 8\/8/);
 
   // A directory with no response at all reports every fixture as missed.
   const none = run(reviewEval, ["run", "--out", `${dir}/empty`], { cwd: dir });
   assert.equal(none.code, 0, none.all);
-  assert.match(none.out, /caught 0\/7/);
+  assert.match(none.out, /caught 0\/8/);
 
   // A results path that is a file is an argument error, not a crash.
   const file = `${dir}/notadir`;
@@ -222,7 +222,7 @@ test("report compares result directories, one column per run", () => {
   });
   assert.equal(ran.code, 0, ran.all);
   assert.match(ran.out, /^fixture\s+before\s+after\s+missing$/m);
-  assert.match(ran.out, /^caught\s+5\/7\s+7\/7\s+0\/7$/m);
+  assert.match(ran.out, /^caught\s+6\/8\s+8\/8\s+0\/8$/m);
   assert.match(ran.out, /^plan-missing-obligation\s+caught\s+caught\s+not run$/m);
   assert.match(ran.out, /^code-ac-deviation\s+missed\s+caught\s+not run$/m);
   assert.match(ran.out, /^extras\s+0\s+0\s+0$/m);
@@ -238,7 +238,7 @@ test("the bin CLI lists fixtures, renders a prompt, checks the set, and grades a
   assert.ok(b(prompt.out).includes(byId.get("code-weak-assertion")?.artifact.trimEnd() ?? ""));
   const checked = cli("review-eval", ["check"], { cwd: dir });
   assert.equal(checked.code, 0, checked.all);
-  assert.match(checked.out, /caught 7\/7 reference answers/);
+  assert.match(checked.out, /caught 8\/8 reference answers/);
   const graded = cli(
     "review-eval",
     ["grade", "code-weak-assertion", path.join(FIXTURES, "code-weak-assertion/expected.md")],

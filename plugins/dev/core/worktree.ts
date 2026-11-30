@@ -62,7 +62,7 @@ const PLAN_PATH = /(?:^|\/)([0-9]+_[a-z0-9-]+)\/pr([1-9][0-9]*)\.spec\.md$/;
 /** The scratch kinds of a review-code round (../rules/plan.md#review-rounds); "" is the round's own. */
 const SCRATCH_KIND = /^(|fix|v|v[1-9][0-9]*|f[1-9][0-9]*)$/;
 
-const DEFAULT_DEPS = ["node_modules", "vendor", ".venv", "venv", "Pods"];
+export const DEFAULT_DEPS = ["node_modules", "vendor", ".venv", "venv", "Pods"];
 
 const validName = (name: string): void => {
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name) && !/^\.[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name))
