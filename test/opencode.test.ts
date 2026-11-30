@@ -388,10 +388,10 @@ test("a gated phase reload continues on the same plans until a stop", async () =
     undefined,
     "a continuation passes the moved-on status",
   );
-  run(devStack, ["stop", plan, "Failed fixes: 3/3 — x"], { cwd: dir });
+  run(devStack, ["stop", plan, "PC-1 failed"], { cwd: dir });
   assert.match(
     (await before(h, { tool: "skill", input: { id: "dev-review-feature" }, messageID: "u" })) ?? "",
-    /is stopped: Failed fixes: 3\/3/,
+    /is stopped: PC-1 failed/,
   );
 });
 

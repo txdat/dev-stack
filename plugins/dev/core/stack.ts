@@ -3,8 +3,8 @@
 // `approve` sets a ready plan of a claimed stack auto-approved;
 // `reopen` returns approved plans to planning, and `auto-reopen` auto-approved ones once each;
 // `renumber` and `drop` reshape a stack before approval. Each write appends to the stack's log
-// (plan-lib.ts stackLog), as do `code-review`, `stop`, and `resume`, and `next` and `check` when
-// they record an approval the user set by hand; the rest only read.
+// (plan-lib.ts stackLog), as do `code-review`, `stop`, `fix-failed`, and `resume`, and `next` and
+// `check` when they record an approval the user set by hand; the rest only read.
 
 import * as fs from "node:fs";
 import { b, byteCompare, rowsOf } from "./bytes.ts";
@@ -33,6 +33,7 @@ const USAGE = [
   "       dev-stack.js approve <plan>",
   "       dev-stack.js code-review <plan> pass|needs-changes",
   "       dev-stack.js stop <plan> <reason>",
+  "       dev-stack.js fix-failed <plan> <failure>",
   "       dev-stack.js resume <plan>",
   "       dev-stack.js reopen <plan>",
   "       dev-stack.js auto-reopen <plan>",
@@ -66,8 +67,10 @@ const USAGE = [
   "never changes, until the user runs reopen, which returns it and every plan",
   "above it that is approved or later to planning and clears their stops. stop records in the",
   "stack's log why run-stack stopped a plan; it holds until the plan changes",
-  'or resume clears it, and a round limit or one citing "Failed fixes: <n>/<limit>"',
-  "with n at or past the limit holds until resume. Only the user runs resume and reopen.",
+  "or resume clears it, and a round limit holds until resume. fix-failed logs a failed fix",
+  "on a plan approved or later and prints Failed fixes: <n>/<limit>; at the limit the plan",
+  "holds until resume, which grants three more. A review-code pass, reopen, or auto-reopen resets the count.",
+  "Only the user runs resume and reopen.",
   "auto-reopen, autopilot's reopen, returns plans to planning as reopen does when",
   "the approval of each is auto-approved, once per plan; it clears no stop: the",
   "Status change ends ordinary stops, and it refuses a held stop.",
@@ -242,6 +245,29 @@ class Stack {
     this.o.out(`Stop recorded in ${stackLog(plan)}\n`);
   }
 
+  /**
+   * Logs a repair whose own verification failed (../rules/CORE.md#work); at the limit the plan
+   * holds until the user's resume, through PlanLib.fixStop.
+   */
+  fixFailed(plan: string, failure: string): void {
+    if (failure === "" || /[\t\n]/.test(failure))
+      fail("A failure is one nonempty line without tabs.");
+    const rank = this.rank(plan);
+    if (rank === undefined || rank < 1)
+      fail(
+        `${plan} is '${this.lib.status(plan)}'; failed fixes count on a plan approved or later.`,
+      );
+    this.requireOpen(plan);
+    const { count, limit } = this.lib.fixBudget(plan);
+    const k = count + 1;
+    this.logEvent(plan, `fix-failed (${k}/${limit}) ${failure}`);
+    this.o.out(`Failed fixes: ${k}/${limit} ${b("—")} ${failure}, recorded in ${stackLog(plan)}\n`);
+    if (k >= limit)
+      this.o.out(
+        `Stopped: Failed fixes: ${k}/${limit}; only the user grants more attempts, with dev-stack.js resume.\n`,
+      );
+  }
+
   resume(plan: string): void {
     this.logEvent(plan, "cleared");
     this.o.out(`Stop cleared in ${stackLog(plan)}\n`);
@@ -364,7 +390,7 @@ class Stack {
           `${p} was auto-reopened once; only the user reopens it now, with dev-stack.js reopen.`,
         );
       const reason = this.stoppedWhy(p);
-      if (reason !== "" && heldStop(reason))
+      if (reason !== "" && (heldStop(reason) || this.lib.fixStop(p) !== ""))
         fail(`${p} is stopped: ${reason}. Only the user clears it, with dev-stack.js resume.`);
     }
     this.o.out(`Auto-reopened to planning: ${this.toPlanning(plans, "auto-reopened").join(" ")}\n`);
@@ -902,6 +928,7 @@ export const devStack: Command = (ctx) => {
         (cmd === "review" ||
           cmd === "code-review" ||
           cmd === "stop" ||
+          cmd === "fix-failed" ||
           (cmd === "next" && (third === "--tab" || third === "--tree" || third === "--md")))) ||
       (n >= 3 && cmd === "renumber");
     if (!ok && !(n === 3 && cmd === "doc-review")) usage();
@@ -949,6 +976,11 @@ export const devStack: Command = (ctx) => {
       case "stop": {
         const v = need3();
         s.stop(s.requireLive(arg), v);
+        break;
+      }
+      case "fix-failed": {
+        const v = need3();
+        s.fixFailed(s.requireLive(arg), v);
         break;
       }
       case "resume":
