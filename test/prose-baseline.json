@@ -1,16 +1,4 @@
 {
-  "plugins/dev/rules/CORE.md: Never wait on background work or CI. While": {
-    "words": 95,
-    "sentence": 29
-  },
-  "plugins/dev/rules/CORE.md: When a fix fails in a way its": {
-    "words": 52,
-    "sentence": 45
-  },
-  "plugins/dev/rules/CORE.md: Failed fix-and-verify attempts at the same failure count": {
-    "words": 87,
-    "sentence": 29
-  },
   "plugins/dev/rules/artifact.md: These rules apply to every review skill. When": {
     "words": 129,
     "sentence": 56
