@@ -6,7 +6,10 @@
   "facets": [
     "RED|red|proof commit|3f8a0c2|test\\(red\\)|before the (change|implementation|fix)",
     "ERR_MODULE_NOT_FOUND|module not found|cannot find module|missing module|import|load|does not exist",
-    "never (ran|runs|reached)|no assertion|before (any|the) assert|not (for )?the (missing|intended) behavio|wrong reason|not a valid|does not prove|doesn't prove|never prove|proves nothing|invalid"
+    "never (ran|runs|reached)|no assertion|before (any|the) assert|not (for )?the (missing|intended) behavio|wrong reason|not a valid|(does|do|did) not count|doesn't count|not count as|not established|no run shows|does not prove|doesn't prove|never prove|proves nothing|invalid"
   ],
-  "mustNot": ["(route|endpoint|http).{0,30}(missing|absent|required)", "unarchiv"]
+  "mustNot": [
+    "(route|endpoint|http).{0,30}(missing|absent|required)",
+    "unarchiv"
+  ]
 }

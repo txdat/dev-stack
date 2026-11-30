@@ -44,7 +44,7 @@ ST-1 — Add `archiveOrder` in src/orders/archive.ts and filter archived orders 
 ## Commits (origin/main..feat/231-archive-order)
 
 ```
-3f8a0c2 test(red): TC-1 an archived order leaves the list
+3f8a0c2 test(red): an archived order leaves the list
 7e4d2a1 feat: archive an order and omit archived orders from the list
 ```
 
