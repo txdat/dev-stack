@@ -35,18 +35,6 @@
     "words": 173,
     "sentence": 57
   },
-  "plugins/dev/rules/CODING.md: Affected tests are the tests the change adds": {
-    "words": 155,
-    "sentence": 57
-  },
-  "plugins/dev/rules/CODING.md: Run tests serially in the test runner's own": {
-    "words": 58,
-    "sentence": 58
-  },
-  "plugins/dev/rules/CODING.md: Work directly by default. Delegate only a substantial,": {
-    "words": 90,
-    "sentence": 28
-  },
   "plugins/dev/rules/CORE.md: Never wait on background work or CI. While": {
     "words": 95,
     "sentence": 29
