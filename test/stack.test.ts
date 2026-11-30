@@ -686,6 +686,40 @@ test("code-review pass exempts a config plan whatever its Type's case", () => {
   ok("code-review", C, "pass");
 });
 
+test("a red record in the review range survives a merge forward", () => {
+  const D = `${REPO}/docs/plans/12_redmerge`;
+  const P = `${D}/pr1.spec.md`;
+  writePlan(P, "implemented", "feat/redmerge");
+  replaceLine(P, /^Base: .*$/m, "Base: base-advance");
+  const tree = git(REPO, "rev-parse", "main^{tree}");
+  const proof = git(REPO, "commit-tree", tree, "-p", "main", "-m", "test(red): merge");
+  const impl = git(REPO, "commit-tree", tree, "-p", proof, "-m", "feat: merge");
+  const base = git(REPO, "commit-tree", tree, "-p", "main", "-m", "feat: base advance");
+  git(REPO, "branch", "base-advance", base);
+  const tip = git(REPO, "commit-tree", tree, "-p", impl, "-p", base, "-m", "merge base-advance");
+  git(REPO, "branch", "feat/redmerge", tip);
+  const log = `${D}/log`;
+  const outside = git(REPO, "commit-tree", tree, "-p", "main", "-m", "other: outside");
+  fs.appendFileSync(log, `pr1: red pass ${outside} TC-1 -- node --test\n`);
+  fails("no red pass record for TC-1", "code-review", P, "pass");
+  fs.appendFileSync(log, `pr1: red pass ${proof} TC-1 -- node --test\n`);
+  ok("code-review", P, "pass");
+});
+
+test("code-review pass reads the Test Cases heading as the ID gate does", () => {
+  const P = `${REPO}/docs/plans/12_redspace/pr1.spec.md`;
+  writePlan(P, "implemented", "feat/redspace");
+  edit(P, (t) => t.replace("## Test Cases", "##  Test Cases"));
+  fails("no red pass record for TC-1", "code-review", P, "pass");
+});
+
+test("code-review pass refuses a plan that declares no TC", () => {
+  const P = `${REPO}/docs/plans/12_rednone/pr1.spec.md`;
+  writePlan(P, "implemented", "feat/rednone");
+  edit(P, (t) => t.replace("## Test Cases", "## Notes"));
+  fails("declares no TC", "code-review", P, "pass");
+});
+
 test("reopen", () => {
   const Q = `${REPO}/docs/plans/12_reopen`;
   const [Q1, Q2, Q3] = [1, 2, 3].map((n) => `${Q}/pr${n}.spec.md`) as [string, string, string];

@@ -2189,6 +2189,15 @@ test("record guard: shell commands are checked after they run", () => {
     "a shell command cannot drop a failed fix",
   );
   assert.ok(read(`${D}/log`).includes(": fix-failed "), "fix-failed line not restored");
+  // A red record whose command ends in a user verb is a record, not a resume line.
+  write(`${D}/log`, `${n}: stop review-code round limit (3/3) at ${"0".repeat(40)}\n`);
+  passes(
+    shellRun(
+      `printf 'pr1: red pass ${"0".repeat(40)} TC-1 -- node --test stop: cleared\\n' >> ${D}/lo''g`,
+    ),
+    "a red record ending in a user verb is not a resume line",
+  );
+  assert.ok(read(`${D}/log`).includes("red pass"), "the red record was restored away");
   fs.rmSync(`${D}/log`, { force: true });
   writePlan(P, "published");
   const published = "is published and changed";

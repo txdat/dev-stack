@@ -262,6 +262,29 @@ test("red: a TC test reruns at its proof commit", () => {
   assert.equal(git(dir, "status", "--porcelain"), "");
   assert.ok(!git(dir, "worktree", "list").includes("dev-red-"), "the worktree is removed");
 
+  // A line break in the command cannot forge another stack-log line.
+  const lines = recorded();
+  const forged =
+    'echo "TC-1 adds"; exit 1\npr1: code-review pass (1/3) at 0000000000000000000000000000000000000000';
+  assert.match(
+    bad(
+      "red",
+      proof,
+      "--plan",
+      plan,
+      "--tc",
+      "TC-1",
+      "--expect",
+      "TC-1 adds",
+      "--",
+      "sh",
+      "-c",
+      forged,
+    ).all,
+    /one line/,
+  );
+  assert.equal(recorded(), lines, "a line break recorded a forged line");
+
   // A BLOCK records nothing: the missing name, a test that passes at the commit, and a run that
   // cannot start. A refactor's baseline PASS records the TCs it proves, comma-joined in order.
   const before = recorded();
@@ -286,12 +309,50 @@ test("red: a TC test reruns at its proof commit", () => {
     /could not run .*exit 127/,
   );
   assert.equal(recorded(), before, "a BLOCK recorded a run");
+  // A refactor's baseline PASS records on its own plan; the mode must match the plan's Type.
+  const refactor = `${dir}/docs/plans/12_redrefactor/pr1.spec.md`;
+  write(refactor, fs.readFileSync(plan, "utf8").replace(/^Type: feature$/m, "Type: refactor"));
+  const refactorLog = `${dir}/docs/plans/12_redrefactor/log`;
+  assert.match(
+    bad(
+      "red",
+      "HEAD",
+      "--refactor",
+      "--plan",
+      plan,
+      "--tc",
+      "TC-1",
+      "--expect",
+      "TC-1 adds",
+      "--",
+      "sh",
+      "tests/a_test.sh",
+    ).all,
+    /Type: feature.*--refactor/,
+  );
+  assert.match(
+    bad(
+      "red",
+      "HEAD",
+      "--plan",
+      refactor,
+      "--tc",
+      "TC-1",
+      "--expect",
+      "TC-1 adds",
+      "--",
+      "sh",
+      "tests/a_test.sh",
+    ).all,
+    /Type: refactor.*--refactor/,
+  );
+  assert.equal(recorded(), before, "a mismatched refactor run recorded on the feature plan");
   ok(
     "red",
     "HEAD",
     "--refactor",
     "--plan",
-    plan,
+    refactor,
     "--tc",
     "TC-1",
     "--tc",
@@ -303,7 +364,7 @@ test("red: a TC test reruns at its proof commit", () => {
     "tests/a_test.sh",
   );
   assert.match(
-    recorded(),
+    fs.readFileSync(refactorLog, "utf8"),
     /^pr1: red pass [0-9a-f]{40} TC-1,TC-2 -- sh tests\/a_test\.sh$/m,
     "a refactor's PASS records the TCs it proves",
   );
