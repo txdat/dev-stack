@@ -149,6 +149,59 @@ test("PreToolUse gates read_file on gated dev skills and allows ungated skills",
     },
   });
   assert.equal(allow["decision"], "allow");
+
+  // A SKILL.md outside the plugin root, such as a checkout's skill source, is not gated.
+  const copy = path.join(tmp("dev-agy-src"), "skills/review-code/SKILL.md");
+  write(copy, "x\n");
+  const outsideAllow = runHook({
+    hookEventName: "PreToolUse",
+    cwd: dir,
+    lastUserInput: "edit the skill",
+    toolCall: { id: "s2b", name: "read_file", args: { Path: copy } },
+  });
+  assert.equal(outsideAllow["decision"], "allow");
+
+  // Relative paths resolve from the session's cwd, and PLUGIN_ROOT overrides the built-in root.
+  const installed = tmp("dev-agy-installed");
+  const installedSkill = path.join(installed, "skills/review-code/SKILL.md");
+  write(installedSkill, "x\n");
+  const checkout = tmp("dev-agy-checkout");
+  write(path.join(checkout, "skills/review-code/SKILL.md"), "x\n");
+  const env = { ...process.env, PLUGIN_ROOT: installed };
+  const relativeAllow = runHook(
+    {
+      hookEventName: "PreToolUse",
+      cwd: checkout,
+      lastUserInput: "edit the skill",
+      toolCall: { id: "s2c", name: "read_file", args: { Path: "skills/review-code/SKILL.md" } },
+    },
+    { env },
+  );
+  assert.equal(relativeAllow["decision"], "allow");
+  const pluginSrcAllow = runHook(
+    {
+      hookEventName: "PreToolUse",
+      cwd: dir,
+      lastUserInput: "edit the skill",
+      toolCall: {
+        id: "s2d",
+        name: "read_file",
+        args: { Path: path.join(PLUGIN, "skills/review-code/SKILL.md") },
+      },
+    },
+    { env },
+  );
+  assert.equal(pluginSrcAllow["decision"], "allow");
+  const installedDeny = runHook(
+    {
+      hookEventName: "PreToolUse",
+      cwd: dir,
+      lastUserInput: "review code please",
+      toolCall: { id: "s2e", name: "read_file", args: { Path: installedSkill } },
+    },
+    { env },
+  );
+  assert.equal(installedDeny["decision"], "deny");
 });
 
 test("PreToolUse read_file: a @ plan path in the user input resolves in the session's directory", () => {

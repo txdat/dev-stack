@@ -64,6 +64,26 @@ const drainNotices = (conversationId: string): string => {
 const pluginRoot = (env: Record<string, string | undefined>): string =>
   env["PLUGIN_ROOT"] && env["PLUGIN_ROOT"] !== "" ? env["PLUGIN_ROOT"] : ROOT;
 
+const real = (p: string): string => {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return path.resolve(p);
+  }
+};
+
+/** Whether `file`, resolved from `cwd`, is inside `root`. */
+const inPlugin = (file: string, cwd: string, root: string): boolean => {
+  const target = path.resolve(cwd, file);
+  for (const r of new Set([path.resolve(root), real(root)])) {
+    for (const t of new Set([target, real(target)])) {
+      const rel = path.relative(r, t);
+      if (rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel)) return true;
+    }
+  }
+  return false;
+};
+
 /** Reads CORE.md and CODING.md and formats the SessionStart systemMessage step. */
 const sessionRules = (root: string): unknown => {
   const contents = RULE_FILES.map((name) => {
@@ -149,7 +169,9 @@ const toHookInput = (raw: HookInput, event: string): HookInput | undefined => {
     };
   }
   if (name === "read_file") {
-    const slug = skillFromPath(str(member(args, "Path")) ?? "");
+    const filePath = jsonText(member(args, "Path")) ?? "";
+    const cwd = jsonText(raw["cwd"]) || process.cwd();
+    const slug = inPlugin(filePath, cwd, pluginRoot(process.env)) ? skillFromPath(filePath) : "";
     if (slug === "") return undefined;
     const assistant =
       jsonText(raw["lastAssistantMessage"]) ??

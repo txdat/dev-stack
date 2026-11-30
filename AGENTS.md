@@ -41,7 +41,7 @@ Pick words for what they commit the reader to. The existing rules use this vocab
 
 ## Length
 
-This section covers each unit that a change adds, or whose rule it changes, in the prose files that [Changing rules](#changing-rules) step 2 lists.
+This section covers each unit that a change adds, or whose rule it changes, in the prose set that [Changing rules](#changing-rules) step 2 lists.
 
 A unit is a paragraph or a list item; tables, code blocks, and frontmatter are not units. In injected rule text, each paragraph of a string is a unit. Backticked text and link text count as words.
 
@@ -57,7 +57,10 @@ A unit is a paragraph or a list item; tables, code blocks, and frontmatter are n
 Write rules in English only, whatever language the request uses.
 
 1. **Tighten once.** After drafting, the main agent tightens the change once. It cuts hedges, filler, and restated policy, and brings the change within [Length](#length), without changing what the rule requires.
-2. **Check consistency.** When the change moves, splits, renames, or removes a section, file, term, or path, or changes a policy that another file links to, applies, or restates, the main agent reads every prose file whole: `README.md`, this file, the Markdown under `plugins/dev/rules/`, `plugins/dev/skills/`, and `plugins/dev/agents/`, and the rule text `scripts/build-agy.ts`, `scripts/build-codex.ts`, and `plugins/dev/bin/codex-hook.ts` inject. Otherwise, when the change alters meaning or a heading, path, or term, it greps those files for each changed file's path, each changed section's anchor, and each term the change touches, and reads each matching file whole. It fixes, in any file, each inconsistency involving what the change touches, whether the change creates it or leaves it, such as a stale owner, path, or anchor, a term used for another concept, or two files stating different policy.
+2. **Check consistency.** The prose set is `README.md`, this file, the Markdown under `plugins/dev/rules/`, `plugins/dev/skills/`, and `plugins/dev/agents/`, and the rule text that `plugins/dev/hooks/commands.ts`, `scripts/build-agy.ts`, `scripts/build-codex.ts`, and `plugins/dev/bin/codex-hook.ts` build or inject.
+   - When the change moves, splits, renames, or removes a section, file, term, or path, or changes a policy that another file links to, applies, or restates, the main agent reads every file in that set whole.
+   - Otherwise, when the change alters meaning or a heading, path, or term, the main agent greps that set for each changed file's path, each changed section's anchor, and each term the change touches, and reads each matching file whole.
+   - The main agent fixes, in any file, each inconsistency involving what the change touches, such as a stale owner, path, or anchor, a term used for another concept, or two files stating different policy. This applies whether the change creates it or leaves it.
 3. **Review.** A fresh agent that has not seen the conversation reviews the change, including step 2's fixes, against this file. It returns findings marked as blocking or as notes.
 4. **Fix and re-review.** The main agent fixes each blocking finding within [Length](#length), checks consistency again under step 2, and does not tighten again. A fresh agent then re-reviews the fixes. Stop when no blocking finding remains or after the third review, counting the first, and report any blocking findings still open.
 

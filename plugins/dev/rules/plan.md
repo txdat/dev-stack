@@ -78,7 +78,27 @@ IDs are `AC`, `TC`, `ST`, `PC`, and `DD`, numbered from 1, never renumbered or r
 
 After approval only `Status:` and `Tip:` change: the spec is frozen. The user approves by changing `ready` to `approved`, leaving `Spec:` as it is. Only autopilot, through run-stack `--auto-approve`, runs `dev-stack.js autopilot <root>`, which claims the stack in its log, and `dev-stack.js approve`, which sets `auto-approved` and refuses a plan of an unclaimed stack. Execution decides only details that are not design choices, such as names and internal structure.
 
-[dev-stack.js](../bin/dev-stack.js) records each verdict, approval, stop, `resume`, `reopen`, `auto-reopen`, and autopilot's claim in the stack directory's `log`; only dev-stack.js writes it. It binds each approval, the user's included, to the spec hash approved; `next` and `check` record the user's approval. The gates and `next` block a plan whose spec, or a spec below it, changed since its approval, or whose Status went back below `approved`. A plan is unapproved when its Status is below `approved` and it has no approval since its last reopen. In Claude Code, Pi, DSH, and Antigravity, the plugin's [gate](../core/gate-check.js) refuses an agent's call that sets `approved`, moves an unapproved plan to `approved` or later other than through `dev-stack.js approve`, returns an approved plan below `approved` other than through `dev-stack.js auto-reopen`, changes a frozen plan's spec or a published plan, moves or deletes a plan the stack log names, runs `dev-stack.js resume` or `reopen`, or writes to the stack log. It refuses an edit tool's call before it lands; it snapshots the current repository's plans before a shell call and restores any plan or stack log the call changed that way. It catches mistakes and shortcuts, not an agent set on evading it: it cannot tell a verdict or claim that dev-stack.js logged from one no review or autopilot run backs, a claim stays after autopilot's run ends, so `approve` then refuses nothing on that stack, a background job that changes plans after its call returns goes unchecked, a change the user makes to the same repository's plans while a shell call runs is restored, so the user makes it again, and a shell command that only contains a stack-log write as text, such as test code in a heredoc, is refused too; edit a file holding such text with an edit tool.
+[dev-stack.js](../bin/dev-stack.js) records each verdict, approval, stop, `resume`, `reopen`, `auto-reopen`, and autopilot's claim in the stack directory's `log`; only dev-stack.js writes it. It binds each approval, the user's included, to the spec hash approved; `next` and `check` record the user's approval.
+
+The gates and `next` block a plan whose spec, or a spec below it, changed since its approval, or whose Status went back below `approved`. A plan is unapproved when its Status is below `approved` and it has no approval since its last reopen.
+
+The plugin's [gate](../core/gate-check.js) refuses an agent's call that:
+- sets `approved`
+- moves an unapproved plan to `approved` or later other than through `dev-stack.js approve`
+- returns an approved plan below `approved` other than through `dev-stack.js auto-reopen`
+- changes a frozen plan's spec or a published plan, or moves or deletes a plan the stack log names
+- runs `dev-stack.js resume` or `reopen`, or writes to the stack log
+
+It refuses an edit tool's call before it lands. Before a shell call, it snapshots the current repository's plans and restores any plan or stack log the call changed in a way the list above refuses.
+
+The gate catches mistakes and shortcuts, not an agent set on evading it:
+- It cannot tell a verdict or claim that dev-stack.js logged from one no review or autopilot run backs.
+- A claim stays after autopilot's run ends, so `approve` then refuses nothing on that stack.
+- A background job that changes plans after its call returns goes unchecked.
+- A change the user makes to the same repository's plans while a shell call runs is restored, so the user makes it again.
+- A shell command that only contains a stack-log write as text, such as test code in a heredoc, is refused too.
+
+Edit a file that holds a stack-log write as text with an edit tool, never a shell command.
 
 Each case in the table below, including a failed PC, needs a decision and stops the work it affects until the decision is taken. The main agent brings the user options, tradeoffs, and a recommendation; under autopilot, [autopilot.md — Decisions](../skills/autopilot/SKILL.md#decisions) decides instead unless it stops. The next step depends on the plan:
 
