@@ -483,27 +483,41 @@ test("run stops", () => {
   git(WT, "commit", "-q", "--allow-empty", "-m", "fix: by hand");
   assert.ok(!stopped(), "a new commit on the plan's branch kept the stop");
 
+  // A stop reason's own count is an ordinary stop: only the logged fix-failed count holds.
   ok("stop", S, "Failed fixes: 3/3 — TC-1 fails");
   git(WT, "commit", "-q", "--allow-empty", "-m", "fix: another try");
-  addAfterGoal(S, "Narrowed scope.");
-  assert.equal(reason(), "stopped|Failed fixes: 3/3 — TC-1 fails");
+  assert.ok(!stopped(), "a stop reason's count held without fix-failed");
+  fails("failed fixes count on a plan approved or later", "fix-failed", S, "TC-1 fails");
+  assert.ok(!/^pr3: fix-failed/m.test(read(`${DIR}/log`)), "a refused fix-failed wrote a record");
+  setStatus(S, "implemented");
+  fails("one nonempty line", "fix-failed", S, "a\tb");
+  fails("Usage", "fix-failed", S);
+  assert.equal(
+    ok("fix-failed", S, "TC-1 fails"),
+    `Failed fixes: 1/3 — TC-1 fails, recorded in ${DIR}/log`,
+  );
+  ok("fix-failed", S, "TC-1 fails");
+  assert.ok(!stopped(), "two failed fixes held");
+  assert.match(
+    ok("fix-failed", S, "TC-1 still fails"),
+    /Stopped: Failed fixes: 3\/3; only the user/,
+  );
+  git(WT, "commit", "-q", "--allow-empty", "-m", "fix: one more");
+  assert.equal(reason(), "stopped|Failed fixes: 3/3 — TC-1 still fails");
+  fails("is stopped: Failed fixes: 3/3", "fix-failed", S, "x");
+  fails("is stopped: Failed fixes: 3/3", "code-review", S, "pass");
   ok("resume", S);
   assert.ok(!stopped(), "resume kept three failed fixes");
-  ok("stop", S, "Failed fixes: 1/3 — a; Failed fixes: 3/3 — b");
-  ok("stop", S, "needs repair");
-  git(WT, "commit", "-q", "--allow-empty", "-m", "fix: one more");
-  assert.equal(reason(), "stopped|Failed fixes: 1/3 — a; Failed fixes: 3/3 — b");
-  ok("resume", S);
-  ok("stop", S, "Failed fixes: 3/30 — below its limit");
-  git(WT, "commit", "-q", "--allow-empty", "-m", "fix: and another");
-  assert.ok(!stopped(), "a count below its limit held");
-  ok("stop", S, "Failed fixes: 4/6 — after a grant");
-  git(WT, "commit", "-q", "--allow-empty", "-m", "fix: under the raised limit");
+  assert.match(ok("fix-failed", S, "b"), /^Failed fixes: 4\/6 — b/);
+  ok("fix-failed", S, "b");
   assert.ok(!stopped(), "a count below its raised limit held");
-  ok("stop", S, "Failed fixes: 6/6 — at the raised limit");
-  git(WT, "commit", "-q", "--allow-empty", "-m", "fix: past it");
+  ok("fix-failed", S, "at the raised limit");
   assert.equal(reason(), "stopped|Failed fixes: 6/6 — at the raised limit");
   ok("resume", S);
+  // A review-code pass resets the count and its limit.
+  ok("code-review", S, "pass");
+  assert.match(ok("fix-failed", S, "after a pass"), /^Failed fixes: 1\/3 — after a pass/);
+  setStatus(S, "planning");
   assert.ok(
     ok("next", R, "--md")
       .split("\n")
@@ -653,7 +667,7 @@ test("auto-reopen", () => {
   writePlan(A2, "planning", "feat/a2", "pr1");
   ok("review", A2, "ready");
   ok("approve", A2);
-  ok("stop", A2, "Failed fixes: 3/3 — tests");
+  for (let i = 0; i < 3; i++) ok("fix-failed", A2, "tests");
   fails("Only the user clears it", "auto-reopen", A1);
   ok("resume", A2);
   setStatus(A1, "implemented");
