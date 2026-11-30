@@ -9,7 +9,9 @@ effort: medium
 
 Answer how a part of the codebase works. Scope the answer to the question and change nothing outside `/tmp`; locate the code under [explore](../explore/SKILL.md).
 
-Trace the mechanism from its trigger to its observable result: the entry point, each step of control and data flow in execution order, the state each step reads or writes, and how failures exit. Read each definition a step calls; never infer behavior from names. When reading leaves a claim open, settle it by running existing tests that write only under `/tmp`, or read-only commands. Take design reasons only from code, comments, tests, docs, or history, such as `git log -L` or `git blame`; list a design reason no source states as open, never infer it.
+Trace the mechanism from its trigger to its observable result: the entry point, each step of control and data flow in execution order, the state each step reads or writes, and how failures exit. Read each definition a step calls; never infer behavior from names. When reading leaves a claim open, settle it by running existing tests that write only under `/tmp`, or read-only commands.
+
+Take design reasons only from code, comments, tests, docs, or history, such as `git log -L` or `git blame`; list a design reason no source states as open, never infer it.
 
 When the question spans two or more mechanisms, walk through only the top-level flow, then list each mechanism under it with its entry point for a follow-up question.
 

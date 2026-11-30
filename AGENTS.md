@@ -52,6 +52,8 @@ A unit is a paragraph or a list item; tables, code blocks, and frontmatter are n
 - When an agent needs a rule's reason to decide a case the rule does not name, the rule may carry that reason in one clause.
 - A rule must carry at most one `such as` list.
 
+`test/prose.test.ts` fails on a unit that holds a banned word from [Wording](#wording), or that exceeds a Length limit and is not listed in `test/prose-baseline.json` at that length or longer. The baseline keys a unit by its file and first eight words; rewording them or moving the file makes the unit new. After a change shrinks or splits a listed unit, rewrite the baseline with `PROSE_BASELINE=update node --test --test-isolation=none test/prose.test.ts`, which refuses while any unit is new or grew.
+
 ## Changing rules
 
 Write rules in English only, whatever language the request uses.
@@ -80,10 +82,13 @@ A harness is supported when its adapter runs the gates, injects `rules/`, and lo
 
 ## Code
 
-All code is TypeScript; Node 24 runs the CLIs, the gate, the build, and the tests. `npm run build` (`scripts/build.ts`) compiles `plugins/dev/` to JavaScript in `dist/dev/` and copies its rules, skills, agents, and manifests beside it; `npm run build:agy` (`scripts/build-agy.ts`) builds `dist/dev-agy/` for Antigravity, and `npm run build:codex` (`scripts/build-codex.ts`) `dist/dev-codex/` for Codex; the Claude Code marketplace, the Pi package, and the DSH bundle load `dist/dev/`, and the Codex marketplace (`.agents/plugins/marketplace.json`) loads `dist/dev-codex/`. Tests run the `.ts` sources under Node, and `test/dist.test.ts` checks a fresh build.
+All code is TypeScript; Node 24 runs the CLIs, the gate, the build, and the tests. Tests run the `.ts` sources under Node, and `test/dist.test.ts` checks a fresh build.
+
+`npm run build` (`scripts/build.ts`) compiles `plugins/dev/` to JavaScript in `dist/dev/` and copies its rules, skills, agents, and manifests beside it. `npm run build:agy` (`scripts/build-agy.ts`) builds `dist/dev-agy/` for Antigravity, and `npm run build:codex` (`scripts/build-codex.ts`) builds `dist/dev-codex/` for Codex. The Claude Code marketplace, the Pi package, and the DSH bundle load `dist/dev/`; the Codex marketplace (`.agents/plugins/marketplace.json`) loads `dist/dev-codex/`.
 
 - Erasable syntax only (no enums, namespaces, or parameter properties), with explicit `.ts` import specifiers; the build rewrites them to `.js`.
-- `core/` holds the workflow logic as synchronous code on Node's APIs (`node:*` modules), which Node and the Pi and DSH hosts provide. Pi's extension and the DSH Host plugin in `dsh/` import core directly. The Claude plugin module in `hooks/` runs in the engine without Node, so it reaches core by running `bin/` CLIs through `$.process.run`. Every caller of a `bin/` CLI, including that module, the Antigravity and Codex hooks, the rules, and the skills, runs it as [CODING.md — Tools](plugins/dev/rules/CODING.md#tools) requires; code takes the invocation from `NODE` in `hooks/commands.ts`. Biome's `noNodejsModules` and `tsconfig.engine.json` keep Node out of `hooks/`.
+- `core/` holds the workflow logic as synchronous code on Node's APIs (`node:*` modules), which Node and the Pi and DSH hosts provide. Pi's extension and the DSH Host plugin in `dsh/` import core directly. The Claude plugin module in `hooks/` runs in the engine without Node, so it reaches core by running `bin/` CLIs through `$.process.run`. Biome's `noNodejsModules` and `tsconfig.engine.json` keep Node out of `hooks/`.
+- Every caller of a `bin/` CLI, including the `hooks/` module, the Antigravity and Codex hooks, the rules, and the skills, runs it as [CODING.md — Tools](plugins/dev/rules/CODING.md#tools) requires; code takes the invocation from `NODE` in `hooks/commands.ts`.
 - Core functions never call `process.exit` or `chdir`, take the working directory as an argument, and keep no module-level cache. CLIs write with `process.stdout.write` and set `process.exitCode`.
 - Plans are read as bytes (latin1) and matched with ASCII-only classes, never `\s` or locale-aware case folding, so hashes and parsing match the original bash under `LC_ALL=C`.
 - The gate fails closed on a phase it gates; the record guard and the serial-test check fail open. `bin/hook.ts` catches every error: on a phase-gate event it denies, on a guard or serial-check event it passes. An adapter that cannot run it at all (node missing, timeout, unreadable output) passes the call with a visible warning, as a failed Claude Code hook does.

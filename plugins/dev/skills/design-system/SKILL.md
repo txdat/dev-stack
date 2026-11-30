@@ -36,4 +36,8 @@ Issue: #N|none
 - `OP-n`, `CT-n`, and `PH-n` start their own `<h3>`; `SC-n` and `DC-n` start their own `<li>`. Each element carries its ID as `id`; cite another artifact's as `<a href="<path>#ID">`.
 - The [render check](../../rules/diagrams.md#render-check) uses the document's `<slug>`.
 
-Finish when the recommendation meets the constraints, every contract has an owner, and migration and decomposition can deliver the measured outcome. Hand off to [review-system.md](../review-system/SKILL.md). On `NEEDS CHANGES`, fix each blocking finding in the draft, take a finding that needs a new decision to the user with options and a recommendation, and hand back to review-system; [artifact.md — Review](../../rules/artifact.md#review) owns the round limit. [documents.md](../../rules/documents.md) owns approval and freezing; a needed change to an approved document goes to the user with options and a recommendation.
+Finish when the recommendation meets the constraints, every contract has an owner, and migration and decomposition can deliver the measured outcome. Hand off to [review-system.md](../review-system/SKILL.md).
+
+On `NEEDS CHANGES`, fix each blocking finding in the draft, take a finding that needs a new decision to the user with options and a recommendation, and hand back to review-system; [artifact.md — Review](../../rules/artifact.md#review) owns the round limit.
+
+[documents.md](../../rules/documents.md) owns approval and freezing; a needed change to an approved document goes to the user with options and a recommendation.

@@ -24,11 +24,15 @@ Never end a turn to announce next steps or offer to continue while requested wor
 
 Within authorized work, run local checks and read-only inspection, and fix in-scope failures without asking again, within attempt budgets and phase gates. Review-only requests stay read-only.
 
-Never wait on background work or CI. While something is pending, continue independent authorized work; when none remains, report what is pending and end the turn. Do not poll, loop on sleep, or hold the turn open; a bounded readiness probe for a service the current step needs is part of that step. After a push or PR, cite known CI results or mark CI unverified. Monitor, retry, or repair CI only when the user asks in the current task, or asked before a handoff; a push, PR, or CI notification is not a request.
+Never wait on background work or CI. While something is pending, continue independent authorized work; when none remains, report what is pending and end the turn. Do not poll, loop on sleep, or hold the turn open; a bounded readiness probe for a service the current step needs is part of that step.
 
-When a fix fails in a way its assumed cause did not predict, or before a third fix on the same assumed cause, state that cause and run a check whose result would differ if it were false; base the next fix on the result. The check is not a fix attempt.
+After a push or PR, cite known CI results or mark CI unverified. Monitor, retry, or repair CI only when the user asks in the current task, or asked before a handoff; a push, PR, or CI notification is not a request.
 
-Failed fix-and-verify attempts at the same failure count against a limit of three; each grant from the user adds three. When the count reaches the limit, stop and report what you tried, what happened, and the evidence or decision you need; stop sooner when attempts yield no new evidence. The count persists across hypotheses, delegation, and sessions until verification passes; record it as `Failed fixes: <n>/<limit> — <failure>`, such as `Failed fixes: 3/3`, in a [handoff](../skills/handoff/SKILL.md). Diagnosis that makes no lasting change and other authorized work may continue.
+When a fix fails in a way its assumed cause did not predict, or before a third fix on the same assumed cause, state that cause and run a check whose result would differ if it were false. Base the next fix on the result. The check is not a fix attempt.
+
+Failed fix-and-verify attempts at the same failure count against a limit of three; each grant from the user adds three. When the count reaches the limit, stop and report what you tried, what happened, and the evidence or decision you need; stop sooner when attempts yield no new evidence. Diagnosis that makes no lasting change and other authorized work may continue.
+
+The failed-fix count persists across hypotheses, delegation, and sessions until verification passes. Record it as `Failed fixes: <n>/<limit> — <failure>`, such as `Failed fixes: 3/3`, in a [handoff](../skills/handoff/SKILL.md).
 
 ## Load on demand
 

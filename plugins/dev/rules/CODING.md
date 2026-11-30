@@ -14,9 +14,18 @@ Report inspected facts, inference, and unrun checks distinctly, with decisive fi
 
 Tests assert required observable behavior; never special-case test inputs or replace behavior with canned results. Plan-backed work adds test-first proof under [plan.md — Verification](plan.md#verification).
 
-Affected tests are the tests the change adds or edits, plus existing tests that exercise the changed code or its callers. Find them through references and imports, or the runner's related-test selection, such as Jest `--findRelatedTests`. Unless the user or the project's instructions, such as AGENTS.md or CLAUDE.md, require the full suite, run only affected tests, selected by file or test name, such as `go test ./changed/pkg -run '^(TestA|TestB)$'` or a pytest node id; when the runner cannot select them, run the smallest unit that contains them and report what else it ran. A CI workflow or test script that runs the full suite is not such a requirement. When a project check runs a full suite that neither the user nor the project's instructions require, run the check's other steps and the affected tests instead, and report the full suite as unrun; the full suite is then not a required check under [CORE.md — Work](CORE.md#work).
+Affected tests are the tests the change adds or edits, plus existing tests that exercise the changed code or its callers. Find them through references and imports, or the runner's related-test selection, such as Jest `--findRelatedTests`.
 
-Run tests serially in the test runner's own process, including a project's test script, by passing the runner's serial flag when it has one, such as Jest `--runInBand`, pytest-xdist `-n 0`, Mocha `--no-parallel`, or Node `--test-isolation=none`; when a runner cannot run in-process, limit it to one worker, such as Vitest `--no-file-parallelism` or `go test -p 1 -parallel 1`.
+Run only affected tests unless the user or the project's instructions, such as AGENTS.md or CLAUDE.md, require the full suite; a CI workflow or test script that runs the full suite is not such a requirement:
+
+- Select affected tests by file or test name, such as `go test ./changed/pkg -run '^(TestA|TestB)$'` or a pytest node id.
+- When the runner cannot select them, run the smallest unit that contains them and report what else it ran.
+- When a project check runs a full suite that neither the user nor the project's instructions require, run the check's other steps and the affected tests instead, and report the full suite as unrun. The full suite is then not a required check under [CORE.md — Work](CORE.md#work).
+
+Run tests serially in the test runner's own process, including a project's test script:
+
+- When the runner has a serial flag, pass that flag, such as Jest `--runInBand`, pytest-xdist `-n 0`, Mocha `--no-parallel`, or Node `--test-isolation=none`.
+- When a runner cannot run in-process, limit it to one worker, such as Vitest `--no-file-parallelism` or `go test -p 1 -parallel 1`.
 
 ## Critical work
 
@@ -44,4 +53,6 @@ The dev plugin's helper CLIs live in `$DEV_LIB/bin/`; run them with the shell to
 
 Preserve unrelated work. The main agent owns Git mutations unless a task explicitly delegates them. Confirm a destructive action, such as discarding uncommitted changes, deleting a branch or files the user created, or dropping database data, only when it exceeds existing authorization. Never bypass required checks or discard unfamiliar files to get past an obstacle; fix the failure or report the blocker.
 
-Work directly by default. Delegate only a substantial, independent chunk, when a subagent is available and concurrent work justifies it. Use the most specific agent type whose description and tools fit the chunk, else general-purpose. Tell the subagent to read this file and the owning skill; give it exclusive files, inputs, verification, and off-limits actions, and remind it that others share the codebase. The main agent integrates the result and verifies it, unless the skill that delegates the chunk assigns the verification to the chunk. Review isolation follows [artifact.md — Review](artifact.md#review).
+Work directly by default. Delegate only a substantial, independent chunk, when a subagent is available and concurrent work justifies it. Use the most specific agent type whose description and tools fit the chunk, else general-purpose.
+
+Tell the subagent to read this file and the owning skill; give it exclusive files, inputs, verification, and off-limits actions, and remind it that others share the codebase. The main agent integrates the result and verifies it, unless the skill that delegates the chunk assigns the verification to the chunk. Review isolation follows [artifact.md — Review](artifact.md#review).
