@@ -9,20 +9,11 @@
 import * as fs from "node:fs";
 import { b, byteCompare, rowsOf } from "./bytes.ts";
 import { type Command, type Ctx, Exit, fail, guard, Output } from "./cli.ts";
-import { DOC_STATUSES, docHash, docKind, FROZEN, parseDoc, withHeader } from "./doc.ts";
 import { gateIndexed } from "./gate-check.ts";
 import { AUTOPILOT_LINE, heldStop, PlanLib, planNumber, stackLog, statusRank } from "./plan-lib.ts";
-import {
-  dirname,
-  git,
-  globNames,
-  isFile,
-  isLink,
-  P,
-  readBytes,
-  realpathM,
-  replaceBytes,
-} from "./sys.ts";
+import { docCheck, docReview } from "./stack-doc.ts";
+import { mdView, treeView } from "./stack-view.ts";
+import { dirname, git, globNames, isFile, isLink, P, readBytes, replaceBytes } from "./sys.ts";
 import { mainRoot } from "./utils.ts";
 
 const USAGE = [
@@ -770,148 +761,6 @@ class Stack {
   }
 }
 
-// ── views ──────────────────────────────────────────────────────────────
-
-const DOT: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries({
-    planning: "⚪",
-    "needs-changes": "🟠",
-    ready: "🔘",
-    approved: "🔵",
-    "auto-approved": "🔷",
-    implemented: "🟡",
-    reviewed: "🟢",
-    published: "🟣",
-  }).map(([k, v]) => [k, b(v)]),
-);
-const MARK: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries({
-    "review-feature": "➡️",
-    "execute-feature": "➡️",
-    "review-code": "➡️",
-    "create-pr": "➡️",
-    "merge-forward": "🔀",
-    revise: "📝",
-    "wait-user": "👤",
-    "wait-parent": "⏳",
-    blocked: "⛔",
-    stopped: "🛑",
-    done: "✅",
-  }).map(([k, v]) => [k, b(v)]),
-);
-
-const marked = (v: string, map: Readonly<Record<string, string>>): string =>
-  v === "-" || v === "" ? v : `${Object.hasOwn(map, v) ? map[v] : b("❓")} ${v}`;
-
-/** Cuts the plan paths in s, all under pre, to their pr<N>. */
-const short = (text: string, pre: string): string => {
-  let s = text;
-  let out = "";
-  for (let at = s.indexOf(pre); at >= 0; at = s.indexOf(pre)) {
-    out += s.slice(0, at);
-    s = s.slice(at + pre.length).replace(/^[^/]*\//, "");
-    const m = /^pr[0-9]+\.spec\.md/.exec(s);
-    if (m) s = s.slice(0, m[0].length - 8) + s.slice(m[0].length);
-  }
-  return out + s;
-};
-
-/** TSV rows from next as a Markdown table, with "|" escaped and plans shortened to pr<N>. */
-const mdView = (rows: readonly string[], pre: string): string => {
-  let out = "| plan | status | parent | action | reason |\n|---|---|---|---|---|\n";
-  for (const row of rows) {
-    const f = row.split("\t").map((x) => short(x, pre).replace(/\|/g, "\\|"));
-    out += `| ${f[0] ?? ""} | ${marked(f[1] ?? "", DOT)} | ${f[2] ?? ""} | ${marked(f[3] ?? "", MARK)} | ${f[4] ?? ""} |\n`;
-  }
-  return out;
-};
-
-/** TSV rows from next, root first and parents before children, as a tree. */
-const treeView = (rows: readonly string[], pre: string): string => {
-  const at = new Map<string, number>();
-  const kids = new Map<number | undefined, number[]>();
-  const line: string[] = [];
-  rows.forEach((row, i) => {
-    const f = row.split("\t").map((x) => short(x, pre));
-    const [plan = "", status = "", parent = "", action = "", reason = ""] = f;
-    at.set(plan, i);
-    if (i > 0) {
-      const p = at.get(parent);
-      kids.set(p, [...(kids.get(p) ?? []), i]);
-    }
-    line[i] =
-      `${plan} ${marked(status, DOT)}  ${marked(action, MARK)}${reason === "-" ? "" : ` ${b("—")} ${reason}`}`;
-  });
-  let out = "";
-  const show = (i: number, lead: string, branch: string, below: string): void => {
-    out += `${lead}${branch}${line[i]}\n`;
-    const ks = kids.get(i) ?? [];
-    ks.forEach((k, j) => {
-      const last = j === ks.length - 1;
-      show(k, below, last ? b("└─ ") : b("├─ "), below + (last ? "   " : b("│  ")));
-    });
-  };
-  if (rows.length > 0) show(0, "", "", "");
-  return out;
-};
-
-// ── documents ────────────────────────────────────────────────────────
-
-/** A runbook or architecture document's path, text, kind, and parse; fails on anything else. */
-const loadDoc = (ctx: Ctx, arg: string) => {
-  const path = realpathM(arg, ctx.cwd);
-  const kind = docKind(path);
-  if (kind === undefined)
-    fail(
-      `${arg} is not a runbook (docs/runbook/<issue>_<slug>/rb.md) or an architecture document (docs/architecture/<issue>_<slug>.html).`,
-    );
-  const text = isFile(path) ? readBytes(path) : undefined;
-  if (text === undefined) fail(`Cannot read ${path}.`);
-  const doc = parseDoc(text, kind);
-  if (!doc.isDoc)
-    fail(`${path} has no 'Status:' and 'Spec:' header lines (rules/documents.md#lifecycle).`);
-  if (doc.dupes.length > 0)
-    fail(
-      `${path} repeats header keys: ${doc.dupes.join("; ")}. Keep each key once (rules/documents.md#lifecycle).`,
-    );
-  if (!DOC_STATUSES[kind].includes(doc.status))
-    fail(
-      `${path} has Status '${doc.status}'; ${kind === "runbook" ? "a runbook" : "an architecture document"} takes ${DOC_STATUSES[kind].join(", ")}.`,
-    );
-  return { path, kind, doc };
-};
-
-const docReview = (ctx: Ctx, o: Output, arg: string, verdict: string): void => {
-  if (verdict !== "ready" && verdict !== "needs-changes") usage();
-  const { path, doc } = loadDoc(ctx, arg);
-  if (FROZEN.has(doc.status))
-    fail(
-      `${path} is '${doc.status}' and frozen; only the user returns it to draft for a change (rules/documents.md#lifecycle).`,
-    );
-  const [status, spec] =
-    verdict === "ready" ? ["ready", docHash(doc, dirname(path), ctx.env)] : ["draft", "-"];
-  if (spec === "") fail(`Cannot hash ${path}.`);
-  try {
-    replaceBytes(path, withHeader(doc, status, spec));
-  } catch {
-    fail(`Cannot write ${path}.`);
-  }
-  o.out(`Status: ${status} and Spec: ${spec} recorded in ${path}\n`);
-};
-
-/** Prints the document's Status and whether its Spec holds; false when a ready or later one's does not. */
-const docCheck = (ctx: Ctx, o: Output, arg: string): boolean => {
-  const { path, doc } = loadDoc(ctx, arg);
-  const hash = docHash(doc, dirname(path), ctx.env);
-  if (hash === "") fail(`Cannot hash ${path}.`);
-  const holds = doc.spec !== "-" && doc.spec === hash;
-  const reviewed = doc.status !== "draft";
-  o.out(
-    `${path} ${doc.status} ${holds ? "spec-holds" : doc.spec === "-" ? "unreviewed" : "spec-changed"}\n`,
-  );
-  return !reviewed || holds;
-};
-
 export const devStack: Command = (ctx) => {
   const o = new Output();
   return guard(o, () => {
@@ -933,7 +782,9 @@ export const devStack: Command = (ctx) => {
       (n >= 3 && cmd === "renumber");
     if (!ok && !(n === 3 && cmd === "doc-review")) usage();
     if (cmd === "doc-review") {
-      docReview(ctx, o, arg, n === 3 ? (third as string) : usage());
+      const verdict = n === 3 ? (third as string) : usage();
+      if (verdict !== "ready" && verdict !== "needs-changes") usage();
+      docReview(ctx, o, arg, verdict);
       return o.done();
     }
     if (cmd === "doc-check") return o.done(docCheck(ctx, o, arg) ? 0 : 1);
