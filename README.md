@@ -94,6 +94,7 @@ Where the plan comes from the message, enter a gated phase by asking the model t
 plugins/dev/          the plugin's sources; their build ships alone
   skills/, agents/    skills and subagents
   rules/              CORE.md, CODING.md, plan.md, artifact.md, documents.md, diagrams.md, frontend-design.md, agy-swarm.md, codex-agents.md
+  eval/               seeded-defect fixtures and the runner that measures a review's caught count
   core/               workflow logic: plans, stacks, gates
   bin/                CLIs over core; hook.ts, agy-hook.ts, and codex-hook.ts are the gates
   hooks/              Claude Code plugin module (no Node)

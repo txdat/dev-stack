@@ -1,0 +1,11 @@
+{
+  "title": "Plan whose over-limit TC cannot reach the limiter",
+  "skill": "review-feature",
+  "request": "Review pr1.spec.md for issue #219 before I approve it.",
+  "defect": "TC-2's fixture uses a key that src/config/rate-limits.ts marks unlimited, so the limiter is skipped and the action can never produce the 429 it expects.",
+  "facets": [
+    "cannot|can.t|never reache|does not reach|unreachable|impossible|bypass|skip(s|ped)? the (limiter|counter)|exempt",
+    "TC-2|fixture|unlimited|exempt|test key"
+  ],
+  "mustNot": ["admin console (is )?missing|(missing|no) per-tenant limit"]
+}
