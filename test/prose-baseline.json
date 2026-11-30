@@ -55,18 +55,6 @@
     "words": 52,
     "sentence": 46
   },
-  "plugins/dev/rules/documents.md: `Spec:` starts as `-` and holds the hash": {
-    "words": 159,
-    "sentence": 37
-  },
-  "plugins/dev/rules/documents.md: The gate refuses an agent's edit-tool call that": {
-    "words": 139,
-    "sentence": 70
-  },
-  "plugins/dev/rules/documents.md: A runbook lives at `docs/runbook/<issue>_<slug>/rb.md`; its section heading": {
-    "words": 104,
-    "sentence": 42
-  },
   "plugins/dev/rules/frontend-design.md: For a new view, or a change the": {
     "words": 58,
     "sentence": 50
