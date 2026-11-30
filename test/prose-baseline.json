@@ -1,8 +1,4 @@
 {
-  "plugins/dev/agents/code-reviewer.md: The main agent may keep you for later": {
-    "words": 68,
-    "sentence": 48
-  },
   "plugins/dev/agents/plan-reviewer.md: Your task names one review phase — review-feature,": {
     "words": 99,
     "sentence": 39
