@@ -67,62 +67,6 @@
     "words": 44,
     "sentence": 44
   },
-  "plugins/dev/rules/plan.md: One plan delivers one PR. Plans live in": {
-    "words": 140,
-    "sentence": 41
-  },
-  "plugins/dev/rules/plan.md: The header is the `<Key>: <value>` lines between": {
-    "words": 106,
-    "sentence": 40
-  },
-  "plugins/dev/rules/plan.md: IDs are `AC`, `TC`, `ST`, `PC`, and `DD`,": {
-    "words": 121,
-    "sentence": 49
-  },
-  "plugins/dev/rules/plan.md: When a goal needs several PRs, each gets": {
-    "words": 102,
-    "sentence": 27
-  },
-  "plugins/dev/rules/plan.md: A child is designed against the specs below": {
-    "words": 97,
-    "sentence": 47
-  },
-  "plugins/dev/rules/plan.md: The user, or autopilot, may split, merge, insert,": {
-    "words": 202,
-    "sentence": 52
-  },
-  "plugins/dev/rules/plan.md: Fix a plan on its own Branch. Then": {
-    "words": 71,
-    "sentence": 53
-  },
-  "plugins/dev/rules/plan.md: A needs-changes verdict counts as a round, never": {
-    "words": 88,
-    "sentence": 62
-  },
-  "plugins/dev/rules/plan.md: Outside a review-only request, each review-code round runs": {
-    "words": 128,
-    "sentence": 45
-  },
-  "plugins/dev/rules/plan.md: Before repairing, the main agent reruns the command": {
-    "words": 156,
-    "sentence": 44
-  },
-  "plugins/dev/rules/plan.md: execute-feature's per-TC report gives each TC's test file": {
-    "words": 56,
-    "sentence": 56
-  },
-  "plugins/dev/rules/plan.md: When the Branch's latest proof commit has no": {
-    "words": 41,
-    "sentence": 41
-  },
-  "plugins/dev/rules/plan.md: An invariant that a DD's `Why:` states, such": {
-    "words": 50,
-    "sentence": 50
-  },
-  "plugins/dev/rules/plan.md: A DD that sets a boundary, contract, or": {
-    "words": 49,
-    "sentence": 49
-  },
   "plugins/dev/skills/autopilot/SKILL.md: This session is the main agent: it locates": {
     "words": 132,
     "sentence": 56
