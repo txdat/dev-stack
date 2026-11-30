@@ -443,8 +443,10 @@ const claude = (dir: string): Harness => {
         input: JSON.stringify({ hook_event_name: "PostToolUse", ...input }),
       });
       assert.equal(r.code, 0, `bin/hook.ts: ${r.all}`);
-      const out = r.out.trim() === "" ? {} : (JSON.parse(r.out) as { reason?: string });
-      return { ...PASS, report: out.reason ?? "" };
+      const out =
+        r.out.trim() === "" ? {} : (JSON.parse(r.out) as { decision?: string; reason?: string });
+      // register.ts shows the reason only on decision:block.
+      return { ...PASS, report: out.decision === "block" ? (out.reason ?? "") : "" };
     },
   };
 };
