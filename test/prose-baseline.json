@@ -15,14 +15,6 @@
     "words": 68,
     "sentence": 48
   },
-  "plugins/dev/agents/executor.md: Plan: an exact `approved` or `auto-approved` plan path.": {
-    "words": 152,
-    "sentence": 39
-  },
-  "plugins/dev/agents/executor.md: Chunk: implementation work with its exclusive files, inputs,": {
-    "words": 111,
-    "sentence": 54
-  },
   "plugins/dev/agents/plan-reviewer.md: Your task names one review phase — review-feature,": {
     "words": 99,
     "sentence": 39
