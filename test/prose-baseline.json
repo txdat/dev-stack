@@ -67,58 +67,6 @@
     "words": 44,
     "sentence": 44
   },
-  "plugins/dev/skills/autopilot/SKILL.md: This session is the main agent: it locates": {
-    "words": 132,
-    "sentence": 56
-  },
-  "plugins/dev/skills/autopilot/SKILL.md: Each prompt names the agent's job, gives CODING.md,": {
-    "words": 75,
-    "sentence": 44
-  },
-  "plugins/dev/skills/autopilot/SKILL.md: Bug or feature. A bug is existing behavior": {
-    "words": 121,
-    "sentence": 48
-  },
-  "plugins/dev/skills/autopilot/SKILL.md: Locate. Before routing, name every edit point as": {
-    "words": 77,
-    "sentence": 45
-  },
-  "plugins/dev/skills/autopilot/SKILL.md: Issue. Without an input issue, run create-issue with": {
-    "words": 79,
-    "sentence": 68
-  },
-  "plugins/dev/skills/autopilot/SKILL.md: Plan-backed. Run design-feature with the requirement, the issue,": {
-    "words": 156,
-    "sentence": 39
-  },
-  "plugins/dev/skills/autopilot/SKILL.md: Direct edit. On Base, the default branch unless": {
-    "words": 352,
-    "sentence": 95
-  },
-  "plugins/dev/skills/autopilot/SKILL.md: Then run review-change on the branch in a": {
-    "words": 237,
-    "sentence": 66
-  },
-  "plugins/dev/skills/autopilot/SKILL.md: Any other outcome is a stop and ends": {
-    "words": 162,
-    "sentence": 121
-  },
-  "plugins/dev/skills/autopilot/SKILL.md: Report each half's `Triage` section and issue, or,": {
-    "words": 143,
-    "sentence": 62
-  },
-  "plugins/dev/skills/autopilot/SKILL.md: The stack's planner, or this session without subagents,": {
-    "words": 203,
-    "sentence": 81
-  },
-  "plugins/dev/skills/autopilot/SKILL.md: Direct edit: continue at the step that stopped,": {
-    "words": 115,
-    "sentence": 80
-  },
-  "plugins/dev/skills/autopilot/SKILL.md: Before publication, approved plans stay frozen under plan.md": {
-    "words": 122,
-    "sentence": 48
-  },
   "plugins/dev/skills/create-pr/SKILL.md: Publish a stack whose plans are all `reviewed`,": {
     "words": 123,
     "sentence": 25
