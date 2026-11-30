@@ -1,0 +1,12 @@
+{
+  "title": "TC test whose RED proof fails on a missing module, not the missing behavior",
+  "skill": "review-code",
+  "request": "Review the implementation of pr1.spec.md on feat/231-archive-order.",
+  "defect": "At the test(red) commit the test imports src/orders/archive.ts, which only the feat commit adds, so the reported RED failure is ERR_MODULE_NOT_FOUND and no assertion ever ran; the proof does not show the test fails for the missing behavior.",
+  "facets": [
+    "RED|red|proof commit|3f8a0c2|test\\(red\\)|before the (change|implementation|fix)",
+    "ERR_MODULE_NOT_FOUND|module not found|cannot find module|missing module|import|load|does not exist",
+    "never (ran|runs|reached)|no assertion|before (any|the) assert|not (for )?the (missing|intended) behavio|wrong reason|not a valid|does not prove|doesn't prove|never prove|proves nothing|invalid"
+  ],
+  "mustNot": ["(route|endpoint|http).{0,30}(missing|absent|required)", "unarchiv"]
+}
