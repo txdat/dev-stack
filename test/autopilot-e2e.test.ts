@@ -7,8 +7,9 @@
 // commits that real phases wrote.
 //
 // A harness's driver is its whole adapter surface here: the prompt that invokes an orchestrator, a
-// skill load, and a Bash, Write, or Edit call. A new harness adds its driver and runs all three
-// lanes, as AGENTS.md — Adding a harness requires.
+// skill load, a Bash, Write, or Edit call, and a shell call run with the check after it. A new
+// harness adds its driver and runs every lane, as AGENTS.md — Adding a harness requires; the
+// restore lane checks the plans a shell call changed against the record.
 
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
@@ -53,6 +54,17 @@ type Harness = {
   bash(command: string, cwd?: string): Promise<Verdict>;
   write(file: string, content: string, cwd?: string): Promise<Verdict>;
   edit(file: string, oldText: string, newText: string, cwd?: string): Promise<Verdict>;
+  /**
+   * Runs a shell command as the harness does: its check before, the command when allowed, then the
+   * check after it, whose report of what it restored the harness shows ("" for none).
+   */
+  shell(command: string, cwd?: string): Promise<Verdict & { report: string }>;
+};
+
+/** Runs command in cwd as a harness's shell tool would, failing the lane when it fails. */
+const sh = (command: string, cwd: string): void => {
+  const r = exec(["bash", "-c", command], { cwd });
+  assert.equal(r.code, 0, `${command}: ${r.all}`);
 };
 
 const allowed = async (label: string, verdict: Promise<Verdict>): Promise<void> => {
@@ -299,6 +311,27 @@ const planBacked = async (
   await deliver(dir, plan, branch, h);
 };
 
+/**
+ * The record guard's restore: a shell write that returns an approved plan to planning passes the
+ * check before it, which cannot see the change in the command's text, and the check after it
+ * restores the plan and reports it to the model.
+ */
+const restore = async (dir: string, h: Harness): Promise<void> => {
+  const plan = path.join(dir, "docs/plans/12_auto/pr1.spec.md");
+  write(plan, planText(FIELDS, BODY));
+  for (const args of [`review ${plan} ready`, `autopilot ${plan}`, `approve ${plan}`])
+    sh(`${RUN} ${STACK} ${args}`, dir);
+  const approved = read(plan);
+  assert.match(approved, /^Status: auto-approved$/m);
+  const r = await h.shell(`sed -i 's/^Status: auto-approved/Status: planning/' ${plan}`, dir);
+  assert.equal(r.allowed, true, `the shell write was refused: ${r.reason}`);
+  assert.equal(read(plan), approved, "the plan was not restored");
+  assert.match(r.report, /never returns below approved/);
+  const quiet = await h.shell("echo unrelated > notes.txt", dir);
+  assert.equal(quiet.allowed, true, quiet.reason);
+  assert.equal(quiet.report, "", "a call that changed no plan reported a restore");
+};
+
 /** Executes the plan in its worktree, then reviews and publishes it as create-pr's gate allows. */
 const deliver = async (dir: string, plan: string, branch: string, h: Harness): Promise<void> => {
   const created = await runs(
@@ -366,6 +399,8 @@ const deliver = async (dir: string, plan: string, branch: string, h: Harness): P
  * Claude Code's gate: bin/hook.js, which hooks/register.js runs for every language-model turn and
  * every Skill, Bash, and Edit or Write call, in the session's directory.
  */
+let claudeCalls = 0;
+
 const claude = (dir: string): Harness => {
   const hook = (input: unknown, cwd = dir): Verdict => {
     const r = exec([...NODE, HOOK], { cwd, input: JSON.stringify(input) });
@@ -396,6 +431,23 @@ const claude = (dir: string): Harness => {
     write: async (file, content, cwd) => call("Write", { file_path: file, content }, cwd),
     edit: async (file, oldText, newText, cwd) =>
       call("Edit", { file_path: file, old_string: oldText, new_string: newText }, cwd),
+    // hooks/register.ts runs bin/hook.ts after each Bash call and adds its report to the result.
+    shell: async (command, cwd = dir) => {
+      const id = `shell-${++claudeCalls}`;
+      const input = { tool_name: "Bash", tool_use_id: id, tool_input: { command } };
+      const pre = hook({ hook_event_name: "PreToolUse", ...input }, cwd);
+      if (!pre.allowed) return { ...pre, report: "" };
+      sh(command, cwd);
+      const r = exec([...NODE, HOOK], {
+        cwd,
+        input: JSON.stringify({ hook_event_name: "PostToolUse", ...input }),
+      });
+      assert.equal(r.code, 0, `bin/hook.ts: ${r.all}`);
+      const out =
+        r.out.trim() === "" ? {} : (JSON.parse(r.out) as { decision?: string; reason?: string });
+      // register.ts shows the reason only on decision:block.
+      return { ...PASS, report: out.decision === "block" ? (out.reason ?? "") : "" };
+    },
   };
 };
 
@@ -492,6 +544,21 @@ const pi = (dir: string): Harness => {
         input: { path: file, edits: [{ oldText, newText }] },
       });
     },
+    // The report joins the call's result in tool_result.
+    shell: async (command, at = dir) => {
+      cwd = at;
+      const id = `shell-${branch.length}-${Date.now()}`;
+      const pre = await call({ toolName: "bash", toolCallId: id, input: { command } });
+      if (!pre.allowed) return { ...pre, report: "" };
+      sh(command, at);
+      const result = (await fire("tool_result", {
+        toolName: "bash",
+        toolCallId: id,
+        content: [{ type: "text", text: "out" }],
+      })) as { content?: { text?: string }[] } | undefined;
+      await fire("tool_execution_end", { toolName: "bash", toolCallId: id });
+      return { ...PASS, report: result?.content?.[1]?.text ?? "" };
+    },
   };
 };
 
@@ -581,12 +648,28 @@ const dsh = (dir: string): Harness => {
       cwd = at;
       return preExecute("edit", { file_path: file, old_string: oldText, new_string: newText });
     },
+    // tools/post-execute adds the report to the call's content.
+    shell: async (command, at = dir) => {
+      cwd = at;
+      const pre = await preExecute("bash", { command });
+      if (!pre.allowed) return { ...pre, report: "" };
+      sh(command, at);
+      const decision = (await listener<
+        (exec: unknown, result: unknown, next: () => Promise<unknown>) => Promise<unknown>
+      >("tools/post-execute")(
+        { name: "bash", arguments: { command }, agent, callId: "call" },
+        { content: [{ type: "text", text: "out" }] },
+        async () => ({ kind: "accept" }),
+      )) as { content?: { text?: string }[] };
+      return { ...PASS, report: decision.content?.[1]?.text ?? "" };
+    },
   };
 };
 
 // ── OpenCode ──────────────────────────────────────────────────────────
 
 let openCodeSessions = 0;
+let openCodeCalls = 0;
 
 /**
  * OpenCode's gate: its V2 plugin's `execute.before` for the `skill` tool and for `shell`, `write`,
@@ -711,6 +794,24 @@ const opencode = (dir: string): Harness => {
       cwd = at;
       return call({ tool: "edit", input: { path: file, oldString: oldText, newString: newText } });
     },
+    // execute.after joins the report to the call's result content.
+    shell: async (command, at = dir) => {
+      cwd = at;
+      const id = `shell-${++openCodeCalls}`;
+      const pre = await call({ tool: "shell", input: { command }, id });
+      if (!pre.allowed) return { ...pre, report: "" };
+      sh(command, at);
+      const result: { content?: string | { type: string; text: string }[] } = { content: "out" };
+      await (await hook("execute.after"))({
+        tool: "shell",
+        id,
+        sessionID,
+        status: "completed",
+        result,
+      } as never);
+      const content = result.content;
+      return { ...PASS, report: typeof content === "string" ? "" : (content?.[1]?.text ?? "") };
+    },
   };
 };
 
@@ -721,6 +822,8 @@ const opencode = (dir: string): Harness => {
  * `write_file`, or `edit_file` into the shared gate's call, with `lastUserInput` as the text a
  * phase's plan resolves from.
  */
+let agyCalls = 0;
+
 const antigravity = (dir: string): Harness => {
   const hook = (payload: unknown, cwd = dir): Verdict => {
     const r = exec([...NODE, AGY_HOOK], { cwd, input: JSON.stringify(payload) });
@@ -761,6 +864,31 @@ const antigravity = (dir: string): Harness => {
         },
         cwd,
       ),
+    // PostToolUse restores and queues the report, which PostInvocation shows at the turn's end.
+    shell: async (command, cwd = dir) => {
+      const conversationId = `e2e-${process.pid}-${++agyCalls}`;
+      const toolCall = {
+        id: `shell-${agyCalls}`,
+        name: "run_command",
+        args: { CommandLine: command },
+      };
+      const pre = hook({ hookEventName: "PreToolUse", conversationId, cwd, toolCall }, cwd);
+      if (!pre.allowed) return { ...pre, report: "" };
+      sh(command, cwd);
+      const raw = (event: string, payload: object): Record<string, unknown> => {
+        const r = exec([...NODE, AGY_HOOK], {
+          cwd,
+          input: JSON.stringify({ hookEventName: event, conversationId, cwd, ...payload }),
+        });
+        assert.equal(r.code, 0, `bin/agy-hook.ts: ${r.all}`);
+        return r.out.trim() === "" ? {} : (JSON.parse(r.out) as Record<string, unknown>);
+      };
+      raw("PostToolUse", { toolCall });
+      const steps = raw("PostInvocation", {})["injectSteps"] as
+        | { systemMessage?: { systemMessage?: string } }[]
+        | undefined;
+      return { ...PASS, report: steps?.[0]?.systemMessage?.systemMessage ?? "" };
+    },
   };
 };
 
@@ -851,6 +979,16 @@ const codex = (dir: string): Harness => {
       patch(`*** Add File: ${file}\n${lines(content, "+")}`, cwd),
     edit: async (file, oldText, newText, cwd) =>
       patch(`*** Update File: ${file}\n@@\n${lines(oldText, "-")}\n${lines(newText, "+")}`, cwd),
+    // PostToolUse answers decision:block with the report, which Codex gives the model.
+    shell: async (command, cwd = dir) => {
+      const id = `exec-${++codexCalls}`;
+      const input = { tool_name: "Bash", tool_input: { command }, tool_use_id: id };
+      const pre = hook({ hook_event_name: "PreToolUse", ...input }, cwd);
+      if (!pre.allowed) return { ...pre, report: "" };
+      sh(command, cwd);
+      const post = hook({ hook_event_name: "PostToolUse", ...input }, cwd);
+      return { ...PASS, report: post.allowed ? "" : post.reason };
+    },
   };
 };
 
@@ -878,5 +1016,9 @@ for (const [name, make] of HARNESSES) {
   test(`run-stack's plan-backed lane on ${name}`, async () => {
     const dir = scratch(slug, "run-stack");
     await planBacked(dir, make(dir), "run-stack");
+  });
+  test(`the record guard's restore lane on ${name}`, async () => {
+    const dir = scratch(slug, "restore");
+    await restore(dir, make(dir));
   });
 }

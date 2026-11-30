@@ -74,11 +74,11 @@ Write rules in English only, whatever language the request uses.
 
 ## Adding a harness
 
-A harness is supported when its adapter runs the gates, injects `rules/`, and loads the skills and `/dev-stack-*` commands, and its driver passes all three lanes in [test/autopilot-e2e.test.ts](test/autopilot-e2e.test.ts).
+A harness is supported when its adapter runs the gates, injects `rules/`, and loads the skills and `/dev-stack-*` commands, and its driver passes all four lanes in [test/autopilot-e2e.test.ts](test/autopilot-e2e.test.ts).
 
 1. The adapter, in `hooks/` for an engine that runs the plugin module itself, `bin/<harness>-hook.ts` for one that pipes hook JSON to a gate CLI, or a directory such as `pi/`, `dsh/`, or `opencode/` for one that imports `core/` directly. An adapter that reaches `core/` directly maps the harness's tool calls and typed prompts onto [hook-input.ts](plugins/dev/core/hook-input.ts); it never restates the gate's policy.
 2. Its row in the [README.md](README.md) install table.
-3. Its driver in [test/autopilot-e2e.test.ts](test/autopilot-e2e.test.ts): autopilot's direct-edit lane, autopilot's plan-backed lane, and run-stack's plan-backed lane.
+3. Its driver in [test/autopilot-e2e.test.ts](test/autopilot-e2e.test.ts): autopilot's direct-edit lane, autopilot's plan-backed lane, run-stack's plan-backed lane, and the record guard's restore lane, which checks the plans after a shell call.
 
 ## Review eval
 
