@@ -15,7 +15,13 @@ Requires Node 24 or later on `PATH`. Build first: `npm install && npm run build`
 | Antigravity (`agy`) | `agy plugin install ~/dev-stack/dist/dev-agy` | `<skill>` |
 | Codex | `codex plugin marketplace add ~/dev-stack`, then `codex plugin add dev@dev-stack`; in Codex, `/hooks` and `t` trust the plugin's hooks, which run only once trusted. For the agents, `mkdir -p ~/.codex/agents && ln -sf ~/dev-stack/dist/dev-codex/codex/agents/*.toml ~/.codex/agents/`; after a rebuild that adds, renames, or removes an agent, `npm run check:codex-agents` lists each missing, wrong, or stale link with the command that fixes it | `$dev:<skill>` |
 
-`dist/` is not committed: rebuild after each change to `plugins/dev/`. Claude Code, Antigravity, and Codex copy the plugin on install, so reinstall after a rebuild (Claude Code: `/plugin`, or `CLAUDE_CODE_PLUGIN_DIRS=~/dev-stack/dist/dev claude` and restart; Antigravity: `agy plugin install ~/dev-stack/dist/dev-agy` and restart; Codex: `codex plugin add dev@dev-stack` and restart, then trust any hook `/hooks` lists for review). Pi and OpenCode load the build in place (`/reload`); DSH does too (restart the session).
+`dist/` is not committed: rebuild after each change to `plugins/dev/`. Claude Code, Antigravity, and Codex copy the plugin on install, so reinstall after a rebuild:
+
+- Claude Code: `/plugin`, or `CLAUDE_CODE_PLUGIN_DIRS=~/dev-stack/dist/dev claude` and restart.
+- Antigravity: `agy plugin install ~/dev-stack/dist/dev-agy` and restart.
+- Codex: `codex plugin add dev@dev-stack` and restart, then trust any hook `/hooks` lists for review.
+
+Pi and OpenCode load the build in place (`/reload`); DSH does too (restart the session).
 
 The plugin injects [CORE.md](plugins/dev/rules/CORE.md) and [CODING.md](plugins/dev/rules/CODING.md) and defines `$DEV_LIB` as its install root, so no `CLAUDE.md`, `AGENTS.md`, or `GEMINI.md` pointer is needed.
 

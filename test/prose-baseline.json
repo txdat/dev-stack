@@ -1,8 +1,4 @@
 {
-  "README.md: `dist/` is not committed: rebuild after each change": {
-    "words": 70,
-    "sentence": 45
-  },
   "plugins/dev/agents/code-reviewer.md: The main agent may keep you for later": {
     "words": 68,
     "sentence": 48
