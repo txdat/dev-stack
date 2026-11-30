@@ -214,6 +214,13 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
   if (expect.length === 0 || expect.includes("") || planArg === "" || tcs.length === 0) usage();
   const proved = [...new Set(tcs)];
   const command = argv.slice(sep + 1);
+  const recorded = command.join(" ");
+  // The log is line-oriented: a break in the command would append lines of its own, forging
+  // records the gate trusts.
+  if (/[\r\n]/.test(recorded))
+    block(
+      "the red record is one line, but the command holds a line break; run the test as a one-line command",
+    );
   const rv = git(["rev-parse", "--verify", "--quiet", "--end-of-options", `${commit}^{commit}`], {
     cwd,
     env,
@@ -232,6 +239,20 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
   const declared = lib.tcs(plan);
   const unknown = proved.filter((id) => !declared.includes(id));
   if (unknown.length > 0) block(`${plan} declares no ${unknown.join(", ")} under ## Test Cases`);
+  // The mode must match how the plan proves itself: a refactor's baseline test passes, and a
+  // feature or fix plan's test must fail (../rules/plan.md#verification).
+  const type = lib.fieldOr(plan, "Type");
+  if (/^config$/i.test(type))
+    block(
+      `${plan} is Type: config; its TCs are checks of the config at the tip, so red proves no TC test`,
+    );
+  const isRefactor = /^refactor$/i.test(type);
+  if (refactor !== isRefactor)
+    block(
+      refactor
+        ? `${plan} is Type: ${type}; --refactor proves a refactor's baseline test passes, so rerun its TC without --refactor`
+        : `${plan} is Type: ${type}; a refactor's baseline test passes, so rerun it with --refactor`,
+    );
   const dir = fs.mkdtempSync(`${os.tmpdir()}/dev-red-`);
   const wt = `${b(dir)}/wt`;
   let ran: ReturnType<typeof run>;
@@ -268,7 +289,7 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
       : `PASS ${sha}: the test fails; read the output above to confirm it fails for the missing behavior\n`,
   );
   try {
-    appendLog(plan, `red pass ${sha} ${proved.join(",")} -- ${command.join(" ")}`);
+    appendLog(plan, `red pass ${sha} ${proved.join(",")} -- ${recorded}`);
   } catch (e) {
     block(`cannot write ${stackLog(plan)}: ${e instanceof Error ? e.message : String(e)}`);
   }
