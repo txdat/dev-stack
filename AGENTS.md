@@ -14,7 +14,7 @@ Edits to this repository are direct edits, not plan-backed work. See [plan.md �
 - **Links resolve from the source file's directory.** Files under `plugins/dev/` ship as their build, `dist/dev/`, which loads without the rest of the checkout, so their links must resolve inside `dist/dev/`. There, CLIs and modules are `.js`: rules, skills, agents, manifests, and user-facing messages name `bin/<name>.js`, never the `.ts` source.
 - **Headings and paths are load-bearing.** Before renaming a heading, a file, or a `bin/` CLI, grep for links in `plugins/dev/` (agents cite anchors such as `CORE.md#work`) and for anchors and paths in `core/` block messages (they cite anchors such as `rules/plan.md#schema`).
 - **Rules must be harness-neutral.** Claude Code, Pi, DSH, OpenCode, Antigravity, and Codex read these files. Phrase tool-specific steps the way existing files do: "where installed", "Without a Skill tool, read … with the file-read tool, or with `cat` where the harness has no file-read tool", "where the harness has one".
-- **Style:** terse, declarative, and imperative, without filler or rigid templates. Word choice follows [Wording](#wording).
+- **Style:** terse, declarative, and imperative, without filler or rigid templates. Word choice follows [Wording](#wording); length and structure follow [Length](#length).
 - **Skill files** start with frontmatter (`name`, `description`, and optional `model` and `effort`), then `# /<name> — <summary>`, and stay short. Agent files carry `name`, `description`, `tools`, and optional `model` and `effort`.
 
 ## Wording
@@ -39,14 +39,27 @@ Pick words for what they commit the reader to. The existing rules use this vocab
 - Be concrete. Give limits as numbers ("after two re-reviews", "three failed fix-and-verify attempts"). Write fields, statuses, paths, and commands in backticks, exactly as a script or gate reads them.
 - Scope each rule by its trigger, not by an adjective. Write "before changing security, concurrency, … behavior", not "for important changes".
 
+## Length
+
+This section covers each unit that a change adds, or whose rule it changes, in the prose files that [Changing rules](#changing-rules) step 2 lists.
+
+A unit is a paragraph or a list item; tables, code blocks, and frontmatter are not units. In injected rule text, each paragraph of a string is a unit. Backticked text and link text count as words.
+
+- A unit must stay within 80 words, and each of its sentences within 40; agents miss conditions buried in longer text.
+- When a unit exceeds 80 words, split it into a numbered list for ordered steps or a bulleted list for cases, one step or case per item. When a sentence exceeds 40 words, split it into shorter sentences.
+- A sentence must carry at most two conditions. A condition is a clause that limits when the rule applies, such as one starting with `when`, `where`, `while`, `before`, `once`, `until`, `unless`, or `except`; alternatives joined by `or` form one condition. Put each further condition in its own list item under that sentence.
+- A unit must state one rule or one mechanism. Within a sentence, state the trigger, then the action, then the consequence.
+- When an agent needs a rule's reason to decide a case the rule does not name, the rule may carry that reason in one clause.
+- A rule must carry at most one `such as` list.
+
 ## Changing rules
 
 Write rules in English only, whatever language the request uses.
 
-1. **Tighten once.** After drafting, the main agent tightens the change once. It cuts hedges, filler, and restated policy without changing what the rule requires.
+1. **Tighten once.** After drafting, the main agent tightens the change once. It cuts hedges, filler, and restated policy, and brings the change within [Length](#length), without changing what the rule requires.
 2. **Check consistency.** When the change moves, splits, renames, or removes a section, file, term, or path, or changes a policy that another file links to, applies, or restates, the main agent reads every prose file whole: `README.md`, this file, the Markdown under `plugins/dev/rules/`, `plugins/dev/skills/`, and `plugins/dev/agents/`, and the rule text `scripts/build-agy.ts`, `scripts/build-codex.ts`, and `plugins/dev/bin/codex-hook.ts` inject. Otherwise, when the change alters meaning or a heading, path, or term, it greps those files for each changed file's path, each changed section's anchor, and each term the change touches, and reads each matching file whole. It fixes, in any file, each inconsistency involving what the change touches, whether the change creates it or leaves it, such as a stale owner, path, or anchor, a term used for another concept, or two files stating different policy.
 3. **Review.** A fresh agent that has not seen the conversation reviews the change, including step 2's fixes, against this file. It returns findings marked as blocking or as notes.
-4. **Fix and re-review.** The main agent fixes each blocking finding, checks consistency again under step 2, and does not tighten again. A fresh agent then re-reviews the fixes. Stop when no blocking finding remains or after the third review, counting the first, and report any blocking findings still open.
+4. **Fix and re-review.** The main agent fixes each blocking finding within [Length](#length), checks consistency again under step 2, and does not tighten again. A fresh agent then re-reviews the fixes. Stop when no blocking finding remains or after the third review, counting the first, and report any blocking findings still open.
 
 ## Adding or renaming a skill or agent
 
@@ -90,5 +103,6 @@ npm run format        # biome check --write
 npm test              # node --test, serial
 npm run test:engine   # plugins/dev/hooks/*.test.ts under `claude plugin test`, on a scratch build
 npm run check         # typecheck, lint, test, test:engine, then build
+npm run check:codex-agents   # Codex agent links in $CODEX_HOME/agents (default ~/.codex/agents) against dist/dev-codex
 node --test --test-isolation=none test/<file>.test.ts   # one test file
 ```

@@ -16,6 +16,7 @@
     "format": "biome check --write .",
     "test": "node --test --test-isolation=none 'test/**/*.test.ts'",
     "test:engine": "node scripts/test-engine.ts",
+    "check:codex-agents": "node scripts/check-codex-agents.ts",
     "check": "npm run typecheck && npm run lint && npm test && npm run test:engine && npm run build"
   },
   "pi": {

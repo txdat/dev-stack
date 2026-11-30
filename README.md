@@ -13,7 +13,7 @@ Requires Node 24 or later on `PATH`. Build first: `npm install && npm run build`
 | DSH | `plugin_manager` action `install_bundle` with the checkout's absolute path (a linked bundle) | `dev-<skill>` |
 | OpenCode | add `/absolute/path/dev-stack/dist/dev/opencode` to `plugins` in `opencode.json(c)` | `/dev-<skill>` command, or skill ID `dev-<skill>` |
 | Antigravity (`agy`) | `agy plugin install ~/dev-stack/dist/dev-agy` | `<skill>` |
-| Codex | `codex plugin marketplace add ~/dev-stack`, then `codex plugin add dev@dev-stack`; in Codex, `/hooks` and `t` trust the plugin's hooks, which run only once trusted. For the agents, `mkdir -p ~/.codex/agents && ln -sf ~/dev-stack/dist/dev-codex/codex/agents/*.toml ~/.codex/agents/` | `$dev:<skill>` |
+| Codex | `codex plugin marketplace add ~/dev-stack`, then `codex plugin add dev@dev-stack`; in Codex, `/hooks` and `t` trust the plugin's hooks, which run only once trusted. For the agents, `mkdir -p ~/.codex/agents && ln -sf ~/dev-stack/dist/dev-codex/codex/agents/*.toml ~/.codex/agents/`; after a rebuild that adds, renames, or removes an agent, `npm run check:codex-agents` lists each missing, wrong, or stale link with the command that fixes it | `$dev:<skill>` |
 
 `dist/` is not committed: rebuild after each change to `plugins/dev/`. Claude Code, Antigravity, and Codex copy the plugin on install, so reinstall after a rebuild (Claude Code: `/plugin`, or `CLAUDE_CODE_PLUGIN_DIRS=~/dev-stack/dist/dev claude` and restart; Antigravity: `agy plugin install ~/dev-stack/dist/dev-agy` and restart; Codex: `codex plugin add dev@dev-stack` and restart, then trust any hook `/hooks` lists for review). Pi and OpenCode load the build in place (`/reload`); DSH does too (restart the session).
 
@@ -21,13 +21,24 @@ The plugin injects [CORE.md](plugins/dev/rules/CORE.md) and [CODING.md](plugins/
 
 ## Harness support
 
+Each tier groups harnesses by how far they differ from Claude Code; the feature table below gives the details.
+
+| Tier | Harnesses | Defining difference from Claude Code |
+| ---- | --------- | ------------------------------------ |
+| Full | Claude Code | None: the reference harness |
+| Full, with differences | Codex, OpenCode, DSH | A skill load takes its plan from the message; every gate and named-agent reviews remain |
+| Gated at the skill read only | Antigravity | No gate on a typed skill, and a restored plan is reported at the end of the turn |
+| No independent review | Pi | No subagents: every review runs in the main session, under [artifact.md — Review](plugins/dev/rules/artifact.md#review) |
+
+[test/autopilot-e2e.test.ts](test/autopilot-e2e.test.ts) drives every harness's gate entry point, Claude Code's `bin/hook.ts` included, with simulated tool calls and prompts; only Claude Code's plugin module runs on its own engine (`npm run test:engine`).
+
 Compared with Claude Code. ✅ same as Claude Code, ⚠️ supported with a difference, ❌ not supported.
 
 | Feature | Claude Code | Pi | DSH | OpenCode | Antigravity | Codex |
 | ------- | ----------- | -- | --- | -------- | ----------- | ----- |
 | Rules and `$DEV_LIB` injected | `prompt.context` block, subagents included | ✅ `before_agent_start` | ✅ system-prompt section | ✅ `context` session hook | ✅ `SessionStart` | ✅ `SessionStart` and `SubagentStart` |
 | Phase gate on a model's skill load | Skill tool; plan from its argument | ⚠️ read of `SKILL.md`; plan from the message | ⚠️ `skill` tool; plan from the message | ⚠️ `skill` tool; plan from the message | ⚠️ `read_file` of `SKILL.md`; plan from the message | ⚠️ shell read of `SKILL.md`; plan from the message |
-| Phase gate on a typed skill | `/dev:<skill>` | ✅ `/dev:<skill>`, `/skill:<skill>` | ❌ a typed gated `/dev-<skill>` ends the turn | ✅ `/dev-<skill>`, `@dev-<skill>` | ❌ no prompt gate; gated only at the `SKILL.md` read | ✅ `$dev:<skill>`, anywhere in the prompt |
+| Phase gate on a typed skill | `/dev:<skill>` | ✅ `/dev:<skill>`, `/skill:<skill>` | ⚠️ `/dev-<skill>`; a refusal ends the turn without its reason | ✅ `/dev-<skill>`, `@dev-<skill>` | ❌ no prompt gate; gated only at the `SKILL.md` read | ✅ `$dev:<skill>`, anywhere in the prompt |
 | Record guard and serial-test check | Bash, Edit, Write, MultiEdit | ✅ bash, edit, write | ✅ bash, edit, write | ⚠️ shell, edit, write; `patch` refused under `docs/plans`, `docs/runbook`, `docs/architecture` | ✅ `run_command`, `edit_file`, `write_file` | ⚠️ Bash; `apply_patch` checked as the writes it makes, and refused when it deletes or moves a file under `docs/plans`, `docs/runbook`, `docs/architecture` or cannot be checked there |
 | Restored-plan report after a shell call | on the call | ✅ | ✅ | ✅ | ⚠️ at the end of the turn | ✅ |
 | `/dev-stack-*` commands | ✅; writes only from the terminal or Remote Control | ✅ | ✅ | ✅ | ✅ | ✅ |
