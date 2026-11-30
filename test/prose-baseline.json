@@ -1,16 +1,4 @@
 {
-  "plugins/dev/skills/fix-bug/SKILL.md: Write the reproduction test and any logging in": {
-    "words": 104,
-    "sentence": 62
-  },
-  "plugins/dev/skills/fix-bug/SKILL.md: Fix options: up to three that remove the": {
-    "words": 88,
-    "sentence": 48
-  },
-  "plugins/dev/skills/fix-bug/SKILL.md: Without a fix request, end with the proposal": {
-    "words": 96,
-    "sentence": 32
-  },
   "plugins/dev/skills/handoff/SKILL.md: Write the snapshot only to the path `node": {
     "words": 92,
     "sentence": 25
