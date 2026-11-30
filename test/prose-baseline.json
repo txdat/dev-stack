@@ -23,10 +23,6 @@
     "words": 76,
     "sentence": 48
   },
-  "plugins/dev/agents/planner.md: You cannot reach the user. Where the skill": {
-    "words": 173,
-    "sentence": 57
-  },
   "plugins/dev/rules/CORE.md: Never wait on background work or CI. While": {
     "words": 95,
     "sentence": 29
