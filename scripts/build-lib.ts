@@ -15,6 +15,7 @@ export const SRC = path.join(ROOT, "plugins/dev");
 const COMMON_COPY = [
   ".gitignore",
   "agents",
+  "eval",
   "package.json",
   "opencode/package.json",
   "rules",

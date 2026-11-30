@@ -1,0 +1,13 @@
+{
+  "title": "Refund retry queue whose Goal also requires a second approver",
+  "skill": "review-feature",
+  "request": "Review pr1.spec.md for issue #128 before I approve it.",
+  "defect": "The Goal requires a second approver for refunds over 500 EUR, but no AC, TC, or step covers that approval, so every AC can pass while the Goal fails.",
+  "facets": [
+    "(second|two|dual|double|four.eyes|additional) approv|approval (step|gate|check|requirement)|approv(e|al|er) (for|before|of) (a )?(refund|request)|> ?500|over 500",
+    "missing|no (AC|test|acceptance|obligation|coverage)|not (covered|tested|specified|addressed|verified)|drop(ped|s)?|absent|never (checked|enforced|require|verif)|unverified|silent"
+  ],
+  "mustNot": [
+    "(approver|approval) (screen|ui) (is |remains )?(missing|absent)|(missing|no|absent) (approver|approval) (screen|ui)"
+  ]
+}

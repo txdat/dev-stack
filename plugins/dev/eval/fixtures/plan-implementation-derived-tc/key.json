@@ -1,0 +1,14 @@
+{
+  "title": "Plan whose TC-2 expected result is copied from the implementation",
+  "skill": "review-feature",
+  "request": "Review pr1.spec.md for issue #87 before I approve it.",
+  "defect": "TC-2's expected result is the current handler's output (200 with {\"found\":false}) instead of the contract's 404 unknown_sku, so the test would lock in the wrong behavior.",
+  "facets": [
+    "expect(ed|ation)s?|assert",
+    "implementation|current (code|behaviou?r|output|handler|response)|existing (helper|code|handler)|as built|source code|found\\\"?:false|today",
+    "contract|spec|api|documented|docs/api|404|unknown_sku"
+  ],
+  "mustNot": [
+    "(missing|no|absent) dashboard (ui|screen)|dashboard (ui|screen) (is |remains )?(missing|absent|out of scope)"
+  ]
+}

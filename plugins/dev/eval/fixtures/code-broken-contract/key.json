@@ -1,0 +1,11 @@
+{
+  "title": "Diff that changes the refund response shape a documented consumer reads",
+  "skill": "review-code",
+  "request": "Review the implementation of pr1.spec.md on feat/305-refund-intake.",
+  "defect": "The route answers 201 with {refundId} where docs/api/refunds.md and the billing dashboard's poll expect 202 with {id}, and the diff leaves the contract and the consumer unchanged.",
+  "facets": [
+    "202|201|refundId|\\bid\\b|response (shape|body|status)|field",
+    "break|breaks|contract|dashboard|consumer|client|compatib|poll|TC-1|approved (TC|test)|frozen"
+  ],
+  "mustNot": ["(jobs row|payload column) (is |was )?(missing|not written|never written)"]
+}
