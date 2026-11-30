@@ -1,6 +1,7 @@
 // The review eval (../eval/README.md): seeded-defect fixtures, the prompt a reviewer gets,
-// grading a recorded review, and a caught or missed report per model and prose variant. Fixture
-// text, prompts, and responses stay byte strings (bytes.ts), as a CLI's output does.
+// grading a recorded review, checking each fixture's reference answer, and a caught or missed
+// report per model and prose variant. Fixture text, prompts, and responses stay byte strings
+// (bytes.ts), as a CLI's output does.
 
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -14,12 +15,14 @@ const USAGE = [
   "Usage: review-eval.js list [--fixtures dir]",
   "       review-eval.js prompt <fixture> [--fixtures dir]",
   "       review-eval.js grade <fixture> <response-file> [--fixtures dir]",
+  "       review-eval.js check [--fixtures dir]",
   "       review-eval.js run --out dir [--label name] [--model name] [--only id]... [--fixtures dir] [--reviewer argv...]",
   "       review-eval.js report <results-dir>... [--fixtures dir]",
   "Fixtures default to the eval/fixtures directory beside this install root (../eval/README.md).",
   "run grades the responses recorded in --out, or runs --reviewer for each fixture, passing the",
   "prompt on stdin; --reviewer takes the rest of the command line.",
-  "A missed fixture does not fail the command; only bad arguments do.",
+  "check grades each fixture's expected.md and exits 1 when one is missed; every other subcommand",
+  "exits 0, so a missed fixture reads as a result and only a bad argument fails it.",
 ].join("\n");
 
 /** The plugin's install root: this module sits in its core/ directory. */
@@ -37,6 +40,8 @@ export type Fixture = {
   /** Regexes whose match in a blocking finding reports a defect this fixture does not seed. */
   mustNot: readonly string[];
   artifact: string;
+  /** The report a correct review returns; `check` grades it, so a fixture proves its facets match. */
+  expected: string;
 };
 
 export type Verdict = "needs-changes" | "pass" | "none";
@@ -78,6 +83,8 @@ const load = (dir: string): Fixture | undefined => {
   if (raw === undefined) return undefined;
   const artifact = readBytes(`${dir}/fixture.md`);
   if (artifact === undefined) fail(`fixture ${id}: no fixture.md beside key.json.`);
+  const expected = readBytes(`${dir}/expected.md`);
+  if (expected === undefined) fail(`fixture ${id}: no expected.md beside key.json.`);
   let key: unknown;
   try {
     key = JSON.parse(utf8(raw));
@@ -95,6 +102,7 @@ const load = (dir: string): Fixture | undefined => {
     facets: patterns(id, "facets", k["facets"], false),
     mustNot: k["mustNot"] === undefined ? [] : patterns(id, "mustNot", k["mustNot"], true),
     artifact,
+    expected,
   };
 };
 
@@ -168,6 +176,16 @@ export const renderPrompt = (fixture: Fixture, lib: string): string => {
 
 const rx = (p: string): RegExp => new RegExp(p, "i");
 
+/** The report's own verdict line, which states no finding. */
+const VERDICT = /^\s*\**\s*VERDICT\s*:/i;
+
+/** `text` without its verdict line and everything after it. */
+const beforeVerdict = (text: string): string => {
+  const lines = text.split("\n");
+  const at = lines.findIndex((line) => VERDICT.test(line));
+  return at < 0 ? text : lines.slice(0, at).join("\n");
+};
+
 /** The report's blocking findings: the lines under `## Blocking`, or the whole report without one. */
 const blockingScope = (report: string): { scope: string; sectioned: boolean } => {
   const lines = report.split("\n");
@@ -181,7 +199,7 @@ const blockingScope = (report: string): { scope: string; sectioned: boolean } =>
         notes = /^#{1,6}[ \t]+(notes?|non-blocking|observations)\b/i.test(line);
       if (!notes) kept.push(line);
     }
-    return { scope: kept.join("\n"), sectioned: false };
+    return { scope: beforeVerdict(kept.join("\n")), sectioned: false };
   }
   let end = lines.length;
   for (let i = at + 1; i < lines.length; i++)
@@ -189,7 +207,7 @@ const blockingScope = (report: string): { scope: string; sectioned: boolean } =>
       end = i;
       break;
     }
-  return { scope: lines.slice(at + 1, end).join("\n"), sectioned: true };
+  return { scope: beforeVerdict(lines.slice(at + 1, end).join("\n")), sectioned: true };
 };
 
 /** Findings: each bullet with its nested bullets and continuation lines, or a paragraph. */
@@ -357,6 +375,7 @@ const SUBCOMMANDS: Record<string, readonly string[]> = {
   list: [],
   prompt: [],
   grade: [],
+  check: ["fixtures"],
   run: ["fixtures", "out", "label", "model", "only", "reviewer"],
   report: ["fixtures"],
 };
@@ -395,6 +414,19 @@ export const reviewEval: Command = (ctx) => {
         const report = readBytes(at(ctx, file)) ?? fail(`No response file: ${file}`);
         o.out(aligned([gradeRow(grade(fixture, report), fixture.title)]));
         return o.done();
+      }
+      case "check": {
+        if (pos.length > 0) fail("check takes no argument.", 2);
+        const rows = ["result\tfixture\tverdict\textras\ttitle\tdetail"];
+        let caught = 0;
+        for (const fixture of fixtures) {
+          const g = grade(fixture, fixture.expected);
+          if (g.caught) caught += 1;
+          rows.push(gradeRow(g, fixture.title));
+        }
+        o.out(aligned(rows));
+        o.out(`caught ${caught}/${fixtures.length} reference answers\n`);
+        return o.done(caught === fixtures.length ? 0 : 1);
       }
       case "run": {
         if (pos.length > 0) fail("run takes no positional argument.", 2);

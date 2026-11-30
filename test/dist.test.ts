@@ -72,6 +72,7 @@ test("the build emits JavaScript and copies the plugin's files", () => {
     "bin/hook.js",
     "bin/review-eval.js",
     "eval/fixtures/code-ac-deviation/key.json",
+    "eval/fixtures/code-ac-deviation/expected.md",
     "rules/CORE.md",
     "skills/run-stack/SKILL.md",
     "agents/planner.md",

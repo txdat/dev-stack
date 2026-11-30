@@ -7,6 +7,7 @@ The gates prove a plan's shape and a change's commit order. Whether [review-feat
 `fixtures/<id>/` holds one seeded defect:
 
 - `fixture.md` — the artifact the reviewer reads: a planning-stage plan, or an implemented plan with its Branch diff. It holds one defect and no other.
+- `expected.md` — the report a correct review returns: one blocking finding that states every facet, then the verdict. `check` grades it, so a fixture whose facets no answer can state fails before a model is involved.
 - `key.json` — what a correct review reports, and who reviews:
   - `title`, `defect` — for the maintainer; the model never sees them.
   - `skill` — `review-feature` or `review-code`.
@@ -32,10 +33,12 @@ node $DEV_LIB/bin/review-eval.js report /tmp/eval/before /tmp/eval/after
 
 `--reviewer` takes the rest of the command line. The runner passes each prompt on stdin, sets `REVIEW_EVAL_FIXTURE` and `REVIEW_EVAL_OUT`, writes the response to `<out>/<id>.md`, and grades it. Without `--reviewer`, `run` grades the responses already in `--out`, so a recorded run is re-gradable after a key changes. `--only <id>` selects fixtures, and `--model <name>` records the model beside the label in `meta.json`.
 
-`list`, `prompt <id>`, and `grade <id> <response-file>` work on one fixture. Every subcommand exits 0: the eval measures, and a miss is a result, not a failure.
+`check` grades every `expected.md` and exits 1 when one is missed, so a fixture's own answer proves its facets match. `list`, `prompt <id>`, and `grade <id> <response-file>` work on one fixture.
+
+Except for `check`, every subcommand exits 0: the eval measures, and a missed model answer is a result, not a failure. A fixture holds one file of each kind; `loadFixtures` refuses a directory without `key.json`, `fixture.md`, or `expected.md`.
 
 ## Results
 
-`report` prints one column per results directory: `caught` or `missed` per fixture, the caught count, and the number of blocking findings beside a caught one that state no facet. A high extras column means over-blocking or a fixture that holds more than one defect, so read the responses before trusting either count.
+`report` prints one column per results directory: `caught` or `missed` per fixture, the caught count, and the number of blocking findings beside a caught one that state no facet. The verdict line states no finding, so it never counts as one. A high extras column means over-blocking or a fixture that holds more than one defect, so read the responses before trusting either count.
 
 Work through `/recap` findings on real sessions to rank the backlog for a rule change. A missed fixture names the rule defect with a repro, so it ranks above a `/recap` finding that no fixture reproduces. Re-run the set on the model the review skill's frontmatter names, since another model's miss may only report its own prose reading.

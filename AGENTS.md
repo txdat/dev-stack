@@ -86,7 +86,7 @@ A harness is supported when its adapter runs the gates, injects `rules/`, and lo
 
 1. Change a review skill's or a review rule's prose against a measured result: run the set before and after the change on each model the skill's frontmatter names, and report both caught counts.
 2. A `/recap` finding on a real session ranks the backlog for the next rule change; a fixture the runner reproduces ranks above a finding that no fixture reproduces.
-3. Add a fixture for each defect class the change is meant to catch, with one seeded defect and the facets a correct finding states.
+3. Add a fixture for each defect class the change is meant to catch: one seeded defect, the facets a correct finding states, and a reference answer that `check` grades.
 
 ## Code
 
