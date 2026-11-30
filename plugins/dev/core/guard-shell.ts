@@ -98,8 +98,8 @@ export const shellGuard = (input: HookInput, ctx: GateCtx): void => {
       )
       .join("\n"),
   );
-  // The dev CLIs run under node write the log only through dev-stack, so node in that position is
-  // no writing tool; node -e, other scripts, and bun in any form still are.
+  // The dev CLIs run under node write the log only through dev-stack or dev-check, so node in that
+  // position is no writing tool; node -e, other scripts, and bun in any form still are.
   const tools = probe.replace(NODE_RE, (all, lead: string, _q, path: string) =>
     isDevCli(path, ctx) ? lead : all,
   );

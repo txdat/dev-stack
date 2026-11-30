@@ -433,7 +433,8 @@ export default function devExtension(pi: ExtensionAPI) {
   const postChecked = new Set<string>();
 
   // After a bash call: the plans it changed are compared with the snapshot its tool_call took,
-  // and anything only dev-stack.ts or the user may change is put back. The report joins the
+  // and anything only dev-stack.ts, dev-check.ts, or the user may change is put back. The report
+  // joins the
   // call's own output, so the model learns what was restored.
   pi.on("tool_result", async (event, ctx) => {
     if (!isBashToolResult(event)) return;
