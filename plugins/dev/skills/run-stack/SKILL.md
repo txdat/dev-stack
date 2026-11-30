@@ -32,10 +32,33 @@ The user continues a stopped plan in one of three ways, then the main agent reru
 - **Reopen an approved plan:** the user runs `dev-stack.js reopen <plan>` and answers what the revision needs; `next` then names revise.
 - **Grant more rounds or fix attempts, or retry with nothing to change:** the user runs `dev-stack.js resume <plan>`.
 
-A held stop ends only through `resume` or `reopen`, so a revision under one also needs the user's `resume`.
+A revision ends only an ordinary stop ([Stops](#stops)), so a revision under a held stop also needs the user's `resume`.
 
 ## Stops
 
-A plan stops when a needs-changes verdict lands at or past its round limit ([plan.md — Review rounds](../../rules/plan.md#review-rounds)), which `dev-stack.js review` and `code-review` record themselves; when its fixes reach their limit under [CORE.md — Work](../../rules/CORE.md#work); when [plan.md — Changes](../../rules/plan.md#changes) stops its work (a change in the third column of that section's table records no stop on an approved plan); or when a phase or merge forward started on it returns without changing its next action. A revise that returns a reshape is not a stop. Record any stop other than a round limit at once with `dev-stack.js stop <plan> "<reason>"`, including any `Failed fixes: <n>/<limit>`; the record goes to the stack's `log`, not the plan.
+A plan stops when:
 
-`next` then shows the plan `stopped`, and its gates block every gated phase on it. An ordinary stop ends when the plan's status (a review verdict does not count), its spec or a spec below it, or its Branch's tip changes, or with the user's `resume`; reverting the change restores the stop. A held stop — a round limit, or one citing `Failed fixes` at its limit, such as `3/3` — holds through changes and later stops until the user's `resume` or `reopen`. Only the user runs `resume` and `reopen`. The rest of the stack continues.
+- a needs-changes verdict lands at or past its round limit ([plan.md — Review rounds](../../rules/plan.md#review-rounds)), which `dev-stack.js review` and `code-review` record themselves;
+- its fixes reach their limit under [CORE.md — Work](../../rules/CORE.md#work);
+- [plan.md — Changes](../../rules/plan.md#changes) stops its work, though a change in the third column of that section's table records no stop on an approved plan;
+- a phase or merge forward started on it returns without changing its next action.
+
+A revise that returns a reshape is not a stop.
+
+Record any stop other than a round limit at once with `dev-stack.js stop <plan> "<reason>"`, including any `Failed fixes: <n>/<limit>`; the record goes to the stack's `log`, not the plan.
+
+`next` then shows the plan `stopped`, and its gates block every gated phase on it; the rest of the stack continues.
+
+A held stop is a round limit, or a stop citing `Failed fixes` at its limit, such as `3/3`; every other stop is ordinary.
+
+The table below owns how each event in it changes a plan's stops, Status, `Tip:`, and round counts; [plan.md — Review rounds](../../rules/plan.md#review-rounds) owns how verdicts count rounds. Only the user runs `resume` and `reopen`; autopilot runs `auto-reopen`.
+
+| Event | Status and `Tip:` | Ordinary stop | Held stop | Round counts |
+|---|---|---|---|---|
+| The plan's Status changes, other than by a review verdict; its spec or a spec below it changes; or its Branch's tip changes | as the change sets them | ends; reverting the change restores it | holds | unchanged |
+| A later stop | unchanged | replaced by the later stop | holds | unchanged |
+| `dev-stack.js resume <plan>` | unchanged | ends | ends; a `Failed fixes` stop at its limit takes the user's grant under [CORE.md — Work](../../rules/CORE.md#work) | at or past the limit, the limit becomes the current round plus 3 |
+| `dev-stack.js reopen <plan>`, for each plan it returns | `planning`, `Tip: -`; it returns the plan and every plan above it that is approved or later | ends | ends | both counts restart, with limit 3 |
+| `dev-stack.js auto-reopen <plan>`, for each plan it returns | as for `reopen` | ends, through the Status change | refuses | both counts restart, with limit 3 |
+
+`auto-reopen` refuses unless the approval of every plan it returns is `auto-approved`, and refuses when any of them was auto-reopened before or is under a held stop. When it refuses, the plan it ran on stops for the user.

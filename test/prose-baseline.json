@@ -115,10 +115,6 @@
     "words": 121,
     "sentence": 49
   },
-  "plugins/dev/rules/plan.md: `reopen` returns the plan, and every plan above": {
-    "words": 112,
-    "sentence": 38
-  },
   "plugins/dev/rules/plan.md: When a goal needs several PRs, each gets": {
     "words": 102,
     "sentence": 27
@@ -134,10 +130,6 @@
   "plugins/dev/rules/plan.md: Fix a plan on its own Branch. Then": {
     "words": 71,
     "sentence": 53
-  },
-  "plugins/dev/rules/plan.md: The main agent records each review-feature verdict with": {
-    "words": 116,
-    "sentence": 32
   },
   "plugins/dev/rules/plan.md: A needs-changes verdict counts as a round, never": {
     "words": 88,
@@ -330,14 +322,6 @@
   "plugins/dev/skills/run-stack/SKILL.md: Report the tree from `dev-stack.js next <root> --tree`": {
     "words": 119,
     "sentence": 49
-  },
-  "plugins/dev/skills/run-stack/SKILL.md: A plan stops when a needs-changes verdict lands": {
-    "words": 112,
-    "sentence": 72
-  },
-  "plugins/dev/skills/run-stack/SKILL.md: `next` then shows the plan `stopped`, and its": {
-    "words": 94,
-    "sentence": 37
   },
   "plugins/dev/skills/split-pr-atomic/SKILL.md: Split one open PR into a stack of": {
     "words": 93,
