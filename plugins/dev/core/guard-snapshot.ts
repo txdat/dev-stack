@@ -20,7 +20,7 @@ import {
 } from "./sys.ts";
 import { tryMainRoot } from "./utils.ts";
 
-const libFor = (root: string, ctx: GateCtx): PlanLib => new PlanLib(root, ctx);
+export const libFor = (root: string, ctx: GateCtx): PlanLib => new PlanLib(root, ctx);
 
 // ── snapshots ────────────────────────────────────────────────────────
 

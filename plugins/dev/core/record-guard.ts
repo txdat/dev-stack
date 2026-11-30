@@ -17,8 +17,9 @@ import { docKind, runbookOfLog } from "./doc.ts";
 import { docGuard, runbookLogGuard } from "./guard-doc.ts";
 import { LOG_BLOCK, shellGuard } from "./guard-shell.ts";
 import { applyEdits, lf, NEW, OLD_LF } from "./guard-simulate.ts";
+import { libFor } from "./guard-snapshot.ts";
 import { block, type GateCtx, type HookInput, member, str } from "./hook-input.ts";
-import { PlanLib, statusRank } from "./plan-lib.ts";
+import { statusRank } from "./plan-lib.ts";
 import { basename, isFile, readBytes, realpathM } from "./sys.ts";
 
 export { bashPostCheck, snapshotPlans } from "./guard-snapshot.ts";
@@ -98,8 +99,6 @@ const editGuard = (tool: string, input: HookInput, ctx: GateCtx): void => {
       `Plan ${real} is '${oldStatus}' and frozen: after approval only its Status and Tip lines change. Leave it as it is: a change goes where rules/plan.md#changes says, or the user reopens it with dev-stack.js reopen.`,
     );
 };
-
-const libFor = (root: string, ctx: GateCtx): PlanLib => new PlanLib(root, ctx);
 
 /** The directory families the record guard judges: plans, runbooks, architecture documents. */
 export const GUARDED_PATH = /(^|\/)docs\/(plans|runbook|architecture)(\/|$)/;
