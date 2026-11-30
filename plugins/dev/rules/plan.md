@@ -158,9 +158,17 @@ The main agent records each review-feature verdict with `dev-stack.js review <pl
 
 A review-code pass ends its review phase, and the next one counts from 1 with limit 3. A ready verdict does not reset the count, so a plan ready at its limit, such as `3/3`, whose spec then changes is re-reviewed at `4/3`, where a needs-changes verdict stops it.
 
-A needs-changes verdict counts as a round, never as a failed fix; `Failed fixes` ([CORE.md — Work](CORE.md#work)) counts only a repair whose own verification fails before re-review.
+A needs-changes verdict counts as a round, never as a failed fix. A failed fix is a fix-and-verify attempt whose own verification fails, such as a review-code repair that fails before re-review.
 
-For a review-code repair, that verification runs the local checks and the plan's TC and affected tests at the repaired tip. When any blocking `ran` finding carries a repro, it also runs each such finding's command in one `scratch <issue>_<slug>-pr<N>-r<round>-fix <tip SHA> <repro> ...`. Whoever runs the verification creates that scratch and removes it with `scratch-remove` after the run; the main agent reruns that verification after a delegated repair.
+The main agent logs each failed fix-and-verify attempt on a plan approved or later, its own or one a subagent returns, with `node $DEV_LIB/bin/dev-stack.js fix-failed <plan> "<failure>"`. It prints `Failed fixes: <n>/<limit>`:
+
+- The logged count spans every failure on the plan. A stop reason's own `Failed fixes` text never counts.
+- At the limit the plan is under a held stop until the user's `resume`, which grants three more.
+- A review-code pass, `reopen`, or `auto-reopen` restarts the count with limit 3.
+
+A review-code repair's verification runs the local checks and the plan's TC and affected tests at the repaired tip. When any blocking `ran` finding carries a repro, it also runs each such finding's command in one `scratch <issue>_<slug>-pr<N>-r<round>-fix <tip SHA> <repro> ...`. Whoever runs the verification creates that scratch and removes it with `scratch-remove` after the run; the main agent reruns that verification after a delegated repair.
+
+Each scratch name in this section is the output of `node $DEV_LIB/bin/dev-worktree.js scratch-name <plan> <round> [<kind>]`, where `<kind>` is the suffix after `-r<round>-`, such as `fix` or `v2`. Never build a name by hand.
 
 Outside a review-only request, each review-code round runs in a scratch the main agent creates from the plan's worktree with `node $DEV_LIB/bin/dev-worktree.js scratch <issue>_<slug>-pr<N>-r<round> <tip SHA> [<repro> ...]`, passing each open finding's saved repro. It gives the scratch's path to the reviewer, who runs every command there.
 

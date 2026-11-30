@@ -31,7 +31,7 @@ import {
 import { tryMainRoot } from "./utils.ts";
 
 const LOG_BLOCK =
-  "The stack log is written only by dev-stack.js (review, code-review, approve, stop, and autopilot's claim and auto-reopen; resume and reopen are the user's). Read it, never write it (rules/plan.md#changes).";
+  "The stack log is written only by dev-stack.js (review, code-review, approve, stop, fix-failed, and autopilot's claim and auto-reopen; resume and reopen are the user's). Read it, never write it (rules/plan.md#changes).";
 
 // ── shell commands, before they run ──────────────────────────────────
 
@@ -575,7 +575,14 @@ const sameBytes = (a: string, b2: string): boolean => {
   return x !== undefined && x === readBytes(b2);
 };
 
-const LOG_VERBS = [/: stop /, /: review /, /: code-review /, /: approve /, /: auto-reopened$/];
+const LOG_VERBS = [
+  /: stop /,
+  /: review /,
+  /: code-review /,
+  /: fix-failed /,
+  /: approve /,
+  /: auto-reopened$/,
+];
 
 /**
  * After a shell call: compares the cwd repository's plans with the snapshot and restores any
@@ -583,8 +590,8 @@ const LOG_VERBS = [/: stop /, /: review /, /: code-review /, /: approve /, /: au
  * deleted, an approved plan back below approved, a plan moved or deleted while the stack log holds
  * its lines, an unapproved plan moved to approved or later except by dev-stack approve, an approved
  * plan back to planning except by dev-stack auto-reopen, or a stack log that lost a stop, review,
- * or auto-reopen line, or gained a resume or reopen. A plan auto-approved during the command over a
- * parent it restores below approved is restored too. A plan it restores loses the approve and
+ * fix-failed, or auto-reopen line, or gained a resume or reopen. A plan auto-approved during the
+ * command over a parent it restores below approved is restored too. A plan it restores loses the approve and
  * auto-reopened lines the command added for it, so its header and log agree. A command still
  * running after the call returns (a background job) is never compared, a forged log line it cannot
  * tell from dev-stack's passes, and a change the user makes during the call to the same

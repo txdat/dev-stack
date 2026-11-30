@@ -19,6 +19,7 @@ import {
   run,
   spawnEnv,
 } from "./sys.ts";
+import { testPath } from "./test-path.ts";
 import { DEFAULT_DEPS } from "./worktree.ts";
 
 const USAGE =
@@ -56,9 +57,6 @@ const additions = (cwd: string, env: Env, commit: string, path: string): string 
       .join(""),
   );
 
-const TEST_DIRS =
-  /^(test|tests|spec|specs|__tests__|fixtures|testdata)\/|\/(test|tests|spec|specs|__tests__|fixtures|testdata)\//i;
-
 const proof = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 => {
   if (argv.length < 2) usage();
   const commit = argv[1] as string;
@@ -79,8 +77,7 @@ const proof = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 
   for (const path of tree.stdout.split("\n")) {
     if (path === "") continue;
     found = true;
-    if (TEST_DIRS.test(path) || /_test\.|_spec\.|\.test\.|\.spec\./i.test(path)) continue;
-    if (/Test\.|Spec\./.test(path)) continue;
+    if (testPath(path)) continue;
     if (tests.includes(path)) {
       // --test exempts a path that does not look like a test, so it is the one way past the
       // non-test-path block below. Require the claim to be backed by test code: the commit adds a
