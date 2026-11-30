@@ -52,6 +52,8 @@ A unit is a paragraph or a list item; tables, code blocks, and frontmatter are n
 - When an agent needs a rule's reason to decide a case the rule does not name, the rule may carry that reason in one clause.
 - A rule must carry at most one `such as` list.
 
+`test/prose.test.ts` fails on a unit that holds a banned word from [Wording](#wording), or that exceeds a Length limit and is not listed in `test/prose-baseline.json` at that length or longer. The baseline keys a unit by its file and first eight words; rewording them or moving the file makes the unit new. After a change shrinks or splits a listed unit, rewrite the baseline with `PROSE_BASELINE=update node --test --test-isolation=none test/prose.test.ts`, which refuses while any unit is new or grew.
+
 ## Changing rules
 
 Write rules in English only, whatever language the request uses.

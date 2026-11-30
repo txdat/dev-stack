@@ -1,0 +1,366 @@
+{
+  "AGENTS.md: All code is TypeScript; Node 24 runs the": {
+    "words": 85,
+    "sentence": 56
+  },
+  "AGENTS.md: `core/` holds the workflow logic as synchronous code": {
+    "words": 98,
+    "sentence": 33
+  },
+  "README.md: `dist/` is not committed: rebuild after each change": {
+    "words": 70,
+    "sentence": 45
+  },
+  "plugins/dev/agents/code-reviewer.md: The main agent may keep you for later": {
+    "words": 68,
+    "sentence": 48
+  },
+  "plugins/dev/agents/executor.md: Plan: an exact `approved` or `auto-approved` plan path.": {
+    "words": 152,
+    "sentence": 39
+  },
+  "plugins/dev/agents/executor.md: Chunk: implementation work with its exclusive files, inputs,": {
+    "words": 111,
+    "sentence": 54
+  },
+  "plugins/dev/agents/plan-reviewer.md: Your task names one review phase — review-feature,": {
+    "words": 99,
+    "sentence": 39
+  },
+  "plugins/dev/agents/plan-reviewer.md: The main agent may keep you for later": {
+    "words": 76,
+    "sentence": 48
+  },
+  "plugins/dev/agents/planner.md: You cannot reach the user. Where the skill": {
+    "words": 173,
+    "sentence": 57
+  },
+  "plugins/dev/rules/CODING.md: Affected tests are the tests the change adds": {
+    "words": 155,
+    "sentence": 57
+  },
+  "plugins/dev/rules/CODING.md: Run tests serially in the test runner's own": {
+    "words": 58,
+    "sentence": 58
+  },
+  "plugins/dev/rules/CODING.md: Work directly by default. Delegate only a substantial,": {
+    "words": 90,
+    "sentence": 28
+  },
+  "plugins/dev/rules/CORE.md: Never wait on background work or CI. While": {
+    "words": 95,
+    "sentence": 29
+  },
+  "plugins/dev/rules/CORE.md: When a fix fails in a way its": {
+    "words": 52,
+    "sentence": 45
+  },
+  "plugins/dev/rules/CORE.md: Failed fix-and-verify attempts at the same failure count": {
+    "words": 87,
+    "sentence": 29
+  },
+  "plugins/dev/rules/agy-swarm.md: Because `swarm` workers start fresh without conversation history,": {
+    "words": 44,
+    "sentence": 44
+  },
+  "plugins/dev/rules/artifact.md: These rules apply to every review skill. When": {
+    "words": 129,
+    "sentence": 56
+  },
+  "plugins/dev/rules/artifact.md: The main agent keeps one reviewer for a": {
+    "words": 75,
+    "sentence": 46
+  },
+  "plugins/dev/rules/artifact.md: Preferences and style never block, except that in": {
+    "words": 106,
+    "sentence": 31
+  },
+  "plugins/dev/rules/artifact.md: Round 1 covers the whole artifact. A re-review": {
+    "words": 52,
+    "sentence": 46
+  },
+  "plugins/dev/rules/documents.md: `Spec:` starts as `-` and holds the hash": {
+    "words": 159,
+    "sentence": 37
+  },
+  "plugins/dev/rules/documents.md: The gate refuses an agent's edit-tool call that": {
+    "words": 139,
+    "sentence": 70
+  },
+  "plugins/dev/rules/documents.md: A runbook lives at `docs/runbook/<issue>_<slug>/rb.md`; its section heading": {
+    "words": 104,
+    "sentence": 42
+  },
+  "plugins/dev/rules/frontend-design.md: For a new view, or a change the": {
+    "words": 58,
+    "sentence": 50
+  },
+  "plugins/dev/rules/frontend-design.md: When the project has no design system, the": {
+    "words": 44,
+    "sentence": 44
+  },
+  "plugins/dev/rules/frontend-design.md: Never add these unless the user or the": {
+    "words": 44,
+    "sentence": 44
+  },
+  "plugins/dev/rules/plan.md: One plan delivers one PR. Plans live in": {
+    "words": 140,
+    "sentence": 41
+  },
+  "plugins/dev/rules/plan.md: The header is the `<Key>: <value>` lines between": {
+    "words": 106,
+    "sentence": 40
+  },
+  "plugins/dev/rules/plan.md: IDs are `AC`, `TC`, `ST`, `PC`, and `DD`,": {
+    "words": 121,
+    "sentence": 49
+  },
+  "plugins/dev/rules/plan.md: `reopen` returns the plan, and every plan above": {
+    "words": 112,
+    "sentence": 38
+  },
+  "plugins/dev/rules/plan.md: When a goal needs several PRs, each gets": {
+    "words": 102,
+    "sentence": 27
+  },
+  "plugins/dev/rules/plan.md: A child is designed against the specs below": {
+    "words": 97,
+    "sentence": 47
+  },
+  "plugins/dev/rules/plan.md: The user, or autopilot, may split, merge, insert,": {
+    "words": 202,
+    "sentence": 52
+  },
+  "plugins/dev/rules/plan.md: Fix a plan on its own Branch. Then": {
+    "words": 71,
+    "sentence": 53
+  },
+  "plugins/dev/rules/plan.md: The main agent records each review-feature verdict with": {
+    "words": 116,
+    "sentence": 32
+  },
+  "plugins/dev/rules/plan.md: A needs-changes verdict counts as a round, never": {
+    "words": 88,
+    "sentence": 62
+  },
+  "plugins/dev/rules/plan.md: Outside a review-only request, each review-code round runs": {
+    "words": 128,
+    "sentence": 45
+  },
+  "plugins/dev/rules/plan.md: Before repairing, the main agent reruns the command": {
+    "words": 156,
+    "sentence": 44
+  },
+  "plugins/dev/rules/plan.md: execute-feature's per-TC report gives each TC's test file": {
+    "words": 56,
+    "sentence": 56
+  },
+  "plugins/dev/rules/plan.md: When the Branch's latest proof commit has no": {
+    "words": 41,
+    "sentence": 41
+  },
+  "plugins/dev/rules/plan.md: An invariant that a DD's `Why:` states, such": {
+    "words": 50,
+    "sentence": 50
+  },
+  "plugins/dev/rules/plan.md: A DD that sets a boundary, contract, or": {
+    "words": 49,
+    "sentence": 49
+  },
+  "plugins/dev/skills/autopilot/SKILL.md: This session is the main agent: it locates": {
+    "words": 132,
+    "sentence": 56
+  },
+  "plugins/dev/skills/autopilot/SKILL.md: Each prompt names the agent's job, gives CODING.md,": {
+    "words": 75,
+    "sentence": 44
+  },
+  "plugins/dev/skills/autopilot/SKILL.md: Bug or feature. A bug is existing behavior": {
+    "words": 121,
+    "sentence": 48
+  },
+  "plugins/dev/skills/autopilot/SKILL.md: Locate. Before routing, name every edit point as": {
+    "words": 77,
+    "sentence": 45
+  },
+  "plugins/dev/skills/autopilot/SKILL.md: Issue. Without an input issue, run create-issue with": {
+    "words": 79,
+    "sentence": 68
+  },
+  "plugins/dev/skills/autopilot/SKILL.md: Plan-backed. Run design-feature with the requirement, the issue,": {
+    "words": 156,
+    "sentence": 39
+  },
+  "plugins/dev/skills/autopilot/SKILL.md: Direct edit. On Base, the default branch unless": {
+    "words": 352,
+    "sentence": 95
+  },
+  "plugins/dev/skills/autopilot/SKILL.md: Then run review-change on the branch in a": {
+    "words": 237,
+    "sentence": 66
+  },
+  "plugins/dev/skills/autopilot/SKILL.md: Any other outcome is a stop and ends": {
+    "words": 162,
+    "sentence": 121
+  },
+  "plugins/dev/skills/autopilot/SKILL.md: Report each half's `Triage` section and issue, or,": {
+    "words": 143,
+    "sentence": 62
+  },
+  "plugins/dev/skills/autopilot/SKILL.md: The stack's planner, or this session without subagents,": {
+    "words": 203,
+    "sentence": 81
+  },
+  "plugins/dev/skills/autopilot/SKILL.md: Direct edit: continue at the step that stopped,": {
+    "words": 115,
+    "sentence": 80
+  },
+  "plugins/dev/skills/autopilot/SKILL.md: Before publication, approved plans stay frozen under plan.md": {
+    "words": 122,
+    "sentence": 48
+  },
+  "plugins/dev/skills/create-pr/SKILL.md: Publish a stack whose plans are all `reviewed`,": {
+    "words": 123,
+    "sentence": 25
+  },
+  "plugins/dev/skills/design-feature/SKILL.md: Decisions that affect behavior, scope, contracts, the data": {
+    "words": 132,
+    "sentence": 48
+  },
+  "plugins/dev/skills/design-feature/SKILL.md: Do not write facts that unrelated merges can": {
+    "words": 145,
+    "sentence": 46
+  },
+  "plugins/dev/skills/design-feature/SKILL.md: Reuse code that implements the same concept, per": {
+    "words": 98,
+    "sentence": 38
+  },
+  "plugins/dev/skills/design-feature/SKILL.md: Use one plan and one PR unless review": {
+    "words": 174,
+    "sentence": 34
+  },
+  "plugins/dev/skills/design-feature/SKILL.md: Link the issue the user supplied, or record": {
+    "words": 75,
+    "sentence": 48
+  },
+  "plugins/dev/skills/design-feature/SKILL.md: Revise only an unapproved plan; an approved plan": {
+    "words": 122,
+    "sentence": 45
+  },
+  "plugins/dev/skills/design-system/SKILL.md: Finish when the recommendation meets the constraints, every": {
+    "words": 83,
+    "sentence": 37
+  },
+  "plugins/dev/skills/explain/SKILL.md: Trace the mechanism from its trigger to its": {
+    "words": 96,
+    "sentence": 34
+  },
+  "plugins/dev/skills/fix-bug/SKILL.md: Write the reproduction test and any logging in": {
+    "words": 104,
+    "sentence": 62
+  },
+  "plugins/dev/skills/fix-bug/SKILL.md: Fix options: up to three that remove the": {
+    "words": 88,
+    "sentence": 48
+  },
+  "plugins/dev/skills/fix-bug/SKILL.md: Without a fix request, end with the proposal": {
+    "words": 96,
+    "sentence": 32
+  },
+  "plugins/dev/skills/handoff/SKILL.md: Write the snapshot only to the path `node": {
+    "words": 92,
+    "sentence": 25
+  },
+  "plugins/dev/skills/review-change/SKILL.md: Branch: the diff from `git merge-base <base ref>": {
+    "words": 75,
+    "sentence": 60
+  },
+  "plugins/dev/skills/review-change/SKILL.md: Run three passes over the change. With 10": {
+    "words": 57,
+    "sentence": 51
+  },
+  "plugins/dev/skills/review-change/SKILL.md: When the change has more than 10 changed": {
+    "words": 180,
+    "sentence": 56
+  },
+  "plugins/dev/skills/review-change/SKILL.md: Merge candidates that name the same defect at": {
+    "words": 190,
+    "sentence": 45
+  },
+  "plugins/dev/skills/review-change/SKILL.md: Name the target with its base SHA, its": {
+    "words": 132,
+    "sentence": 39
+  },
+  "plugins/dev/skills/review-code/SKILL.md: Compare each test with its approved TC: fixture,": {
+    "words": 102,
+    "sentence": 43
+  },
+  "plugins/dev/skills/review-code/SKILL.md: Break the behavior, not only confirm it. Prove": {
+    "words": 95,
+    "sentence": 33
+  },
+  "plugins/dev/skills/review-feature/SKILL.md: Delivery. Check step order against the contracts and": {
+    "words": 139,
+    "sentence": 32
+  },
+  "plugins/dev/skills/review-feature/SKILL.md: A finding blocks when the defect is in": {
+    "words": 102,
+    "sentence": 76
+  },
+  "plugins/dev/skills/review-infra/SKILL.md: Run when the user reports what ran, in": {
+    "words": 87,
+    "sentence": 35
+  },
+  "plugins/dev/skills/review-system/SKILL.md: Check the recommendation against the Goal and constraints,": {
+    "words": 96,
+    "sentence": 32
+  },
+  "plugins/dev/skills/run-stack/SKILL.md: The user invoking or asking for run-stack authorizes": {
+    "words": 82,
+    "sentence": 49
+  },
+  "plugins/dev/skills/run-stack/SKILL.md: revise: `next` names it after a needs-changes verdict,": {
+    "words": 151,
+    "sentence": 37
+  },
+  "plugins/dev/skills/run-stack/SKILL.md: review-code: the plan's review-code reviewer under artifact.md —": {
+    "words": 100,
+    "sentence": 42
+  },
+  "plugins/dev/skills/run-stack/SKILL.md: Report the tree from `dev-stack.js next <root> --tree`": {
+    "words": 119,
+    "sentence": 49
+  },
+  "plugins/dev/skills/run-stack/SKILL.md: A plan stops when a needs-changes verdict lands": {
+    "words": 112,
+    "sentence": 72
+  },
+  "plugins/dev/skills/run-stack/SKILL.md: `next` then shows the plan `stopped`, and its": {
+    "words": 94,
+    "sentence": 37
+  },
+  "plugins/dev/skills/split-pr-atomic/SKILL.md: Split one open PR into a stack of": {
+    "words": 93,
+    "sentence": 25
+  },
+  "plugins/dev/skills/split-pr-atomic/SKILL.md: Add a column for each field the project's": {
+    "words": 153,
+    "sentence": 73
+  },
+  "plugins/dev/skills/split-pr-atomic/SKILL.md: Create the worktree with `node $DEV_LIB/bin/dev-worktree.js create <issue>_<slug>-split": {
+    "words": 119,
+    "sentence": 48
+  },
+  "plugins/dev/skills/split-pr-atomic/SKILL.md: First run the project's local checks, with the": {
+    "words": 182,
+    "sentence": 42
+  },
+  "plugins/dev/skills/split-pr-atomic/SKILL.md: Parents first: `git push -u origin <branch>` (never": {
+    "words": 145,
+    "sentence": 58
+  },
+  "plugins/dev/skills/split-pr-atomic/SKILL.md: Remove the worktree under plan.md — Worktree, then": {
+    "words": 60,
+    "sentence": 43
+  }
+}
