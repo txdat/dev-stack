@@ -1,5 +1,5 @@
 // The record guard on a shell command before it runs (record-guard.ts): resume and reopen are the
-// user's, and only dev-stack writes the stack log, both matched as text.
+// user's, and only dev-stack and dev-check write the stack log, both matched as text.
 
 import * as fs from "node:fs";
 import { fileURLToPath } from "node:url";

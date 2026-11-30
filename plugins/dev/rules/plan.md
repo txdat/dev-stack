@@ -95,7 +95,7 @@ The plugin's [gate](../core/gate-check.js) refuses an agent's call that:
 - moves an unapproved plan to `approved` or later other than through `dev-stack.js approve`
 - returns an approved plan below `approved` other than through `dev-stack.js auto-reopen`
 - changes a frozen plan's spec or a published plan, or moves or deletes a plan the stack log names
-- runs `dev-stack.js resume` or `reopen`, or writes to the stack log
+- runs `dev-stack.js resume` or `reopen`, or writes to the stack log other than by running dev-stack.js or dev-check.js
 
 It refuses an edit tool's call before it lands. Before a shell call, it snapshots the current repository's plans and restores any plan or stack log the call changed in a way the list above refuses.
 

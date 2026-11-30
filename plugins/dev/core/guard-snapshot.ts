@@ -1,6 +1,6 @@
 // The record guard on a shell command after it runs (record-guard.ts): the plans are snapshotted
-// before the call and compared after it, and a change only dev-stack or the user may make is
-// restored from the snapshot.
+// before the call and compared after it, and a change only dev-stack, dev-check, or the user may
+// make is restored from the snapshot.
 
 import * as fs from "node:fs";
 import { byteCompare, rowsOf, stripNewlines } from "./bytes.ts";
@@ -258,7 +258,8 @@ const LOG_VERBS = [
 
 /**
  * After a shell call: compares the cwd repository's plans with the snapshot and restores any
- * change only dev-stack or the user may make: a frozen or published plan changed, moved, or
+ * change only dev-stack, dev-check, or the user may make: a frozen or published plan changed, moved,
+ * or
  * deleted, an approved plan back below approved, a plan moved or deleted while the stack log holds
  * its lines, an unapproved plan moved to approved or later except by dev-stack approve, an approved
  * plan back to planning except by dev-stack auto-reopen, or a stack log that lost a stop, review,
@@ -288,7 +289,7 @@ export const bashPostCheck = (input: HookInput, ctx: GateCtx): string | undefine
     msgs.length === 0
       ? []
       : [
-          `A shell command changed plans in a way only dev-stack.js or the user may (rules/plan.md#changes):\n${msgs.map((m) => `- ${m}`).join("\n")}\nChange Status and Tip with the Edit tool; any other change goes where rules/plan.md#changes says, or the user reopens the plan with dev-stack.js reopen.`,
+          `A shell command changed plans in a way only dev-stack.js, dev-check.js, or the user may (rules/plan.md#changes):\n${msgs.map((m) => `- ${m}`).join("\n")}\nChange Status and Tip with the Edit tool; any other change goes where rules/plan.md#changes says, or the user reopens the plan with dev-stack.js reopen.`,
         ];
   if (failed !== "")
     report.push(
@@ -318,7 +319,7 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[]): void => {
     if (count(after, user) > count(before, user))
       why = "it gained a resume or reopen line, which only the user's dev-stack.js writes";
     else if (LOG_VERBS.some((re) => count(after, re) < count(before, re)))
-      why = "it lost a line only dev-stack.js writes";
+      why = "it lost a line only dev-stack.js or dev-check.js writes";
     if (why === "") continue;
     if (!isFile(old)) {
       msgs.push(
