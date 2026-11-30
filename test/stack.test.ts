@@ -679,6 +679,13 @@ test("code-review pass reads TC declarations the way the ID parser does", () => 
   fails("no red pass record for TC-1", "code-review", H, "pass");
 });
 
+test("code-review pass exempts a config plan whatever its Type's case", () => {
+  const C = `${REPO}/docs/plans/12_redcase/pr1.spec.md`;
+  writePlan(C, "implemented", "feat/redcase");
+  replaceLine(C, /^Type: .*$/m, "Type: Config");
+  ok("code-review", C, "pass");
+});
+
 test("reopen", () => {
   const Q = `${REPO}/docs/plans/12_reopen`;
   const [Q1, Q2, Q3] = [1, 2, 3].map((n) => `${Q}/pr${n}.spec.md`) as [string, string, string];
