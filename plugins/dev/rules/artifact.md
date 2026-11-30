@@ -10,12 +10,36 @@ Write plan, document, PR, and review prose in the linked issue's primary languag
 
 ## Review
 
-These rules apply to every review skill. When this session wrote the artifact, run the review in a subagent that has not seen the conversation: where installed, the [code-reviewer](../agents/code-reviewer.md) agent for review-code and review-change and the [plan-reviewer](../agents/plan-reviewer.md) agent for the other review skills, on the model and effort in the review skill's frontmatter. Give it only [CODING.md](CODING.md), the review skill and the files that skill links directly, the artifact path, the user's request, the worktree and refs it needs, for review-code execute-feature's per-TC report and, outside a review-only request, its round's scratch path ([plan.md — Review rounds](plan.md#review-rounds)), and, for a re-review, the prior findings and the diff of the repair. A stacked plan's reviewer also reads the plans below it. If no subagent is available, review directly and say so.
+These rules apply to every review skill. When this session wrote the artifact, run the review in a subagent that has not seen the conversation, on the model and effort in the review skill's frontmatter. Where installed, that is the [code-reviewer](../agents/code-reviewer.md) agent for review-code and review-change and the [plan-reviewer](../agents/plan-reviewer.md) agent for the other review skills. If no subagent is available, review directly and say so.
 
-The main agent keeps one reviewer for a stack's review-feature rounds, plans in dependency order, one per plan for its review-code rounds, and one per review-change target for its rounds, and sends each next plan or round to it through the harness's message or resume tool. It starts a fresh reviewer, given the same inputs, where the harness has no such tool, the reviewer's context is full, or another review is still running in it.
+Give the reviewer only:
 
-Preferences and style never block, except that in review-change and review-code a rule quoted from an applicable instruction file blocks ([review-change.md — Blocking](../skills/review-change/SKILL.md#blocking)). The reviewer may read, run tests, and inspect Git. It edits files only in its review-code round's scratch and under `/tmp`, never inside a linked dependency, and never commits, touches refs, the stash, or status, or installs dependencies. The main agent repairs. A review-only request gets no scratch, returns findings, and changes nothing. The reviewer may start at most one level of child subagents (at most three levels in total from the main agent); it tells each child subagent it never starts further subagents.
+- [CODING.md](CODING.md), the review skill, and the files that skill links directly;
+- the artifact path, the user's request, and the worktree and refs it needs;
+- for review-code, execute-feature's per-TC report and, outside a review-only request, its round's scratch path ([plan.md — Review rounds](plan.md#review-rounds));
+- for a re-review, the prior findings and the diff of the repair.
 
-Round 1 covers the whole artifact. A re-review is a delta review: it checks the prior findings, the changed text, what cites or depends on it, and the PC Checks of changed PCs, and, in review-code, the repair diff with the TC and affected tests at the new tip, and nothing else.
+A stacked plan's reviewer also reads the plans below it.
+
+The main agent keeps one reviewer for each of these and sends each next plan or round to it through the harness's message or resume tool:
+
+- a stack's review-feature rounds, its plans in dependency order;
+- one plan's review-code rounds;
+- one review-change target's rounds.
+
+The main agent starts a fresh reviewer, given the same inputs, where the harness has no message or resume tool, the reviewer's context is full, or another review is still running in it.
+
+Preferences and style never block, except that in review-change and review-code a rule quoted from an applicable instruction file blocks ([review-change.md — Blocking](../skills/review-change/SKILL.md#blocking)).
+
+The reviewer may read, run tests, and inspect Git. It edits files only in its review-code round's scratch and under `/tmp`, never inside a linked dependency, and never commits, touches refs, the stash, or status, or installs dependencies.
+
+The main agent repairs. A review-only request gets no scratch, returns findings, and changes nothing.
+
+The reviewer may start at most one level of child subagents (at most three levels in total from the main agent); it tells each child subagent it never starts further subagents.
+
+Round 1 covers the whole artifact. A re-review is a delta review; it checks these and nothing else:
+
+- the prior findings, the changed text, what cites or depends on it, and the PC Checks of changed PCs;
+- in review-code, also the repair diff with the TC and affected tests at the new tip.
 
 A review has 3 rounds: round 1 and two re-reviews. For a plan, dev-stack.js counts them under [plan.md — Review rounds](plan.md#review-rounds). For an architecture document, a runbook, or a review-change target, the main agent counts them, and a NEEDS CHANGES verdict on the round at its limit goes to the user, who decides whether to grant three more rounds.

@@ -1,20 +1,4 @@
 {
-  "plugins/dev/rules/artifact.md: These rules apply to every review skill. When": {
-    "words": 129,
-    "sentence": 56
-  },
-  "plugins/dev/rules/artifact.md: The main agent keeps one reviewer for a": {
-    "words": 75,
-    "sentence": 46
-  },
-  "plugins/dev/rules/artifact.md: Preferences and style never block, except that in": {
-    "words": 106,
-    "sentence": 31
-  },
-  "plugins/dev/rules/artifact.md: Round 1 covers the whole artifact. A re-review": {
-    "words": 52,
-    "sentence": 46
-  },
   "plugins/dev/rules/frontend-design.md: For a new view, or a change the": {
     "words": 58,
     "sentence": 50
