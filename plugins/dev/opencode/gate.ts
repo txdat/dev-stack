@@ -6,7 +6,6 @@ import { b } from "../core/bytes.ts";
 import { byteEnv } from "../core/cli.ts";
 import { type GateResult, gateCheck, skillSlug } from "../core/gate-check.ts";
 import type { GateCtx, HookInput } from "../core/hook-input.ts";
-import { GUARDED_PATH } from "../core/record-guard.ts";
 import { serialCheck } from "../core/serial-check.ts";
 import { GATED_PHASES } from "../hooks/commands.ts";
 import type { SessionMessage } from "./api.ts";
@@ -99,20 +98,8 @@ export const bashPostCall = (callId: string, failed: boolean): HookInput => ({
 export const serialDeny = (args: unknown): string | undefined =>
   serialCheck(toolCall("shell", args, ""));
 
-/** The files a `patch` call names, from its patch text; `Move to:` names a moved file's target. */
-const PATCH_TARGET = /^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$/gm;
-
-/**
- * Whether a `patch` call changes a plan, runbook, or architecture document. OpenCode's `patch`
- * tool writes several files at once, which the record guard cannot simulate; the adapter refuses
- * those changes rather than let them bypass the guard.
- */
-export const patchTouchesGuarded = (args: unknown): boolean => {
-  const text = stringOf(objectOf(args)["patchText"]);
-  for (const match of text.matchAll(PATCH_TARGET))
-    if (GUARDED_PATH.test(match[1] ?? "")) return true;
-  return false;
-};
+/** The patch text of an OpenCode `patch` call, in the `*** Begin Patch` format core/patch.ts reads. */
+export const patchText = (args: unknown): string => stringOf(objectOf(args)["patchText"]);
 
 /** A message's text, for the plan resolution a gated phase needs. */
 export const messageText = (message: SessionMessage | undefined): string => {
