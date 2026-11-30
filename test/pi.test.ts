@@ -265,12 +265,12 @@ test("tool_call: reading the skill of the phase in progress again is not gated",
   branch = [phase("review-feature", ["12_pi/pr1.spec.md"]), ...userSaid(`review ${P}`)];
   assert.equal(await read("review-feature", "p2"), undefined, "the same plan continues it");
   // A plan stopped since the phase was entered blocks its skill read again, named or not.
-  stack("stop", P, "Failed fixes: 3/3 — x");
+  stack("stop", P, "PC-1 failed");
   for (const said of ["go on", `review ${P}`]) {
     branch = [phase("review-feature", ["12_pi/pr1.spec.md"]), ...userSaid(said)];
     assert.match(
       ((await read("review-feature", "p2s")) as { reason: string } | undefined)?.reason ?? "",
-      /is stopped: Failed fixes: 3\/3/,
+      /is stopped: PC-1 failed/,
       `a stopped plan blocks a continued phase (${said})`,
     );
   }

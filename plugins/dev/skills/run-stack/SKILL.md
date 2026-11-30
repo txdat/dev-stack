@@ -60,11 +60,11 @@ A plan stops when:
 
 A revise that returns a reshape is not a stop.
 
-Record any stop other than a round limit at once with `dev-stack.js stop <plan> "<reason>"`, including any `Failed fixes: <n>/<limit>`; the record goes to the stack's `log`, not the plan.
+Record any stop other than a round limit or a failed-fix limit at once with `dev-stack.js stop <plan> "<reason>"`; the record goes to the stack's `log`, not the plan. Log each failed fix with `fix-failed` under [plan.md — Review rounds](../../rules/plan.md#review-rounds).
 
 `next` then shows the plan `stopped`, and its gates block every gated phase on it; the rest of the stack continues.
 
-A held stop is a round limit, or a stop citing `Failed fixes` at its limit, such as `3/3`; every other stop is ordinary.
+A held stop is a round limit, or failed fixes at their limit as `fix-failed` logged them, such as `3/3`; every other stop is ordinary.
 
 The table below owns how each event in it changes a plan's stops, Status, `Tip:`, and round counts; [plan.md — Review rounds](../../rules/plan.md#review-rounds) owns how verdicts count rounds. Only the user runs `resume` and `reopen`; autopilot runs `auto-reopen`.
 
