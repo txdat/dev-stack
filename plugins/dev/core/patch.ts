@@ -9,14 +9,14 @@ import { gateCheck } from "./gate-check.ts";
 import type { GateCtx } from "./hook-input.ts";
 import { GUARDED_PATH, snapshotPlans } from "./record-guard.ts";
 
-/** One file an apply_patch call writes, as the Write call that leaves the same text. */
+/** One file a patch call writes, as the Write call that leaves the same text. */
 export type PatchWrite = { file: string; content: string };
 
-/** What an apply_patch call does: the files it writes, and those it deletes or moves away. */
+/** What a patch call does: the files it writes, and those it deletes or moves away. */
 export type PatchOps = { writes: PatchWrite[]; removes: string[] };
 
 /**
- * The files `patch` (Codex's `*** Begin Patch` format) adds, updates, or moves to, each with its
+ * The files `patch` (the `*** Begin Patch` format) adds, updates, or moves to, each with its
  * text after the patch, and the files it deletes or moves from; undefined when the patch cannot be
  * modeled, such as a hunk whose old lines do not appear in order.
  */

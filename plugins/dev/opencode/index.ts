@@ -1,8 +1,8 @@
 // The dev plugin's OpenCode V2 plugin: the rules as a system-prompt part, the skills and
 // /dev-stack-* commands registered in memory, the phase gates on a skill load and a typed
 // /dev-<skill>, the record guard and serial-test check on shell, edit, and patch calls, and the
-// post check that restores plans a shell or patch call changed. OpenCode runs the plugin inside its server under Node,
-// so it calls core in-process, as the Pi extension and the DSH Host plugin do.
+// post check that restores plans a shell or patch call changed. OpenCode runs the plugin inside its
+// server under Node, so it calls core in-process, as the Pi extension and the DSH Host plugin do.
 //
 // A phase load is the `skill` tool, whose input is the skill ID alone. The plan a phase resolves is
 // the one named by the assistant message that issued the call, else by the latest user message, as
