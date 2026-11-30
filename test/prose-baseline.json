@@ -23,10 +23,6 @@
     "words": 87,
     "sentence": 29
   },
-  "plugins/dev/rules/agy-swarm.md: Because `swarm` workers start fresh without conversation history,": {
-    "words": 44,
-    "sentence": 44
-  },
   "plugins/dev/rules/artifact.md: These rules apply to every review skill. When": {
     "words": 129,
     "sentence": 56
