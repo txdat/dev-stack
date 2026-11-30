@@ -342,7 +342,8 @@ class Stack {
    * plan's TCs are checks of the config, not RED tests (../rules/plan.md#verification).
    */
   requireRed(plan: string, tip: string): void {
-    if (this.lib.fieldOr(plan, "Type") === "config") return;
+    // The gates read Type case-insensitively, so the exemption does too (gate-check.ts type).
+    if (/^config$/i.test(this.lib.fieldOr(plan, "Type"))) return;
     const tcs = this.lib.tcs(plan);
     if (tcs.length === 0) return;
     const base = this.lib.reviewBase(plan);
