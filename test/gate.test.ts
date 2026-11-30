@@ -2182,6 +2182,13 @@ test("record guard: shell commands are checked after they run", () => {
     "a shell command cannot drop a stop line",
   );
   assert.ok(read(`${D}/log`).includes(": stop "), "stop line not restored");
+  write(`${D}/log`, `${n}: fix-failed (3/3) TC-1 fails\n`);
+  blocks(
+    shellRun(`sed -i '/fix-failed/d' ${D}/lo''g`),
+    "lost a line only dev-stack.js writes",
+    "a shell command cannot drop a failed fix",
+  );
+  assert.ok(read(`${D}/log`).includes(": fix-failed "), "fix-failed line not restored");
   fs.rmSync(`${D}/log`, { force: true });
   writePlan(P, "published");
   const published = "is published and changed";

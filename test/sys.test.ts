@@ -67,3 +67,11 @@ test("replaceBytes: keeps the mode, follows no link, and leaves the file on fail
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("run: a command past its timeout is stopped and exits 124", () => {
+  const started = Date.now();
+  const r = run(["sleep", "5"], { env: {}, timeout: 200 });
+  assert.equal(r.code, 124);
+  assert.ok(Date.now() - started < 4000, "stopped before the command's own end");
+  assert.equal(run(["true"], { env: {}, timeout: 5000 }).code, 0);
+});

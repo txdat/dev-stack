@@ -197,3 +197,48 @@ test("pcs: every PC Check under Implementation Steps in one batch", () => {
   assert.ok(!fs.existsSync(`${dir}/nowhere`));
   bad("pcs", plan, "--cwd", `${dir}/nowhere`);
 });
+
+test("red: a TC test reruns at its proof commit", () => {
+  const { dir, ok, bad, commit, check } = setup();
+  fs.appendFileSync(`${dir}/.git/info/exclude`, "/node_modules/\n");
+  fs.mkdirSync(`${dir}/node_modules`);
+  write(`${dir}/node_modules/dep.txt`, "dep\n");
+  // The test names itself, then checks the behavior; the implementation lands after the proof.
+  const runner = 'echo "test: TC-1 adds"; test -f node_modules/dep.txt && grep -q add src/a.txt\n';
+  commit("test(red): adds", { "tests/a_test.sh": runner, "src/a.txt": "stub\n" });
+  const proof = git(dir, "rev-parse", "HEAD");
+  commit("feat: adds", { "src/a.txt": "add\n" });
+  const red = (...args: string[]) => ["red", proof, ...args, "--", "sh", "tests/a_test.sh"];
+
+  const r = ok(...red("--expect", "TC-1 adds"));
+  assert.match(r.out, new RegExp(`ran at ${proof}, exit 1`));
+  assert.match(r.out, /PASS .*: the test fails/);
+  assert.equal(git(dir, "status", "--porcelain"), "");
+  assert.ok(!git(dir, "worktree", "list").includes("dev-red-"), "the worktree is removed");
+
+  assert.match(bad(...red("--expect", "TC-2 other")).all, /never names TC-2 other/);
+  // A test that already passes at its proof commit, here the implementation's commit, blocks.
+  const passing = check("red", "HEAD", "--expect", "TC-1 adds", "--", "sh", "tests/a_test.sh");
+  assert.match(passing.all, /BLOCK the test passes at/);
+  // A refactor's baseline must pass there and still name the test.
+  ok("red", "HEAD", "--refactor", "--expect", "TC-1 adds", "--", "sh", "tests/a_test.sh");
+  assert.match(bad(...red("--refactor", "--expect", "TC-1 adds")).all, /baseline test fails/);
+  // A load failure: the run exits non-zero without reaching the test.
+  commit("test(red): broken", { "tests/b_test.sh": "syntax error (\n" });
+  assert.match(
+    bad("red", "HEAD", "--expect", "TC-3 b", "--", "sh", "tests/b_test.sh").all,
+    /never names TC-3 b/,
+  );
+  assert.match(
+    bad("red", "HEAD", "--expect", "x", "--", "no-such-command-x").all,
+    /could not run .*exit 127/,
+  );
+  for (const args of [
+    ["red", proof, "--", "sh"],
+    ["red", proof, "--expect", "x"],
+    ["red", proof, "--expect", "x", "--"],
+    ["red", proof, "--bogus", "--expect", "x", "--", "true"],
+  ])
+    assert.match(bad(...args).all, /usage/, args.join(" "));
+  assert.match(bad("red", "nope", "--expect", "x", "--", "true").all, /unknown proof commit/);
+});

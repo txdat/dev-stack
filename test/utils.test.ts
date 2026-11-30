@@ -7,7 +7,7 @@ import * as path from "node:path";
 import { test } from "node:test";
 import { devUtils } from "../plugins/dev/core/utils.ts";
 import { devWorktree } from "../plugins/dev/core/worktree.ts";
-import { exec, git, gitOk, read, run, tmp, withEnv, write } from "./helpers.ts";
+import { exec, git, gitOk, read, repo, run, tmp, withEnv, write } from "./helpers.ts";
 
 const ROOT = tmp("dev-utils-test");
 const WT = `${ROOT}/worktrees`;
@@ -602,4 +602,88 @@ test("scratch removal and recreation after loss", () => {
   assert.equal(out(wt(["scratch", "lost", "scratch-ref"])), lost);
   out(wt(["scratch-remove", lost]));
   assert.equal(path.basename(lost), "main repo-lost");
+});
+
+test("scratch-name prints a review-code round's scratch name", () => {
+  const plan = "docs/plans/12_auth-fix/pr2.spec.md";
+  assert.equal(out(wt(["scratch-name", plan, "3"])), "12_auth-fix-pr2-r3");
+  assert.equal(out(wt(["scratch-name", `/abs/${plan}`, "1", "fix"])), "12_auth-fix-pr2-r1-fix");
+  for (const kind of ["v", "v2", "f1"])
+    assert.equal(out(wt(["scratch-name", plan, "1", kind])), `12_auth-fix-pr2-r1-${kind}`);
+  rejects(wt(["scratch-name", "docs/plans/x/pr1.md", "1"]), "a non-plan path");
+  rejects(wt(["scratch-name", plan, "0"]), "round 0");
+  for (const kind of ["v0", "x", "f"]) rejects(wt(["scratch-name", plan, "1", kind]), kind);
+});
+
+test("revert-check runs the tests without the change and restores it", () => {
+  const dir = repo(tmp("dev-revert-check"));
+  const env2 = { ...env, AI_WORKTREES_ROOT: `${dir}-wt` };
+  const w = (argv: string[], cwd = dir) => run(devWorktree, argv, { cwd, env: env2 });
+  const tree = out(w(["create", "rc", "feature/rc", "HEAD"]));
+  write(`${tree}/src/gone.txt`, "old\n");
+  write(`${tree}/src/a.txt`, "old\n");
+  git(tree, "add", "-A");
+  git(tree, "commit", "-qm", "base");
+  // The test commit holds the check; the change edits a.txt, deletes gone.txt, adds new.txt, and
+  // edits its test, which stays.
+  write(`${tree}/test/a.test.sh`, "grep -q new src/a.txt && test -f src/new.txt\n");
+  git(tree, "add", "-A");
+  git(tree, "commit", "-qm", "test");
+  const testSha = git(tree, "rev-parse", "HEAD");
+  write(`${tree}/src/a.txt`, "new\n");
+  write(`${tree}/src/new.txt`, "new\n");
+  write(`${tree}/test/a.test.sh`, "grep -q new src/a.txt && test -f src/new.txt && true\n");
+  write(`${tree}/notes.md`, "kept\n");
+  fs.rmSync(`${tree}/src/gone.txt`);
+  git(tree, "add", "-A");
+  git(tree, "commit", "-qm", "change");
+  const head = git(tree, "rev-parse", "HEAD");
+  const check = (...extra: string[]) =>
+    w(["revert-check", tree, testSha, ...extra, "--", "sh", "test/a.test.sh"]);
+
+  const r = check("--keep", "notes.md");
+  assert.equal(r.code, 0, r.all);
+  assert.match(r.out, /src\/a\.txt[\s\S]*PASS: the command fails without the change/);
+  assert.ok(!r.out.includes("notes.md") && !r.out.includes("a.test.sh"), r.out);
+  assert.equal(git(tree, "status", "--porcelain", "--untracked-files=all"), "");
+  assert.equal(git(tree, "rev-parse", "HEAD"), head);
+  assert.equal(read(`${tree}/src/a.txt`), "new\n");
+  assert.ok(!exists(`${tree}/src/gone.txt`) && exists(`${tree}/src/new.txt`));
+
+  // A test that passes without the change fails the check, and the tree is still restored.
+  const passing = w(["revert-check", tree, testSha, "--", "true"]);
+  assert.equal(passing.code, 1, passing.all);
+  assert.match(passing.out, /FAIL: the command passes without the change/);
+  assert.equal(git(tree, "status", "--porcelain", "--untracked-files=all"), "");
+
+  // A command that cannot start, or a shell's "not found", proves nothing and is an error.
+  for (const cmd of [["no-such-command-x"], ["sh", "-c", "no-such-command-x"]]) {
+    const r2 = w(["revert-check", tree, testSha, "--", ...cmd]);
+    assert.equal(r2.code, 1, r2.all);
+    assert.match(r2.all, /could not run \(exit 127\)/);
+    assert.ok(!r2.out.includes("PASS"), r2.out);
+    assert.equal(git(tree, "status", "--porcelain", "--untracked-files=all"), "");
+  }
+  rejects(check("--keep", "src/never.txt"), "a --keep path the change never touched");
+
+  // --to bounds the files to one fix: a later fix's file stays.
+  write(`${tree}/src/later.txt`, "later\n");
+  git(tree, "add", "-A");
+  git(tree, "commit", "-qm", "later fix");
+  const bounded = w(["revert-check", tree, testSha, "--to", head, "--", "sh", "test/a.test.sh"]);
+  assert.equal(bounded.code, 0, bounded.all);
+  assert.ok(bounded.out.includes("src/a.txt") && !bounded.out.includes("later.txt"), bounded.out);
+  assert.ok(exists(`${tree}/src/later.txt`));
+  rejects(w(["revert-check", tree, testSha, "--to", "no-such-ref", "--", "true"]), "a bad --to");
+  rejects(w(["revert-check", tree, head, "--to", testSha, "--", "true"]), "a --to before the ref");
+  assert.match(w(["revert-check", dir, testSha, "--", "true"]).all, /never the main working tree/);
+  assert.match(check("--keep", "src/never.txt").all, /--keep names a path not changed/);
+
+  write(`${tree}/src/a.txt`, "dirty\n");
+  rejects(check(), "an uncommitted change");
+  git(tree, "checkout", "--", "src/a.txt");
+  rejects(w(["revert-check", tree, testSha, "sh"]), "no --");
+  rejects(w(["revert-check", tree, "no-such-ref", "--", "true"]), "a missing ref");
+  rejects(w(["revert-check", dir, testSha, "--", "true"]), "the main root");
+  rejects(w(["revert-check", tree, "HEAD", "--", "true"]), "no non-test change");
 });

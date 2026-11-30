@@ -549,8 +549,44 @@ export class PlanLib {
     return recs;
   }
 
+  /**
+   * The failed fixes dev-stack fix-failed logged for plan since its last review-code pass or
+   * reopen, their limit, and the last failure. The limit starts at 3; a resume at or past it
+   * grants three more (../rules/CORE.md#work).
+   */
+  fixBudget(plan: string): { count: number; limit: number; failure: string } {
+    let k = 0;
+    let l = 3;
+    let failure = "";
+    for (const line of this.logLines(plan)) {
+      const m = /^fix-failed \([0-9]+\/[0-9]+\) (.*)$/.exec(line);
+      if (m) {
+        k++;
+        failure = m[1] ?? "";
+      } else if (line === "cleared") {
+        if (k >= l) l = k + 3;
+      } else if (
+        line === "reopened" ||
+        line === "auto-reopened" ||
+        /^code-review pass /.test(line)
+      ) {
+        k = 0;
+        l = 3;
+      }
+    }
+    return { count: k, limit: l, failure };
+  }
+
+  /** The held stop fixBudget's count at its limit gives; "" below the limit. */
+  fixStop(plan: string): string {
+    const { count, limit, failure } = this.fixBudget(plan);
+    return count >= limit ? `Failed fixes: ${count}/${limit} ${b("—")} ${failure}` : "";
+  }
+
   /** Why plan is stopped; "" when it is not; undefined when the plan cannot be hashed. */
   stopReason(plan: string): string | undefined {
+    const fixes = this.fixStop(plan);
+    if (fixes !== "") return fixes;
     const recs = lines(
       this.stopRecords(plan)
         .map((r) => `${r}\n`)
@@ -668,16 +704,8 @@ export class PlanLib {
 }
 
 /**
- * Whether stop reason holds until the user's resume: a review round limit, or failed fixes at
- * their limit, "Failed fixes: <n>/<limit>" with n >= limit (../rules/CORE.md#work).
+ * Whether a stop record holds until the user's resume: a review round limit. Failed fixes at their
+ * limit hold through PlanLib.fixStop, from the logged count, never from a stop reason's text.
  */
-export const heldStop = (reason: string): boolean => {
-  if (/(review-feature|review-code) round limit \([0-9]+\/[0-9]+\)/.test(reason)) return true;
-  for (const line of reason.split("\n"))
-    for (const m of line.matchAll(/Failed fixes: ([0-9]+)\/([0-9]+)(?:[^0-9]|$)/g)) {
-      const n = Number(m[1]);
-      const lim = Number(m[2]);
-      if (lim > 0 && n >= lim) return true;
-    }
-  return false;
-};
+export const heldStop = (reason: string): boolean =>
+  /(review-feature|review-code) round limit \([0-9]+\/[0-9]+\)/.test(reason);

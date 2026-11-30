@@ -34,6 +34,8 @@ Failed fix-and-verify attempts at the same failure count against a limit of thre
 
 The failed-fix count persists across hypotheses, delegation, and sessions until verification passes. Record it as `Failed fixes: <n>/<limit> — <failure>`, such as `Failed fixes: 3/3`, in a [handoff](../skills/handoff/SKILL.md).
 
+For a plan approved or later, [plan.md — Review rounds](plan.md#review-rounds) owns the count instead: `dev-stack.js fix-failed` logs it across every failure on the plan, and it restarts only where plan.md says.
+
 ## Load on demand
 
 - [plan.md](plan.md): for plan-backed development, or a gate failure that cites it or no rules file.

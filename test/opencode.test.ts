@@ -15,12 +15,7 @@ import type {
   ToolHookAfter,
   ToolHookBefore,
 } from "../plugins/dev/opencode/api.ts";
-import {
-  messageText,
-  patchTouchesGuarded,
-  plansIn,
-  planText,
-} from "../plugins/dev/opencode/gate.ts";
+import { messageText, plansIn, planText } from "../plugins/dev/opencode/gate.ts";
 import plugin, { setup } from "../plugins/dev/opencode/index.ts";
 import { exec, planText as planFixture, read, repo, run, tmp, write } from "./helpers.ts";
 
@@ -393,10 +388,10 @@ test("a gated phase reload continues on the same plans until a stop", async () =
     undefined,
     "a continuation passes the moved-on status",
   );
-  run(devStack, ["stop", plan, "Failed fixes: 3/3 — x"], { cwd: dir });
+  run(devStack, ["stop", plan, "PC-1 failed"], { cwd: dir });
   assert.match(
     (await before(h, { tool: "skill", input: { id: "dev-review-feature" }, messageID: "u" })) ?? "",
-    /is stopped: Failed fixes: 3\/3/,
+    /is stopped: PC-1 failed/,
   );
 });
 
@@ -508,31 +503,49 @@ test("a @dev-<phase> skill attachment runs the prompt gate unless this plugin ga
   );
 });
 
-test("a patch that changes a plan is refused rather than bypass the guard", async () => {
-  const h = await host();
-  assert.equal(
-    patchTouchesGuarded({
-      patchText: "*** Begin Patch\n*** Update File: src/a.ts\n@@\n x\n*** End Patch\n",
-    }),
-    false,
+test("a patch is checked as the writes it makes, and its post check restores the plans", async () => {
+  const { dir, plan } = fixture("dev-open-patch");
+  const h = await host(dir);
+  const patch = (body: string, id = "p0") =>
+    before(h, {
+      tool: "patch",
+      id,
+      input: { patchText: `*** Begin Patch\n${body}\n*** End Patch\n` },
+    });
+  assert.match(
+    (await patch(`*** Update File: ${plan}\n@@\n-Status: planning\n+Status: approved`)) ?? "",
+    /^\[dev\] [\s\S]*Only the user sets 'Status: approved'/,
   );
   assert.match(
-    (await before(h, {
-      tool: "patch",
-      input: {
-        patchText:
-          "*** Begin Patch\n*** Update File: docs/plans/1_x/pr1.spec.md\n@@\n x\n*** End Patch\n",
-      },
-    })) ?? "",
-    /Use the edit or write tool/,
+    (await patch("*** Delete File: docs/plans/12_open/pr1.spec.md")) ?? "",
+    /patch never deletes or moves/,
   );
-  assert.equal(
-    await before(h, {
-      tool: "patch",
-      input: { patchText: "*** Begin Patch\n*** Update File: src/a.ts\n@@\n x\n*** End Patch\n" },
-    }),
-    undefined,
+  assert.match(
+    (await patch(`*** Update File: ${plan}\n@@\n-no such line\n+x`)) ?? "",
+    /patch on .* could not be checked by the record guard/,
   );
+  assert.equal(await patch("*** Add File: src/a.txt\n+hello"), undefined, "a source patch passes");
+
+  run(devStack, ["review", plan, "ready"], { cwd: dir });
+  run(devStack, ["autopilot", plan], { cwd: dir });
+  run(devStack, ["approve", plan], { cwd: dir });
+  const approved = read(plan);
+  assert.equal(await patch("*** Add File: src/b.txt\n+b", "p1"), undefined);
+  // A shell write the patch call did not model lands between the check and the post check.
+  write(plan, approved.replace("Status: auto-approved", "Status: planning"));
+  const result: { content?: string | readonly { type: string; text: string }[] } = {
+    content: "ok",
+  };
+  await after(h, {
+    tool: "patch",
+    id: "p1",
+    sessionID: h.sessionID,
+    status: "completed",
+    result,
+  } as unknown as ToolHookAfter);
+  const content = result.content as { type: string; text: string }[];
+  assert.match(content[1]?.text ?? "", /^\[dev\] [\s\S]*never returns below approved/);
+  assert.equal(read(plan), approved);
 });
 
 test("names map to phases exactly, and messages and plans parse", () => {

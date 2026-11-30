@@ -158,9 +158,17 @@ The main agent records each review-feature verdict with `dev-stack.js review <pl
 
 A review-code pass ends its review phase, and the next one counts from 1 with limit 3. A ready verdict does not reset the count, so a plan ready at its limit, such as `3/3`, whose spec then changes is re-reviewed at `4/3`, where a needs-changes verdict stops it.
 
-A needs-changes verdict counts as a round, never as a failed fix; `Failed fixes` ([CORE.md — Work](CORE.md#work)) counts only a repair whose own verification fails before re-review.
+A needs-changes verdict counts as a round, never as a failed fix. A failed fix is a fix-and-verify attempt whose own verification fails, such as a review-code repair that fails before re-review.
 
-For a review-code repair, that verification runs the local checks and the plan's TC and affected tests at the repaired tip. When any blocking `ran` finding carries a repro, it also runs each such finding's command in one `scratch <issue>_<slug>-pr<N>-r<round>-fix <tip SHA> <repro> ...`. Whoever runs the verification creates that scratch and removes it with `scratch-remove` after the run; the main agent reruns that verification after a delegated repair.
+The main agent logs each failed fix-and-verify attempt on a plan approved or later, its own or one a subagent returns, with `node $DEV_LIB/bin/dev-stack.js fix-failed <plan> "<failure>"`. It prints `Failed fixes: <n>/<limit>`:
+
+- The logged count spans every failure on the plan. A stop reason's own `Failed fixes` text never counts.
+- At the limit the plan is under a held stop until the user's `resume`, which grants three more.
+- A review-code pass, `reopen`, or `auto-reopen` restarts the count with limit 3.
+
+A review-code repair's verification runs the local checks and the plan's TC and affected tests at the repaired tip. When any blocking `ran` finding carries a repro, it also runs each such finding's command in one `scratch <issue>_<slug>-pr<N>-r<round>-fix <tip SHA> <repro> ...`. Whoever runs the verification creates that scratch and removes it with `scratch-remove` after the run; the main agent reruns that verification after a delegated repair.
+
+Each scratch name in this section is the output of `node $DEV_LIB/bin/dev-worktree.js scratch-name <plan> <round> [<kind>]`, where `<kind>` is the suffix after `-r<round>-`, such as `fix` or `v2`. Never build a name by hand.
 
 Outside a review-only request, each review-code round runs in a scratch the main agent creates from the plan's worktree with `node $DEV_LIB/bin/dev-worktree.js scratch <issue>_<slug>-pr<N>-r<round> <tip SHA> [<repro> ...]`, passing each open finding's saved repro. It gives the scratch's path to the reviewer, who runs every command there.
 
@@ -191,6 +199,7 @@ Rules:
 - Assertions must tell the required result from a plausible wrong one. Snapshots, mock-call checks, and mocked adapters standing in for queries or transactions are weak evidence.
 - At the plan's tip, run the project's local checks (such as lint, build, and the checks CI runs), its TC tests, and affected tests, selected under [CODING.md — Tests](CODING.md#tests).
 - execute-feature's per-TC report gives each TC's test file and name, the proof or `test(update)` commit holding it, and its result at the Branch tip. Where step 1 or the revised-plan rule below runs the test, the report adds the command and failing output (a refactor's passing). For a `Type: config` plan, it gives each TC check's command and result at the tip.
+- Except for a `Type: config` plan, each TC's report entry also gives a command that runs only that test from the repository root; its output must name the test. review-code reruns it with `dev-check.js red` at the commit that holds the test ([review-code.md — Behavior](../skills/review-code/SKILL.md#behavior)).
 - A revised plan re-executed on a Branch that already holds commits of an earlier revision proves only its new and changed TCs. Here an implementation commit is any commit other than a proof commit, a merge, or a `test(update): <scope>` commit; for a feature, fix, or refactor plan, the gate counts `test(update)` as neither proof nor implementation.
   - When the Branch's latest proof commit has no implementation commit after it, the new and changed TCs' tests go in a `test(update)` commit, with any throwing stubs step 2 allows. Those tests must fail (a refactor's pass) at that proof commit's parent.
   - Otherwise, the tests of TCs the Branch tip does not meet go in a new proof commit, failing there for the intended missing behavior, and the implementation follows. A refactor whose revision changes its implementation instead puts its new and changed TCs' tests in a new baseline commit, passing at the Branch tip, before that change.
