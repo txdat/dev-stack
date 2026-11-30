@@ -22,7 +22,7 @@ A direct edit is complete when the change is implemented, affected checks pass, 
 
 Never end a turn to announce next steps or offer to continue while requested work remains; take the next authorized step of that work.
 
-Within authorized work, run local checks and read-only inspection, and fix in-scope failures without asking again, within attempt budgets and phase gates. Review-only requests stay read-only.
+Within authorized work, run local checks and read-only inspection, and fix in-scope failures without asking again, within attempt budgets and phase gates. Review-only requests stay read-only, except the stack-log record a `dev-check.js red` run writes ([artifact.md — Review](artifact.md#review)).
 
 Never wait on background work or CI. While something is pending, continue independent authorized work; when none remains, report what is pending and end the turn. Do not poll, loop on sleep, or hold the turn open; a bounded readiness probe for a service the current step needs is part of that step.
 

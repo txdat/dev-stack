@@ -313,7 +313,7 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[]): void => {
     const old = `${files}/${rel}`;
     const now = `${base}/${rel}`;
     let why = "";
-    const user = /: (cleared|reopened)$/;
+    const user = /^pr[1-9][0-9]*: (cleared|reopened)$/;
     const [before, after] = [fileRows(old), fileRows(now)];
     if (count(after, user) > count(before, user))
       why = "it gained a resume or reopen line, which only the user's dev-stack.js writes";

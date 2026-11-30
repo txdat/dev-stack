@@ -345,7 +345,10 @@ class Stack {
     // The gates read Type case-insensitively, so the exemption does too (gate-check.ts type).
     if (/^config$/i.test(this.lib.fieldOr(plan, "Type"))) return;
     const tcs = this.lib.tcs(plan);
-    if (tcs.length === 0) return;
+    if (tcs.length === 0)
+      fail(
+        `${plan} declares no TC under ## Test Cases, so a review-code pass has no RED proof to check; add its test cases (rules/plan.md#schema).`,
+      );
     const base = this.lib.reviewBase(plan);
     const covered =
       base === undefined
@@ -362,12 +365,12 @@ class Stack {
     );
   }
 
-  /** Whether sha is between base and tip, both ends included. */
+  /** Whether sha is in the review range base..tip: reachable from the tip, not from the base. */
   private between(base: string, tip: string, sha: string): boolean {
     const cwd = this.lib.repoRoot;
     const env = this.lib.env;
-    if (git(["merge-base", "--is-ancestor", base, sha], { cwd, env }).code !== 0) return false;
-    return git(["merge-base", "--is-ancestor", sha, tip], { cwd, env }).code === 0;
+    if (git(["merge-base", "--is-ancestor", sha, tip], { cwd, env }).code !== 0) return false;
+    return git(["merge-base", "--is-ancestor", sha, base], { cwd, env }).code !== 0;
   }
 
   /** Returns plan and every plan stacked above it that is approved or later to planning. */

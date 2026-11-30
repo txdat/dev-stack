@@ -31,9 +31,9 @@ The main agent starts a fresh reviewer, given the same inputs, where the harness
 
 Preferences and style never block, except that in review-change and review-code a rule quoted from an applicable instruction file blocks ([review-change.md — Blocking](../skills/review-change/SKILL.md#blocking)).
 
-The reviewer may read, run tests, and inspect Git. It edits files only in its review-code round's scratch and under `/tmp`, never inside a linked dependency, and never commits, touches refs, the stash, or status, or installs dependencies.
+The reviewer may read, run tests, and inspect Git. It edits files only in its review-code round's scratch and under `/tmp`, never inside a linked dependency, and never commits, touches refs, the stash, or status, or installs dependencies. Its one other write is the stack-log line a `dev-check.js red` run records ([review-code.md — Behavior](../skills/review-code/SKILL.md#behavior)).
 
-The main agent repairs. A review-only request gets no scratch, returns findings, and changes nothing.
+The main agent repairs. A review-only request gets no scratch, returns findings, and changes nothing except the `red` record.
 
 The reviewer may start at most one level of child subagents (at most three levels in total from the main agent); it tells each child subagent it never starts further subagents.
 

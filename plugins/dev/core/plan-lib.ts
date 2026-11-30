@@ -503,7 +503,7 @@ export class PlanLib {
       }
       if (fenced) continue;
       if (row.startsWith("## ")) {
-        sec = row.slice(3).replace(/[ \t\n\v\f\r]+$/, "");
+        sec = trimSpace(row.slice(3));
         continue;
       }
       if (sec !== "Test Cases") continue;
