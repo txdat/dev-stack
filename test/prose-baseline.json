@@ -278,29 +278,5 @@
   "plugins/dev/skills/run-stack/SKILL.md: Report the tree from `dev-stack.js next <root> --tree`": {
     "words": 119,
     "sentence": 49
-  },
-  "plugins/dev/skills/split-pr-atomic/SKILL.md: Split one open PR into a stack of": {
-    "words": 93,
-    "sentence": 25
-  },
-  "plugins/dev/skills/split-pr-atomic/SKILL.md: Add a column for each field the project's": {
-    "words": 153,
-    "sentence": 73
-  },
-  "plugins/dev/skills/split-pr-atomic/SKILL.md: Create the worktree with `node $DEV_LIB/bin/dev-worktree.js create <issue>_<slug>-split": {
-    "words": 119,
-    "sentence": 48
-  },
-  "plugins/dev/skills/split-pr-atomic/SKILL.md: First run the project's local checks, with the": {
-    "words": 182,
-    "sentence": 42
-  },
-  "plugins/dev/skills/split-pr-atomic/SKILL.md: Parents first: `git push -u origin <branch>` (never": {
-    "words": 145,
-    "sentence": 58
-  },
-  "plugins/dev/skills/split-pr-atomic/SKILL.md: Remove the worktree under plan.md — Worktree, then": {
-    "words": 60,
-    "sentence": 43
   }
 }
