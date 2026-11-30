@@ -1,12 +1,4 @@
 {
-  "plugins/dev/agents/plan-reviewer.md: Your task names one review phase — review-feature,": {
-    "words": 99,
-    "sentence": 39
-  },
-  "plugins/dev/agents/plan-reviewer.md: The main agent may keep you for later": {
-    "words": 76,
-    "sentence": 48
-  },
   "plugins/dev/rules/CORE.md: Never wait on background work or CI. While": {
     "words": 95,
     "sentence": 29
