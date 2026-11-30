@@ -7,6 +7,7 @@ import * as os from "node:os";
 import { b, rowsOf, stripNewlines, utf8 } from "./bytes.ts";
 import { type Command, Exit, Output } from "./cli.ts";
 import { type Env, exitCode, git, isDir, isFile, readable, readBytes, spawnEnv } from "./sys.ts";
+import { testPath } from "./test-path.ts";
 
 const USAGE =
   "usage: dev-check.js proof <commit> [--test path] [--stub path] | artifacts <base> [head] | pcs <plan> [--cwd dir] [PC-<n> ...]";
@@ -42,15 +43,6 @@ const additions = (cwd: string, env: Env, commit: string, path: string): string 
       .map((l) => `${l.slice(1)}\n`)
       .join(""),
   );
-
-const TEST_DIRS =
-  /^(test|tests|spec|specs|__tests__|fixtures|testdata)\/|\/(test|tests|spec|specs|__tests__|fixtures|testdata)\//i;
-
-/** Whether a repository path is a test file or fixture by its directory or name. */
-export const testPath = (path: string): boolean =>
-  TEST_DIRS.test(path) ||
-  /_test\.|_spec\.|\.test\.|\.spec\./i.test(path) ||
-  /Test\.|Spec\./.test(path);
 
 const proof = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 => {
   if (argv.length < 2) usage();
