@@ -19,6 +19,7 @@ import {
   run,
   spawnEnv,
 } from "./sys.ts";
+import { testPath } from "./test-path.ts";
 import { DEFAULT_DEPS } from "./worktree.ts";
 
 const USAGE =
@@ -55,15 +56,6 @@ const additions = (cwd: string, env: Env, commit: string, path: string): string 
       .map((l) => `${l.slice(1)}\n`)
       .join(""),
   );
-
-const TEST_DIRS =
-  /^(test|tests|spec|specs|__tests__|fixtures|testdata)\/|\/(test|tests|spec|specs|__tests__|fixtures|testdata)\//i;
-
-/** Whether a repository path is a test file or fixture by its directory or name. */
-export const testPath = (path: string): boolean =>
-  TEST_DIRS.test(path) ||
-  /_test\.|_spec\.|\.test\.|\.spec\./i.test(path) ||
-  /Test\.|Spec\./.test(path);
 
 const proof = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 => {
   if (argv.length < 2) usage();

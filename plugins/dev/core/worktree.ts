@@ -5,7 +5,6 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import { b, byteCompare, lines, stripNewlines } from "./bytes.ts";
-import { testPath } from "./check.ts";
 import { type Command, fail, guard, Output, sh } from "./cli.ts";
 import { PlanLib } from "./plan-lib.ts";
 import {
@@ -22,6 +21,7 @@ import {
   run,
   writeBytes,
 } from "./sys.ts";
+import { testPath } from "./test-path.ts";
 import { mainRoot } from "./utils.ts";
 
 const USAGE = [
