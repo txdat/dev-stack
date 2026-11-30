@@ -25,6 +25,8 @@ export type RunOptions = {
    * over this process's environment, which supplies only what it leaves out.
    */
   env: Env;
+  /** Milliseconds before the child is sent SIGTERM; a timed-out run exits 124. */
+  timeout?: number;
 };
 
 /** The environment a child process gets for `env`. */
@@ -70,10 +72,14 @@ export const run = (argv: readonly string[], opts: RunOptions): Ran => {
     input: opts.input === undefined ? undefined : Buffer.from(opts.input, "latin1"),
     stdio: [opts.input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
     maxBuffer: 256 * 1024 * 1024,
+    ...(opts.timeout === undefined
+      ? {}
+      : { timeout: opts.timeout, killSignal: "SIGTERM" as const }),
   });
   if (res.error && !res.pid) return { code: 127, stdout: "", stderr: spawnReason(res.error) };
+  const timedOut = (res.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT";
   return {
-    code: exitCode(res),
+    code: timedOut ? 124 : exitCode(res),
     stdout: res.stdout?.toString("latin1") ?? "",
     stderr:
       (res.stderr?.toString("latin1") ?? "") + (res.error ? `${spawnReason(res.error)}\n` : ""),

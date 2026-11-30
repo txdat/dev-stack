@@ -176,9 +176,11 @@ export const planPcs = (text: string): [string, string][] => {
   return out;
 };
 
-/** Runs a Check as `timeout 120 bash -c "$cmd" </dev/null 2>&1` does: status and merged output. */
 /** How many lines of a test run's output red prints. */
 const RED_TAIL = 60;
+
+/** How long red lets a test command run, in milliseconds. */
+const RED_TIMEOUT = 600_000;
 
 /**
  * Runs a TC's test at its proof commit in a temporary detached worktree with the repository's
@@ -217,7 +219,7 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
     for (const d of DEFAULT_DEPS)
       if (isDir(`${root}/${d}`) && !fs.existsSync(P(`${wt}/${d}`)))
         fs.symlinkSync(P(`${root}/${d}`), P(`${wt}/${d}`));
-    ran = run(command, { cwd: wt, env });
+    ran = run(command, { cwd: wt, env, timeout: RED_TIMEOUT });
   } finally {
     git(["worktree", "remove", "--force", wt], { cwd, env });
     fs.rmSync(dir, { recursive: true, force: true });
@@ -226,6 +228,8 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
   const out = stripNewlines(`${ran.stdout}${ran.stderr}`);
   o.out(`ran at ${sha}, exit ${ran.code}: ${command.join(" ")}\n`);
   if (out !== "") for (const l of out.split("\n").slice(-RED_TAIL)) o.out(`  ${l}\n`);
+  if (ran.code === 124)
+    block(`the command timed out after ${RED_TIMEOUT / 1000} s at ${sha}; run only that test`);
   if (ran.code === 126 || ran.code === 127)
     block(`the command could not run at ${sha} (exit ${ran.code}); fix the command`);
   const missing = expect.filter((name) => !out.includes(name));
@@ -244,6 +248,7 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
   return { code: 0 };
 };
 
+/** Runs a Check as `timeout 120 bash -c "$cmd" </dev/null 2>&1` does: status and merged output. */
 const runCheck = (cmd: string, cwd: string, env: Env): { code: number; out: string } => {
   const dir = fs.mkdtempSync(`${os.tmpdir()}/dev-check-`);
   const file = `${dir}/out`;
