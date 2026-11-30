@@ -203,42 +203,157 @@ test("red: a TC test reruns at its proof commit", () => {
   fs.appendFileSync(`${dir}/.git/info/exclude`, "/node_modules/\n");
   fs.mkdirSync(`${dir}/node_modules`);
   write(`${dir}/node_modules/dep.txt`, "dep\n");
+  const plan = `${dir}/docs/plans/12_red/pr1.spec.md`;
+  write(
+    plan,
+    [
+      "# Red test",
+      "Status: implemented",
+      "Spec: -",
+      "Tip: -",
+      "Type: feature",
+      "Base: main",
+      "Branch: feat/red",
+      "Issue: #12",
+      "",
+      "## Goal",
+      "g",
+      "",
+      "## Test Cases",
+      "TC-1 — adds",
+      "  Proves: AC-1",
+      "  Fixture: f",
+      "  Action: a",
+      "  Expected: e",
+      "TC-2 — other",
+      "  Proves: AC-1",
+      "  Fixture: f",
+      "  Action: a",
+      "  Expected: e",
+      "",
+    ].join("\n"),
+  );
+  const log = `${dir}/docs/plans/12_red/log`;
+  const recorded = () => (fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "");
   // The test names itself, then checks the behavior; the implementation lands after the proof.
   const runner = 'echo "test: TC-1 adds"; test -f node_modules/dep.txt && grep -q add src/a.txt\n';
   commit("test(red): adds", { "tests/a_test.sh": runner, "src/a.txt": "stub\n" });
   const proof = git(dir, "rev-parse", "HEAD");
   commit("feat: adds", { "src/a.txt": "add\n" });
-  const red = (...args: string[]) => ["red", proof, ...args, "--", "sh", "tests/a_test.sh"];
+  const red = (...args: string[]) => [
+    "red",
+    proof,
+    "--plan",
+    plan,
+    ...args,
+    "--",
+    "sh",
+    "tests/a_test.sh",
+  ];
 
-  const r = ok(...red("--expect", "TC-1 adds"));
+  const r = ok(...red("--tc", "TC-1", "--expect", "TC-1 adds"));
   assert.match(r.out, new RegExp(`ran at ${proof}, exit 1`));
   assert.match(r.out, /PASS .*: the test fails/);
+  assert.match(
+    recorded(),
+    new RegExp(`^pr1: red pass ${proof} TC-1 -- sh tests/a_test.sh$`, "m"),
+    "a PASS records the run",
+  );
   assert.equal(git(dir, "status", "--porcelain"), "");
   assert.ok(!git(dir, "worktree", "list").includes("dev-red-"), "the worktree is removed");
 
-  assert.match(bad(...red("--expect", "TC-2 other")).all, /never names TC-2 other/);
-  // A test that already passes at its proof commit, here the implementation's commit, blocks.
-  const passing = check("red", "HEAD", "--expect", "TC-1 adds", "--", "sh", "tests/a_test.sh");
+  // A BLOCK records nothing: the missing name, a test that passes at the commit, and a run that
+  // cannot start. A refactor's baseline PASS records the TCs it proves, comma-joined in order.
+  const before = recorded();
+  assert.match(bad(...red("--tc", "TC-1", "--expect", "TC-2 other")).all, /never names TC-2 other/);
+  const passing = check(
+    "red",
+    "HEAD",
+    "--plan",
+    plan,
+    "--tc",
+    "TC-1",
+    "--expect",
+    "TC-1 adds",
+    "--",
+    "sh",
+    "tests/a_test.sh",
+  );
   assert.match(passing.all, /BLOCK the test passes at/);
-  // A refactor's baseline must pass there and still name the test.
-  ok("red", "HEAD", "--refactor", "--expect", "TC-1 adds", "--", "sh", "tests/a_test.sh");
-  assert.match(bad(...red("--refactor", "--expect", "TC-1 adds")).all, /baseline test fails/);
+  assert.match(
+    bad("red", "HEAD", "--plan", plan, "--tc", "TC-1", "--expect", "x", "--", "no-such-command-x")
+      .all,
+    /could not run .*exit 127/,
+  );
+  assert.equal(recorded(), before, "a BLOCK recorded a run");
+  ok(
+    "red",
+    "HEAD",
+    "--refactor",
+    "--plan",
+    plan,
+    "--tc",
+    "TC-1",
+    "--tc",
+    "TC-2",
+    "--expect",
+    "TC-1 adds",
+    "--",
+    "sh",
+    "tests/a_test.sh",
+  );
+  assert.match(
+    recorded(),
+    /^pr1: red pass [0-9a-f]{40} TC-1,TC-2 -- sh tests\/a_test\.sh$/m,
+    "a refactor's PASS records the TCs it proves",
+  );
+  // A TC the plan does not declare, or a plan that does not exist, records nothing.
+  const records = recorded();
+  assert.match(bad(...red("--tc", "TC-9", "--expect", "x")).all, /declares no TC-9/);
+  assert.match(
+    bad(
+      "red",
+      proof,
+      "--plan",
+      `${dir}/docs/plans/12_red/pr2.spec.md`,
+      "--tc",
+      "TC-1",
+      "--expect",
+      "x",
+      "--",
+      "true",
+    ).all,
+    /plan not found/,
+  );
+  assert.equal(recorded(), records, "a refused run recorded one");
   // A load failure: the run exits non-zero without reaching the test.
   commit("test(red): broken", { "tests/b_test.sh": "syntax error (\n" });
   assert.match(
-    bad("red", "HEAD", "--expect", "TC-3 b", "--", "sh", "tests/b_test.sh").all,
+    bad(
+      "red",
+      "HEAD",
+      "--plan",
+      plan,
+      "--tc",
+      "TC-1",
+      "--expect",
+      "TC-3 b",
+      "--",
+      "sh",
+      "tests/b_test.sh",
+    ).all,
     /never names TC-3 b/,
-  );
-  assert.match(
-    bad("red", "HEAD", "--expect", "x", "--", "no-such-command-x").all,
-    /could not run .*exit 127/,
   );
   for (const args of [
     ["red", proof, "--", "sh"],
     ["red", proof, "--expect", "x"],
     ["red", proof, "--expect", "x", "--"],
     ["red", proof, "--bogus", "--expect", "x", "--", "true"],
+    ["red", proof, "--plan", plan, "--expect", "x", "--", "true"],
   ])
     assert.match(bad(...args).all, /usage/, args.join(" "));
-  assert.match(bad("red", "nope", "--expect", "x", "--", "true").all, /unknown proof commit/);
+  assert.match(
+    bad("red", "nope", "--plan", plan, "--tc", "TC-1", "--expect", "x", "--", "true").all,
+    /unknown proof commit/,
+  );
 });

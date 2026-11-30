@@ -2135,7 +2135,7 @@ test("record guard: shell commands are checked after they run", () => {
   assert.ok(hasLine(SP, "Status: auto-approved"));
   blocks(
     shellRun(`sed -i '/auto-reopened/d' ${SD}/lo''g`),
-    "lost a line only dev-stack.js writes",
+    "lost a line only dev-stack.js or dev-check.js writes",
     "an auto-reopen line stays",
   );
   fs.rmSync(SD, { recursive: true });
@@ -2178,14 +2178,14 @@ test("record guard: shell commands are checked after they run", () => {
   write(`${D}/log`, `${n}: stop review-code round limit (3/3) at ${"0".repeat(40)}\n`);
   blocks(
     shellRun(`: > ${D}/lo''g`),
-    "lost a line only dev-stack.js writes",
+    "lost a line only dev-stack.js or dev-check.js writes",
     "a shell command cannot drop a stop line",
   );
   assert.ok(read(`${D}/log`).includes(": stop "), "stop line not restored");
   write(`${D}/log`, `${n}: fix-failed (3/3) TC-1 fails\n`);
   blocks(
     shellRun(`sed -i '/fix-failed/d' ${D}/lo''g`),
-    "lost a line only dev-stack.js writes",
+    "lost a line only dev-stack.js or dev-check.js writes",
     "a shell command cannot drop a failed fix",
   );
   assert.ok(read(`${D}/log`).includes(": fix-failed "), "fix-failed line not restored");

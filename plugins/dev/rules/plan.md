@@ -86,7 +86,7 @@ The gate checks this shape at review-feature and review-code. At review-feature 
 
 After approval only `Status:` and `Tip:` change: the spec is frozen. The user approves by changing `ready` to `approved`, leaving `Spec:` as it is. Only autopilot, through run-stack `--auto-approve`, runs `dev-stack.js autopilot <root>`, which claims the stack in its log, and `dev-stack.js approve`, which sets `auto-approved` and refuses a plan of an unclaimed stack. Execution decides only details that are not design choices, such as names and internal structure.
 
-[dev-stack.js](../bin/dev-stack.js) records each verdict, approval, stop, `resume`, `reopen`, `auto-reopen`, and autopilot's claim in the stack directory's `log`; only dev-stack.js writes it. It binds each approval, the user's included, to the spec hash approved; `next` and `check` record the user's approval.
+[dev-stack.js](../bin/dev-stack.js) records each verdict, approval, stop, `resume`, `reopen`, `auto-reopen`, and autopilot's claim in the stack directory's `log`, and [dev-check.js](../bin/dev-check.js) records each `red` rerun there; only those two write it. It binds each approval, the user's included, to the spec hash approved; `next` and `check` record the user's approval.
 
 The gates and `next` block a plan whose spec, or a spec below it, changed since its approval, or whose Status went back below `approved`. A plan is unapproved when its Status is below `approved` and it has no approval since its last reopen.
 
@@ -95,7 +95,7 @@ The plugin's [gate](../core/gate-check.js) refuses an agent's call that:
 - moves an unapproved plan to `approved` or later other than through `dev-stack.js approve`
 - returns an approved plan below `approved` other than through `dev-stack.js auto-reopen`
 - changes a frozen plan's spec or a published plan, or moves or deletes a plan the stack log names
-- runs `dev-stack.js resume` or `reopen`, or writes to the stack log
+- runs `dev-stack.js resume` or `reopen`, or writes to the stack log other than by running dev-stack.js or dev-check.js
 
 It refuses an edit tool's call before it lands. Before a shell call, it snapshots the current repository's plans and restores any plan or stack log the call changed in a way the list above refuses.
 

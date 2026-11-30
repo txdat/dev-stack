@@ -1,5 +1,5 @@
 // The record guard on a shell command before it runs (record-guard.ts): resume and reopen are the
-// user's, and only dev-stack writes the stack log, both matched as text.
+// user's, and only dev-stack and dev-check write the stack log, both matched as text.
 
 import * as fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -9,7 +9,7 @@ import { block, type GateCtx, type HookInput, member, str } from "./hook-input.t
 import { basename, dirname, P, realpathM } from "./sys.ts";
 
 export const LOG_BLOCK =
-  "The stack log is written only by dev-stack.js (review, code-review, approve, stop, fix-failed, and autopilot's claim and auto-reopen; resume and reopen are the user's). Read it, never write it (rules/plan.md#changes).";
+  "The stack log is written only by dev-stack.js (review, code-review, approve, stop, fix-failed, and autopilot's claim and auto-reopen) and dev-check.js red (a proof rerun); resume and reopen are the user's. Read it, never write it (rules/plan.md#changes).";
 
 // ── shell commands, before they run ──────────────────────────────────
 
@@ -98,8 +98,8 @@ export const shellGuard = (input: HookInput, ctx: GateCtx): void => {
       )
       .join("\n"),
   );
-  // The dev CLIs run under node write the log only through dev-stack, so node in that position is
-  // no writing tool; node -e, other scripts, and bun in any form still are.
+  // The dev CLIs run under node write the log only through dev-stack or dev-check, so node in that
+  // position is no writing tool; node -e, other scripts, and bun in any form still are.
   const tools = probe.replace(NODE_RE, (all, lead: string, _q, path: string) =>
     isDevCli(path, ctx) ? lead : all,
   );

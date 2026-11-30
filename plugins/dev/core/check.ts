@@ -7,6 +7,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import { b, rowsOf, stripNewlines, utf8 } from "./bytes.ts";
 import { type Command, Exit, Output } from "./cli.ts";
+import { appendLog, PlanLib, stackLog } from "./plan-lib.ts";
 import {
   type Env,
   exitCode,
@@ -20,12 +21,13 @@ import {
   spawnEnv,
 } from "./sys.ts";
 import { testPath } from "./test-path.ts";
+import { mainRoot } from "./utils.ts";
 import { DEFAULT_DEPS } from "./worktree.ts";
 
 const USAGE =
-  "usage: dev-check.js proof <commit> [--test path] [--stub path] | red <proof commit> [--refactor] --expect <test name> ... -- <command> [arg ...] | artifacts <base> [head] | pcs <plan> [--cwd dir] [PC-<n> ...]";
+  "usage: dev-check.js proof <commit> [--test path] [--stub path] | red <proof commit> --plan <plan> --tc TC-<n> ... [--refactor] --expect <test name> ... -- <command> [arg ...] | artifacts <base> [head] | pcs <plan> [--cwd dir] [PC-<n> ...]";
 
-const block = (text: string): never => {
+const block: (text: string) => never = (text) => {
   throw new Exit(1, `BLOCK ${text}\n`);
 };
 const usage = (): never => block(USAGE);
@@ -187,20 +189,30 @@ const RED_TIMEOUT = 600_000;
  * dependencies linked (../rules/plan.md#verification). A `test(red)` test must fail, and a refactor's
  * `test: baseline` test must pass. Either way its output must name each --expect test, which
  * catches most runs that fail to load or select no test; a runner that echoes the name it selects
- * still passes, so review-code reads the output too.
+ * still passes, so review-code reads the output too. A PASS records the run in the stack log, which
+ * dev-stack code-review requires before it records a pass (stack.ts codeReview).
  */
 const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 => {
   const sep = argv.indexOf("--");
   if (sep < 2 || sep === argv.length - 1) usage();
   const commit = argv[1] as string;
   const expect: string[] = [];
+  const tcs: string[] = [];
+  let planArg = "";
   let refactor = false;
   for (let i = 2; i < sep; i++) {
-    if (argv[i] === "--refactor") refactor = true;
-    else if (argv[i] === "--expect" && i + 1 < sep) expect.push(argv[++i] as string);
+    const arg = argv[i] as string;
+    if (arg === "--refactor") refactor = true;
+    else if (arg === "--expect" && i + 1 < sep) expect.push(argv[++i] as string);
+    else if (arg === "--tc" && i + 1 < sep) {
+      const id = argv[++i] as string;
+      if (!/^TC-[1-9][0-9]*$/.test(id)) usage();
+      tcs.push(id);
+    } else if (arg === "--plan" && i + 1 < sep) planArg = argv[++i] as string;
     else usage();
   }
-  if (expect.length === 0 || expect.includes("")) usage();
+  if (expect.length === 0 || expect.includes("") || planArg === "" || tcs.length === 0) usage();
+  const proved = [...new Set(tcs)];
   const command = argv.slice(sep + 1);
   const rv = git(["rev-parse", "--verify", "--quiet", "--end-of-options", `${commit}^{commit}`], {
     cwd,
@@ -211,6 +223,15 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
   const top = git(["rev-parse", "--show-toplevel"], { cwd, env });
   if (top.code !== 0) block(`not a Git repository: ${cwd}`);
   const root = stripNewlines(top.stdout);
+  // The record names TCs the plan declares, so a typo fails here instead of leaving code-review
+  // without the record it needs.
+  const lib = new PlanLib(mainRoot(cwd, env, o), { cwd, env });
+  const plan = lib.canonicalPlan(planArg);
+  if (plan === undefined) block(`plan not found: ${planArg}`);
+  if (!isFile(plan)) block(`plan not found: ${planArg}`);
+  const declared = lib.tcs(plan);
+  const unknown = proved.filter((id) => !declared.includes(id));
+  if (unknown.length > 0) block(`${plan} declares no ${unknown.join(", ")} under ## Test Cases`);
   const dir = fs.mkdtempSync(`${os.tmpdir()}/dev-red-`);
   const wt = `${b(dir)}/wt`;
   let ran: ReturnType<typeof run>;
@@ -246,6 +267,11 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
       ? `PASS ${sha}: the baseline test passes\n`
       : `PASS ${sha}: the test fails; read the output above to confirm it fails for the missing behavior\n`,
   );
+  try {
+    appendLog(plan, `red pass ${sha} ${proved.join(",")} -- ${command.join(" ")}`);
+  } catch (e) {
+    block(`cannot write ${stackLog(plan)}: ${e instanceof Error ? e.message : String(e)}`);
+  }
   return { code: 0 };
 };
 
