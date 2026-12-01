@@ -5,11 +5,11 @@ import { b } from "./bytes.ts";
 
 const STATUS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries({
-    planning: "🟡",
+    planning: "⚪",
     "needs-changes": "🟠",
     ready: "🟢",
-    approved: "🟣",
-    "auto-approved": "🔵",
+    approved: "🔵",
+    "auto-approved": "🟣",
     implemented: "🟩",
     reviewed: "🟦",
     published: "🟪",
