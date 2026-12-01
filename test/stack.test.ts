@@ -327,7 +327,7 @@ test("approve: an agent's approval, as auto-approved", () => {
   assert.equal(skillGate("dev-review-feature", G), "");
   assert.equal(
     ok("next", R, "--md").split("\n")[2],
-    "| pr1 | 🟣 auto-approved | - | ▶️ execute-feature | - |",
+    "| pr1 | 🔶 auto-approved | - | ▶️ execute-feature | - |",
   );
   assert.equal(ok("check", R).split("\n")[0], `SKIP ${R} (auto-approved)`);
   assert.ok(skillGate("dev-review-code", R).includes("not yet implemented"));
@@ -371,16 +371,16 @@ test("next views", () => {
     "| plan | status | parent | action | reason |",
     "|---|---|---|---|---|",
   ]);
-  assert.equal(md[2], "| pr1 | 🔵 approved | - | ▶️ execute-feature | - |");
-  assert.equal(md[3], "| pr2 | 🔵 approved | pr1 | ⏳ wait-parent | pr1 must be reviewed first |");
+  assert.equal(md[2], "| pr1 | 🔷 approved | - | ▶️ execute-feature | - |");
+  assert.equal(md[3], "| pr2 | 🔷 approved | pr1 | ⏳ wait-parent | pr1 must be reviewed first |");
   assert.equal(md.length, 6);
   fails("Usage", "next", R, "--json");
   assert.equal(ok("next", R, "--tab"), ok("next", R));
   assert.equal(
     ok("next", R, "--tree"),
     [
-      "pr1 🔵 approved  ▶️ execute-feature",
-      "├─ pr2 🔵 approved  ⏳ wait-parent — pr1 must be reviewed first",
+      "pr1 🔷 approved  ▶️ execute-feature",
+      "├─ pr2 🔷 approved  ⏳ wait-parent — pr1 must be reviewed first",
       "│  └─ pr4 ⚪ planning  ▶️ review-feature",
       "└─ pr3 ⚪ planning  ▶️ review-feature",
     ].join("\n"),

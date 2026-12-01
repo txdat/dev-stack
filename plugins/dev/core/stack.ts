@@ -50,7 +50,7 @@ const USAGE = [
   "reviewed plan's parent is not reviewed or its reviewed SHA lacks the parent's, or",
   "stopped, wait-parent, wait-user, blocked, or done. --tree prints the stack as a tree",
   "instead, and --md as a Markdown table, both with a shape per status and a mark",
-  b("per action: ⚪ planning, 🟠 needs-changes, 🟢 ready, 🔵 approved, 🟣"),
+  b("per action: ⚪ planning, 🟠 needs-changes, 🟢 ready, 🔷 approved, 🔶"),
   b("auto-approved, 🟩 implemented, 🟦 reviewed, 🟪 published; ▶️ a runnable phase,"),
   b("🔀 merge-forward, 📝 revise, 👤 wait-user, ⏳ wait-parent, ❌ blocked,"),
   b("🛑 stopped, ✅ done. A field that is '-' alone is none."),
