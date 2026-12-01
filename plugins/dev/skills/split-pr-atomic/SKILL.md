@@ -41,8 +41,8 @@ Also list:
 - any **per-PR artifact** the project requires in every PR, such as a version bump, with how it is handled, how each stack's copies combine in step 5's final-tree merge, and the lines it leaves in that tree;
 - each stacked PR's merge of the last slice and retarget onto it;
 - the author, when it is not the active `gh` user;
-- each stack's issue: the issue that describes its unit of work, else none, or one create-issue makes on approval;
-- each hunk two units of work share, with a recommendation the user's approval decides. Assign it to one stack, or, when an unchanged line separates the lines of each unit of work, cut it so each unit of work's lines go to its own stack.
+- each stack's issue under [plan.md — Scope](../../rules/plan.md#scope), or one create-issue makes on approval;
+- each hunk two units of work share. When an unchanged line separates the lines of each unit of work, cut it so each unit of work's lines go to its own stack; otherwise stop and report it as a decision.
 
 When PRs are stacked on the original and the slices form more than one stack, stop.
 

@@ -81,9 +81,9 @@ For each decision that adds abstraction, a scan or unbounded read, state, a depe
 
 ## 5. Split PRs
 
-A request holding several units of work under [plan.md — Scope](../../rules/plan.md#scope) gives each unit of work its own route; each plan-backed one gets its own stack from its own design-feature run. Name them in the brief, design the one the user picks, and report the undesigned units of work. When you decide for the user, design the unit of work the supplied issue describes, else the first in [autopilot.md — Triage](../autopilot/SKILL.md#1-triage)'s order, and return the undesigned units of work.
+A request holding several units of work under [plan.md — Scope](../../rules/plan.md#scope) gives each unit of work its own route; each plan-backed one gets its own stack from its own design-feature run. Name them in the brief, design the one the user picks, and report the undesigned units of work. When you decide for the user, design the unit of work the task names, else the first in [autopilot.md — Triage](../autopilot/SKILL.md#1-triage)'s order, and return the undesigned units of work.
 
-The stack links the supplied issue only when it describes the stack's unit of work. Report or return each undesigned unit of work with the supplied issue when it describes only that unit of work, else with none; design-feature never runs create-issue.
+The stack links the supplied issue only when [plan.md — Scope](../../rules/plan.md#scope) gives it the stack's unit of work. Report or return each undesigned unit of work with the issue Scope gives it, if any; design-feature never runs create-issue.
 
 Within a unit of work, use one plan and one PR unless review needs separable parts or the work holds both a refactor and a feature or fix. Judge by distinct behaviors, contracts, and migration risks, not line count.
 

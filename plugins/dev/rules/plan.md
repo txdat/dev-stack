@@ -10,7 +10,7 @@ Docs, declarative config, and this dev flow — its skills and its [scripts](../
 
 A unit of work is a set of changes linked, directly or through other changes, by one needing another as designed. A change that completes another, such as its tests, docs, or config, or removing code it replaces, belongs to that unit of work. Changes with no such link are separate units of work.
 
-Each unit of work takes its own route and its own plan, stack, or direct edit; never put two units of work in one plan, stack, or PR.
+Each unit of work takes its own route and its own plan, stack, or direct edit; never put two units of work in one plan, stack, or PR. A supplied issue links only the first unit of work it describes, in [autopilot.md — Triage](../skills/autopilot/SKILL.md#1-triage)'s order; each other unit of work gets its own issue.
 
 A change is contained when it stays within at most two modules (each a package, service, or top-level source directory) and changes no contract, data model, dependency, or rollout behavior. fix-bug recommends a contained change for a direct edit and any other change the workflow covers for plan-backed delivery; [autopilot.md — Triage](../skills/autopilot/SKILL.md#1-triage) owns autopilot's routing.
 
