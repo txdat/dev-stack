@@ -398,7 +398,7 @@ test("runnable actions are the gate's", () => {
   assert.ok(
     ok("next", R, "--md")
       .split("\n")[2]
-      ?.includes("| 🚫 blocked | review-code: Found no 'test(red):' commit"),
+      ?.includes("| ❌ blocked | review-code: Found no 'test(red):' commit"),
   );
   const seed = head("HEAD");
   for (const p of [R, C, S]) setStatus(p, "reviewed", seed);
@@ -996,13 +996,13 @@ test("a view marks an unknown status and leaves '-' alone", () => {
   writePlan(P, "bogus", "feat/views");
   assert.equal(
     ok("next", P, "--md").split("\n")[2],
-    "| pr1 | ❓ bogus | - | 🚫 blocked | unknown status 'bogus' |",
+    "| pr1 | ❓ bogus | - | ❌ blocked | unknown status 'bogus' |",
   );
   replaceLine(P, /^Status: .*$/m, "");
   assert.equal(
     ok("next", P, "--md").split("\n")[2],
-    "| pr1 | - | - | 🚫 blocked | unknown status '' |",
+    "| pr1 | - | - | ❌ blocked | unknown status '' |",
   );
-  assert.equal(ok("next", P, "--tree"), "pr1 -  🚫 blocked — unknown status ''");
+  assert.equal(ok("next", P, "--tree"), "pr1 -  ❌ blocked — unknown status ''");
   fs.rmSync(path.dirname(P), { recursive: true, force: true });
 });
