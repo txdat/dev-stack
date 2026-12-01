@@ -327,7 +327,7 @@ test("approve: an agent's approval, as auto-approved", () => {
   assert.equal(skillGate("dev-review-feature", G), "");
   assert.equal(
     ok("next", R, "--md").split("\n")[2],
-    "| pr1 | 🔷 auto-approved | - | ➡️ execute-feature | - |",
+    "| pr1 | 🔵 auto-approved | - | ▶️ execute-feature | - |",
   );
   assert.equal(ok("check", R).split("\n")[0], `SKIP ${R} (auto-approved)`);
   assert.ok(skillGate("dev-review-code", R).includes("not yet implemented"));
@@ -349,7 +349,7 @@ test("approve: an agent's approval, as auto-approved", () => {
     rowOf(R, G).startsWith("revise|"),
     "a plan returned to planning with a ready Spec goes to revise",
   );
-  assert.ok(ok("next", R, "--tree").includes("pr4 ⚪ planning  📝 revise — "));
+  assert.ok(ok("next", R, "--tree").includes("pr4 🟡 planning  📝 revise — "));
   ok("review", G, "needs-changes");
   fails(holds, "approve", G);
   assert.equal(
@@ -371,18 +371,18 @@ test("next views", () => {
     "| plan | status | parent | action | reason |",
     "|---|---|---|---|---|",
   ]);
-  assert.equal(md[2], "| pr1 | 🔵 approved | - | ➡️ execute-feature | - |");
-  assert.equal(md[3], "| pr2 | 🔵 approved | pr1 | ⏳ wait-parent | pr1 must be reviewed first |");
+  assert.equal(md[2], "| pr1 | 🟣 approved | - | ▶️ execute-feature | - |");
+  assert.equal(md[3], "| pr2 | 🟣 approved | pr1 | ⏳ wait-parent | pr1 must be reviewed first |");
   assert.equal(md.length, 6);
   fails("Usage", "next", R, "--json");
   assert.equal(ok("next", R, "--tab"), ok("next", R));
   assert.equal(
     ok("next", R, "--tree"),
     [
-      "pr1 🔵 approved  ➡️ execute-feature",
-      "├─ pr2 🔵 approved  ⏳ wait-parent — pr1 must be reviewed first",
-      "│  └─ pr4 ⚪ planning  ➡️ review-feature",
-      "└─ pr3 ⚪ planning  ➡️ review-feature",
+      "pr1 🟣 approved  ▶️ execute-feature",
+      "├─ pr2 🟣 approved  ⏳ wait-parent — pr1 must be reviewed first",
+      "│  └─ pr4 🟡 planning  ▶️ review-feature",
+      "└─ pr3 🟡 planning  ▶️ review-feature",
     ].join("\n"),
   );
 });
@@ -398,7 +398,7 @@ test("runnable actions are the gate's", () => {
   assert.ok(
     ok("next", R, "--md")
       .split("\n")[2]
-      ?.includes("| ⛔ blocked | review-code: Found no 'test(red):' commit"),
+      ?.includes("| 🚫 blocked | review-code: Found no 'test(red):' commit"),
   );
   const seed = head("HEAD");
   for (const p of [R, C, S]) setStatus(p, "reviewed", seed);
@@ -411,7 +411,7 @@ test("runnable actions are the gate's", () => {
     rowOf(R, C),
   );
   assert.equal(ok("next", R, "--md").split("\n")[3]?.split(" | ")[3], "🔀 merge-forward");
-  assert.ok(ok("next", R, "--tree").includes("├─ pr2 🟢 reviewed  🔀 merge-forward — "));
+  assert.ok(ok("next", R, "--tree").includes("├─ pr2 🟦 reviewed  🔀 merge-forward — "));
   setStatus(R, "bogus");
   assert.equal(rowOf(R, C), `blocked|${R} has unknown status 'bogus'`);
   setStatus(R, "implemented");
@@ -433,10 +433,10 @@ test("runnable actions are the gate's", () => {
   assert.deepEqual([...new Set(rows(R).map((r) => r.status))], ["published"]);
   assert.equal(
     ok("next", R, "--tree"),
-    "pr1 🟣 published  ✅ done\n├─ pr2 🟣 published  ✅ done\n│  └─ pr4 🟣 published  ✅ done\n└─ pr3 🟣 published  ✅ done",
+    "pr1 🟪 published  ✅ done\n├─ pr2 🟪 published  ✅ done\n│  └─ pr4 🟪 published  ✅ done\n└─ pr3 🟪 published  ✅ done",
   );
   assert.equal(ok("stack", R).split("\n").length, 4);
-  assert.equal(ok("next", R, "--md").split("\n")[2], "| pr1 | 🟣 published | - | ✅ done | - |");
+  assert.equal(ok("next", R, "--md").split("\n")[2], "| pr1 | 🟪 published | - | ✅ done | - |");
   fails("is published", "stop", R, "why");
   fails("is published", "review", R, "ready");
   fails("is published", "resume", R);
@@ -996,13 +996,13 @@ test("a view marks an unknown status and leaves '-' alone", () => {
   writePlan(P, "bogus", "feat/views");
   assert.equal(
     ok("next", P, "--md").split("\n")[2],
-    "| pr1 | ❓ bogus | - | ⛔ blocked | unknown status 'bogus' |",
+    "| pr1 | ❓ bogus | - | 🚫 blocked | unknown status 'bogus' |",
   );
   replaceLine(P, /^Status: .*$/m, "");
   assert.equal(
     ok("next", P, "--md").split("\n")[2],
-    "| pr1 | - | - | ⛔ blocked | unknown status '' |",
+    "| pr1 | - | - | 🚫 blocked | unknown status '' |",
   );
-  assert.equal(ok("next", P, "--tree"), "pr1 -  ⛔ blocked — unknown status ''");
+  assert.equal(ok("next", P, "--tree"), "pr1 -  🚫 blocked — unknown status ''");
   fs.rmSync(path.dirname(P), { recursive: true, force: true });
 });
