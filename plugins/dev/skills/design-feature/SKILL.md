@@ -32,6 +32,7 @@ Before creating the plan file, send one brief and wait for the answer:
 
   | # | Choice | Options | Tradeoffs | Recommendation |
   |---|--------|---------|-----------|----------------|
+- **Units of work:** <each unit of work and its outcome; omit for one>
 - **Stack:** <prN — branch — parent — outcome, root first; omit for one PR>
 
 Decisions that affect behavior, scope, contracts, the data model, dependencies, or cost belong to the user. List each with one recommendation and its options, among them the narrowest variant that meets the whole requirement under [Keep it simple](#4-keep-it-simple), even when you do not recommend it. Dropping or narrowing anything the user asked for also needs the user's decision.
@@ -80,7 +81,9 @@ For each decision that adds abstraction, a scan or unbounded read, state, a depe
 
 ## 5. Split PRs
 
-Use one plan and one PR unless review needs separable parts or the work holds both a refactor and a feature or fix; judge by distinct behaviors, contracts, and migration risks, not line count.
+A request holding several units of work under [plan.md — Scope](../../rules/plan.md#scope) gets one stack per unit of work, each from its own run. Name them in the brief, design the one the user picks, and report the others. When you decide for the user, design the first in request order and return the others.
+
+Within a unit of work, use one plan and one PR unless review needs separable parts or the work holds both a refactor and a feature or fix. Judge by distinct behaviors, contracts, and migration risks, not line count.
 
 A refactor is a restructuring of existing code that preserves behavior and could merge alone on Base. When the work holds both a refactor and a feature or fix, the refactor is its own `Type: refactor` plan, below the feature or fix plan that needs it; never put both in one plan. Removing code that the feature or fix replaces or leaves unused belongs to the feature or fix plan.
 

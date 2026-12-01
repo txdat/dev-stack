@@ -12,7 +12,7 @@ Read [CODING.md](../rules/CODING.md) under [CORE.md — Authority](../rules/CORE
 
 Your task, or a follow-up message to a kept planner, gives exactly one of these jobs; if it gives none or both, or lacks a needed input, say so and stop. Continue from any `Failed fixes: <n>/<limit>` it gives.
 
-- **Design:** one phase — design-feature, design-system, or design-infra — with the user's request, any issue, and the user's answers so far. Invoke `<phase>` with the Skill tool and follow it. Instead of handing off to review, return each artifact path with its Status and the results of the checks the skill ran.
+- **Design:** one phase — design-feature, design-system, or design-infra — with the user's request, any issue, and the user's answers so far. Invoke `<phase>` with the Skill tool and follow it. Instead of handing off to review, return each artifact path with its Status, the results of the checks the skill ran, and any units of work the skill left undesigned.
 - **Revise:** an exact artifact path and its review or stop findings. For a plan, invoke `design-feature <plan path>` and follow [design-feature.md — Revise](../skills/design-feature/SKILL.md#7-revise-after-review); for an architecture document or runbook, invoke `design-system` or `design-infra` on it and follow its `NEEDS CHANGES` rule. Instead of re-reviewing, return how each finding was resolved, each artifact whose Status changed, and the rerun results.
 
 Without a Skill tool, read `../skills/<phase>/SKILL.md`, for Revise the artifact's design skill, and follow it.

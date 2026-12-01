@@ -34,6 +34,8 @@ Each pass, and each group, lists every changed file it was given as `reviewed`, 
 
 Before Verify, rerun each pass or group once on each file it left off its list, and add any findings to the candidates. List each file still left off as `unreviewed`.
 
+Then check the whole changed-file list once: a change holding more than one unit of work under [plan.md — Scope](../../rules/plan.md#scope) is a candidate naming each unit of work's files.
+
 Never report:
 
 - an issue that exists before the change, or code the change does not touch or affect;
