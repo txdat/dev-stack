@@ -40,6 +40,8 @@ test("each command runs its dev-stack.ts subcommand, a plan path with spaces kep
     ["dev-stack-next", `${PLAN} --tab`, ["next", PLAN, "--tab"]],
     ["dev-stack-next", `${PLAN} --tree`, ["next", PLAN, "--tree"]],
     ["dev-stack-next", `${PLAN} --md`, ["next", PLAN, "--md"]],
+    ["dev-stack-tree", "12", ["tree", "12"]],
+    ["dev-stack-tree", "#12", ["tree", "#12"]],
     ["dev-stack-list", PLAN, ["stack", PLAN]],
     ["dev-stack-check", PLAN, ["check", PLAN]],
     ["dev-stack-review", `${PLAN} needs-changes`, ["review", PLAN, "needs-changes"]],
@@ -68,6 +70,10 @@ test("a missing argument shows usage and runs nothing", () => {
     ["dev-stack-resume", "  "],
     ["dev-stack-reopen", `${PLAN} extra`],
     ["dev-stack-next", `${PLAN} --json`],
+    ["dev-stack-tree", ""],
+    ["dev-stack-tree", "12 13"],
+    ["dev-stack-tree", "--all"],
+    ["dev-stack-tree", "abc"],
     ["dev-stack-check", `${PLAN} extra`],
   ];
   for (const [name, args] of cases)

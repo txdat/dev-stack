@@ -445,6 +445,7 @@ test("/dev-stack-* commands run dev-stack in-process", async () => {
     "dev-stack-resume",
     "dev-stack-review",
     "dev-stack-stop",
+    "dev-stack-tree",
   ]);
   sent.length = 0;
   await withEnv(ENV, () => commands.get("dev-stack-next")?.handler("12_pi/pr1.spec.md --md", ctx));

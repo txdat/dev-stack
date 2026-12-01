@@ -764,9 +764,12 @@ export class PlanLib {
     return hash !== undefined && m[1] === hash;
   }
 
-  /** Why plan breaks the approval ratchet (../rules/plan.md#changes); "" when it does not. */
-  freezeReason(plan: string): string {
-    const approved = this.approvedHash(plan);
+  /**
+   * Why plan breaks the approval ratchet (../rules/plan.md#changes); "" when it does not. `approved`
+   * replaces the logged hash, so tree's read-only view can pass the approval it computed instead of
+   * writing its line.
+   */
+  freezeReason(plan: string, approved = this.approvedHash(plan)): string {
     if (approved === "") return "";
     const status = this.status(plan);
     const rank = statusRank(status);

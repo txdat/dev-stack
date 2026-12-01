@@ -4,10 +4,11 @@
 // `reopen` returns approved plans to planning, and `auto-reopen` auto-approved ones once each;
 // `renumber` and `drop` reshape a stack before approval. Each write appends to the stack's log
 // (plan-lib.ts stackLog), as do `code-review`, `stop`, `fix-failed`, and `resume`, and `next` and
-// `check` when they record an approval the user set by hand; the rest only read.
+// `check` when they record an approval the user set by hand; the rest only read, and `tree` reads
+// every stack of one issue without writing.
 
 import * as fs from "node:fs";
-import { b, byteCompare, rowsOf } from "./bytes.ts";
+import { b, byteCompare, rowsOf, versionCompare } from "./bytes.ts";
 import { type Command, type Ctx, Exit, fail, guard, Output } from "./cli.ts";
 import { gateIndexed } from "./gate-check.ts";
 import {
@@ -21,12 +22,23 @@ import {
 } from "./plan-lib.ts";
 import { docCheck, docReview } from "./stack-doc.ts";
 import { mdView, treeView } from "./stack-view.ts";
-import { dirname, git, globNames, isFile, isLink, P, readBytes, replaceBytes } from "./sys.ts";
+import {
+  dirname,
+  git,
+  globNames,
+  isDir,
+  isFile,
+  isLink,
+  P,
+  readBytes,
+  replaceBytes,
+} from "./sys.ts";
 import { mainRoot } from "./utils.ts";
 
 const USAGE = [
   "Usage: dev-stack.js stack <root plan>",
   "       dev-stack.js next <root plan> [--tab|--tree|--md]",
+  "       dev-stack.js tree <issue>",
   "       dev-stack.js review <plan> ready|needs-changes",
   "       dev-stack.js autopilot <root plan>",
   "       dev-stack.js approve <plan>",
@@ -54,6 +66,9 @@ const USAGE = [
   b("auto-approved, 🟩 implemented, 🟦 reviewed, 🟪 published; ▶️ a runnable phase,"),
   b("🔀 merge-forward, 📝 revise, 👤 wait-user, ⏳ wait-parent, ❌ blocked,"),
   b("🛑 stopped, ✅ done. A field that is '-' alone is none."),
+  "tree prints each stack of one issue, under a header naming its directory, as --tree",
+  "prints it, in version order, and writes nothing; a broken directory is reported on",
+  "stderr and the rest still print, with exit code 1.",
   "review sets Status to the review-feature verdict, ready or needs-changes,",
   "and Spec to its hash of the current spec, and logs the round <k>/<limit>;",
   "code-review logs a review-code verdict the same way; a pass needs a dev-check.js red",
@@ -217,23 +232,25 @@ class Stack {
   }
 
   /**
-   * Records an approval the user set by hand, which writes no log line, at the spec its review
-   * passed, so the approval ratchet (freezeReason) binds it too. A user's approved over an
+   * The spec hash of an approval the user set by hand, which writes its log line at that spec so the
+   * approval ratchet (freezeReason) binds it too; "" when none is pending. A user's approved over an
    * auto-approved one is recorded as well, so auto-reopen never takes it for dev-autopilot's.
+   * `write` false computes the hash without logging, for tree's read-only view.
    */
-  noteApproval(plan: string): void {
+  noteApproval(plan: string, write = true): string {
     const status = this.lib.status(plan);
     const rank = statusRank(status);
-    if (rank === undefined || rank < 1 || rank > 3) return;
-    if (this.lib.reviewState(plan) !== "ready") return;
+    if (rank === undefined || rank < 1 || rank > 3) return "";
+    if (this.lib.reviewState(plan) !== "ready") return "";
     if (
       this.lib.approvedHash(plan) !== "" &&
       !(status === "approved" && this.lib.approvalKind(plan) === "auto-approved")
     )
-      return;
+      return "";
     const hash = this.lib.planHash(plan);
-    if (hash === undefined) return;
-    this.logEvent(plan, `approve approved at ${hash}`);
+    if (hash === undefined) return "";
+    if (write) this.logEvent(plan, `approve approved at ${hash}`);
+    return hash;
   }
 
   // ── verdicts and stops ───────────────────────────────────────────────
@@ -694,9 +711,10 @@ class Stack {
   /**
    * The next action for each plan in the stack, as "<plan> TAB <status> TAB <parent> TAB <action>
    * TAB <reason>" rows. A runnable phase is one its gate passes now, so next and the gates never
-   * disagree. It also records an approval the user set by hand (noteApproval).
+   * disagree. It also records an approval the user set by hand (noteApproval); `write` false
+   * computes that approval without logging it, for tree.
    */
-  next(root: string, emit: (row: string) => void): void {
+  next(root: string, emit: (row: string) => void, write = true): void {
     const plans = this.listedPlans(root);
     const all = plans.every((p) => this.lib.status(p) === "reviewed");
     const rows = { push: emit };
@@ -719,8 +737,9 @@ class Stack {
         fail(`Cannot hash ${plan}: a plan below it is missing or unreadable.`);
       let action = "";
       let skill = "";
-      this.noteApproval(plan);
-      const frozen = this.lib.freezeReason(plan);
+      const pending = this.noteApproval(plan, write);
+      const frozen =
+        pending === "" ? this.lib.freezeReason(plan) : this.lib.freezeReason(plan, pending);
       let reason = this.stoppedWhy(plan);
       const { round, limit } = this.lib.roundBudget(plan, "review");
       const rounds = `${round}/${limit}`;
@@ -803,6 +822,50 @@ class Stack {
       rows.push(`${plan}\t${status || "-"}\t${parent || "-"}\t${action}\t${reason || "-"}`);
     }
   }
+
+  /**
+   * The one root plan of a stack directory; fails when it holds none, several, or an unreadable
+   * 'Stacks On:' line.
+   */
+  rootIn(dir: string): string {
+    for (const plan of globNames(dir, "pr", ".spec.md"))
+      if (this.lib.parent(plan) === undefined) fail(`${plan} has an unreadable 'Stacks On:' line.`);
+    const roots = this.lib.rootPlans(`${dir}/pr1.spec.md`);
+    if (roots.length !== 1)
+      fail(
+        roots.length === 0
+          ? `${dir} holds no plan; a stack's root is its pr<N> without a 'Stacks On:' line.`
+          : `${dir} holds more than one plan without a 'Stacks On:' line; a directory holds one stack.`,
+      );
+    return roots[0] as string;
+  }
+
+  /**
+   * Every stack of one issue as next's rows under a header naming its directory, in versionCompare
+   * order, writing nothing: next logs an approval the user set by hand, so tree computes it instead.
+   * A broken directory goes to stderr as "<dir>: <reason>", the other stacks still print, and false
+   * comes back for an exit code of 1.
+   */
+  tree(issue: string): boolean {
+    const plans = this.lib.repoPlans;
+    const name = (p: string): string => p.slice(plans.length + 1);
+    const dirs = globNames(plans, "", "")
+      .filter((p) => new RegExp(`^${issue}_[a-z0-9-]+$`).test(name(p)) && isDir(p))
+      .sort(versionCompare);
+    let ok = true;
+    for (const dir of dirs) {
+      const rows: string[] = [];
+      try {
+        this.next(this.rootIn(dir), (r) => rows.push(r), false);
+      } catch (e) {
+        ok = false;
+        this.o.err(`${name(dir)}: ${e instanceof Exit ? e.text.trimEnd() : String(e)}\n`);
+        continue;
+      }
+      this.o.out(`${name(dir)}\n${treeView(rows, `${plans}/`)}`);
+    }
+    return ok;
+  }
 }
 
 export const devStack: Command = (ctx) => {
@@ -852,6 +915,9 @@ export const devStack: Command = (ctx) => {
         o.out(view === "--md" ? mdView(rows, pre) : treeView(rows, pre));
         break;
       }
+      case "tree":
+        if (!/^#?[0-9]+$/.test(arg)) usage();
+        return o.done(s.tree(arg.replace(/^#/, "")) ? 0 : 1);
       case "review": {
         const v = need3();
         s.review(s.requireLive(arg), v);

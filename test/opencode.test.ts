@@ -209,6 +209,7 @@ const COMMAND_NAMES = [
   "dev-stack-resume",
   "dev-stack-review",
   "dev-stack-stop",
+  "dev-stack-tree",
 ];
 
 const GRAPH = [

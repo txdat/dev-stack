@@ -100,6 +100,7 @@ const COMMAND_NAMES = [
   "dev-stack-resume",
   "dev-stack-review",
   "dev-stack-stop",
+  "dev-stack-tree",
 ];
 
 test("registers every skill under the dev- name, with its body and a real path", () => {
