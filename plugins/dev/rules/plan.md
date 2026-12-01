@@ -134,7 +134,7 @@ One issue may hold several stacks, one directory each, since each unit of work t
 
 Two plans neither of which is below the other change disjoint files; when they cannot, stack one on the other. This applies only within one unit.
 
-When two units of one issue change a common file, the later unit waits until the earlier unit's PRs exist and every one has merged. Until then, neither the user nor the main agent approves a plan of the later unit or begins its direct edit; it then starts on Base. When a PR of the earlier unit closes unmerged, the user decides.
+Units are peers: each starts on Base and proceeds independently, even when two units of one issue change a common file. The author of the PR that merges later resolves any conflict, as between any PRs; no phase does.
 
 A contract between plans belongs to the plan that provides it, in its Design Decisions or a contract file it ships, proven by its ACs and TCs.
 
@@ -142,7 +142,7 @@ A child is designed against the specs below it as if implemented. It cites none 
 
 A child uses the parent's Base. Its review requires the parent `approved` or later; its execution and code review require it `reviewed`. Its integration TCs exercise the real code below it; mocks of the contract do not prove integration.
 
-The stack publishes at once as the last step: when every plan in it is `reviewed`, create-pr runs once, on the root, and publishes every plan. A published plan never becomes a parent; later work waits for the stack to merge and starts a new stack directory on Base.
+The stack publishes at once as the last step: when every plan in it is `reviewed`, create-pr runs once, on the root, and publishes every plan. A published plan never becomes a parent; work that needs a published plan waits for its stack to merge and starts a new stack directory on Base.
 
 The user, or autopilot, may split, merge, insert, or drop unapproved plans ([Changes](#changes)) whose Branch does not exist, that have no worktree, and that are not stopped. A plan executed once is revised instead, an approved plan stays as it is, and a stopped plan waits until its stop ends ([run-stack.md — Stops](../skills/run-stack/SKILL.md#stops)). A merge never combines a refactor plan with a feature or fix plan ([design-feature.md — Split PRs](../skills/design-feature/SKILL.md#5-split-prs)).
 

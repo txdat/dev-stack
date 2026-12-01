@@ -86,8 +86,6 @@ A refactor is a restructuring of existing code that preserves behavior and could
 
 Each further PR is a plan stacked on the one it needs, correct and safe to merge after its parent alone, with incomplete behavior unexposed. The stack is dependency order and merge order.
 
-When two units change a common file, the brief orders them, and the later unit waits under [plan.md — Stacks](../../rules/plan.md#stacks). Its plans, when already designed, stay in `planning` until then.
-
 Propose the stack in the brief; beyond the unit and refactor splits, the user chooses the split, or you when the task says you decide for the user. Write its plans root first under [plan.md — Stacks](../../rules/plan.md#stacks); a later split, merge, insert, or drop follows that section.
 
 ## 6. Finish
@@ -96,7 +94,7 @@ Link the issue the user supplied, or record `Issue: none` and `0` in the directo
 
 Then, from the repository, run `node $DEV_LIB/bin/dev-stack.js check <root plan>` for each unit's stack: the review-feature gate, minus its parent-approval and stop checks, on every plan in the stack not yet approved. Fix each reported block within the recorded DDs and rerun until every plan passes, under the attempt limit in [CORE.md — Work](../../rules/CORE.md#work). A pass proves shape, not correctness.
 
-Hand each stack, except a waiting unit's, to [review-feature.md](../review-feature/SKILL.md) only after it passes. Report each waiting unit's root plan with the earlier unit it waits on.
+Hand each stack to [review-feature.md](../review-feature/SKILL.md) only after it passes.
 
 ## 7. Revise after review
 
