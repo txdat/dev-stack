@@ -17,7 +17,7 @@ Run `gh pr view <PR> --json number,url,state,title,body,author,isCrossRepository
 
 ## 2. Rules
 
-Whatever the project's rules say, no slice holds two units of work under [plan.md — Scope](../../rules/plan.md#scope). A PR holding several units splits into one chain of slices per unit. The main agent stops when such a PR has PRs stacked on it, since a stacked PR cannot target two chains. It also stops when two of its units change a common file, per-PR artifact files included, which [plan.md — Stacks](../../rules/plan.md#stacks) orders.
+Whatever the project's rules say, no slice holds two units of work under [plan.md — Scope](../../rules/plan.md#scope). A PR holding several units splits into one chain of slices per unit. The main agent stops when such a PR has PRs stacked on it, since a stacked PR cannot target two chains.
 
 The project's atomic-PR rules, from its AGENTS.md, CLAUDE.md, or the docs they reference, decide what one PR of a unit holds. Without them:
 
@@ -52,7 +52,7 @@ Create the worktree with `node $DEV_LIB/bin/dev-worktree.js create <issue>_<slug
 
 Build each slice path by path:
 
-- When all of a path's remaining changes belong to this slice, take it whole with `git checkout H -- <path>`, with `git rm` for a deletion or a rename's old path.
+- When every hunk of `git diff HEAD H -- <path>` belongs to this slice, take it whole with `git checkout H -- <path>`, with `git rm` for a deletion or a rename's old path.
 - Otherwise cut `git diff --binary HEAD H -- <path>` to this slice's hunks under `/tmp` and `git apply --index` it.
 
 Add nothing beyond the approved glue and artifacts. Commit under the project's conventions, reusing the original messages where they fit. Never rebase or force-push, and never touch the original branch.
@@ -62,7 +62,8 @@ Add nothing beyond the approved glue and artifacts. Commit under the project's c
 1. **Baseline.** Run the project's local checks, with the tests affected by the whole PR under [CODING.md — Tests](../../rules/CODING.md#tests), at `H` in `dev-worktree.js scratch <name> H`, then `scratch-remove` it. A check already failing there does not count against a slice.
 2. **Slices.** At each slice tip, run the project's local checks, the slice's tests, and affected tests. Run a behavior slice's new tests at the slice below in `dev-worktree.js scratch <name> <slice below> <test patch>`, then `scratch-remove` it; report any that pass there, since it suggests misplaced hunks.
 3. **Final tree.** `git diff H` against the final tree may show only the per-PR artifact lines approved in step 3; anything else blocks publication. That check proves the final tree, not each slice's contents, so read each slice's diff against its approved hunks.
-   - The final tree is the last slice. With several units, it is `dev-worktree.js scratch <name> <one unit's last slice> <patch> ...`, removed with `scratch-remove` after this check. Each patch is another unit's `git diff --binary M <its last slice>` under `/tmp`; [Rules](#2-rules) leave the units no common file, so a patch that does not apply stops the run.
+   - The final tree is the last slice. With several units, the main agent creates `dev-worktree.js scratch <name> <one unit's last slice>`, then runs `git merge --no-edit <last slice>` there for each other unit. It runs `scratch-remove` after this check or on a stop.
+   - When a merge conflicts only on per-PR artifact lines, the main agent writes the final-tree lines step 3 approved into each conflicted file, runs `git add` on those files, then `git commit --no-edit`. Any other conflict, including one between adjacent hunks of two units, stops the run for the user.
 
 A new failure at a slice tip means a wrong cut: stop and propose a revised slicing.
 

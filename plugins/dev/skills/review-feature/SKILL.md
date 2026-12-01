@@ -24,8 +24,6 @@ Before reading the plan's decisions, ACs, and TCs, derive from the Goal, the req
 - **Delivery.** Check step order against the contracts and invariants, step-to-TC mapping, and impacts under [CODING.md — Impact](../../rules/CODING.md#impact). Each PC meets design-feature's PC rules (sections 3 and 6); run the Checks yourself in one batch, `node $DEV_LIB/bin/dev-check.js pcs <plan> --cwd <checkout>`.
   - For a stacked plan, check its contract PCs against the specs below it under [plan.md — Stacks](../../rules/plan.md#stacks), and that it changes no file that a plan of its stack neither below nor above it changes.
   - Check that the stack holds one unit of work under [plan.md — Scope](../../rules/plan.md#scope).
-  - Check that no plan changes a file that another unit of the same issue changes while that unit is in delivery, under [plan.md — Stacks](../../rules/plan.md#stacks). A unit is in delivery while it has a plan past `ready` that is not `published`, or an open PR. Report another unit's PR closed unmerged for the user. With `Issue: none`, skip this check.
-  - Read the Status of each plan in the other `docs/plans/<issue>_*` directories. List the open PRs of the issue's units with `gh pr list --state open --search "Refs #<issue>" --limit 200 --json number,body,files`, keeping only PRs whose body has the line `Refs #<issue>`.
   - Check that no plan holds both a refactor and a feature or fix, and that each refactor plan sits below the feature or fix plan that needs it, under [design-feature.md — Split PRs](../design-feature/SKILL.md#5-split-prs).
   - Check that each plan is safe to merge after the plans below it alone, under design-feature.md — Split PRs.
   - How one unit is otherwise divided into PRs is the user's choice, or, under autopilot, the planner's; do not review it.
@@ -41,7 +39,7 @@ A finding blocks when the defect is in the contract or design:
 - an untraced user decision;
 - a refactor in the same plan as a feature or fix, or a refactor plan not below the feature or fix plan that needs it;
 - a plan not safe to merge after the plans below it alone;
-- a plan or stack holding more than one unit of work, or changing a file that another unit in delivery changes (section 2);
+- a plan or stack holding more than one unit of work (section 2);
 - a wrong implementation that every TC accepts.
 
 An implementation mistake that an existing TC would catch during test-first execution is a non-blocking risk; name that TC. Optional hardening and redundant TCs never block.
