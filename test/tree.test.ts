@@ -2,6 +2,7 @@
 // naming its directory, read-only. Nothing here depends on another test's order.
 
 import assert from "node:assert/strict";
+import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "node:test";
 import { devStack } from "../plugins/dev/core/stack.ts";
@@ -13,6 +14,8 @@ const WTROOT = `${ROOT}/worktrees`;
 const ENV = { AI_WORKTREES_ROOT: WTROOT };
 const REPO = repo(`${ROOT}/repo`);
 const PLANS = `${REPO}/docs/plans`;
+
+const symlink = (target: string, link: string) => fs.symlinkSync(target, link);
 
 /** A plan fixture with the sections the gates read. */
 const writePlan = (plan: string, status: string, parent?: string) => {
@@ -39,10 +42,15 @@ const ok = (...argv: string[]) => {
 
 const PUBLISHED = "🟪 published  ✅ done";
 
-test("tree prints each of an issue's stacks as next --tree prints it", () => {
+/** The two stacks of issue 12 that the order tests read; each test writes its own. */
+const stacks12 = () => {
   writePlan(`${PLANS}/12_a2/pr1.spec.md`, "published");
   writePlan(`${PLANS}/12_a2/pr2.spec.md`, "published", "pr1");
   writePlan(`${PLANS}/12_a10/pr1.spec.md`, "published");
+};
+
+test("tree prints each of an issue's stacks as next --tree prints it", () => {
+  stacks12();
   const stacks = ["12_a2", "12_a10"]
     .map((dir) => `${dir}\n${ok("next", `${PLANS}/${dir}/pr1.spec.md`, "--tree").trimEnd()}`)
     .join("\n");
@@ -50,6 +58,7 @@ test("tree prints each of an issue's stacks as next --tree prints it", () => {
 });
 
 test("tree orders an issue's directories by version, not by byte", () => {
+  stacks12();
   // Byte order puts 12_a10 first; versionCompare puts 12_a2 first. A published stack prints whole.
   assert.equal(
     ok("tree", "12"),
@@ -85,9 +94,22 @@ test("a broken directory goes to stderr, the others print, and the exit code is 
   assert.equal(r.code, 1, r.all);
   assert.equal(r.out, `14_ok\npr1 ${PUBLISHED}\n`);
   assert.match(r.err, /^14_bad: .*has an unreadable 'Stacks On:' line\.$/m);
-  assert.match(r.err, /^14_both: .*more than one plan without a 'Stacks On:' line/m);
-  assert.match(r.err, /^14_none: .*holds no plan;/m);
+  assert.match(r.err, /^14_both: holds more than one plan without a 'Stacks On:' line/m);
+  assert.match(r.err, /^14_none: holds no plan;/m);
   assert.equal(r.err.trim().split("\n").length, 3, r.all);
+});
+
+test("a directory whose real path leaves docs/plans is not a stack, as next refuses it", () => {
+  const outside = tmp("dev-tree-outside");
+  writePlan(`${outside}/15_out/pr1.spec.md`, "published");
+  writePlan(`${PLANS}/15_real/pr1.spec.md`, "published");
+  symlink(`${PLANS}/15_real`, `${PLANS}/15_inside`);
+  symlink(`${outside}/15_out`, `${PLANS}/15_outside`);
+  assert.equal(ok("tree", "15"), `15_inside\npr1 ${PUBLISHED}\n15_real\npr1 ${PUBLISHED}\n`);
+  assert.equal(ok("next", `${PLANS}/15_inside/pr1.spec.md`, "--tree"), `pr1 ${PUBLISHED}\n`);
+  const r = st(["next", `${PLANS}/15_outside/pr1.spec.md`, "--tree"]);
+  assert.equal(r.code, 1, r.all);
+  assert.match(r.all, /Plan must be /);
 });
 
 test("an issue with no stack prints nothing and exits 0", () => {

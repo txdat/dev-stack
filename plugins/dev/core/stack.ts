@@ -31,6 +31,7 @@ import {
   isLink,
   P,
   readBytes,
+  realpathM,
   replaceBytes,
 } from "./sys.ts";
 import { mainRoot } from "./utils.ts";
@@ -834,8 +835,8 @@ class Stack {
     if (roots.length !== 1)
       fail(
         roots.length === 0
-          ? `${dir} holds no plan; a stack's root is its pr<N> without a 'Stacks On:' line.`
-          : `${dir} holds more than one plan without a 'Stacks On:' line; a directory holds one stack.`,
+          ? "holds no plan; a stack's root is its pr<N> without a 'Stacks On:' line."
+          : "holds more than one plan without a 'Stacks On:' line; a directory holds one stack.",
       );
     return roots[0] as string;
   }
@@ -844,19 +845,27 @@ class Stack {
    * Every stack of one issue as next's rows under a header naming its directory, in versionCompare
    * order, writing nothing: next logs an approval the user set by hand, so tree computes it instead.
    * A broken directory goes to stderr as "<dir>: <reason>", the other stacks still print, and false
-   * comes back for an exit code of 1.
+   * comes back for an exit code of 1. A directory counts only while its real path stays under
+   * docs/plans, as canonicalPlan requires, so a link out of the repository is not a stack.
    */
   tree(issue: string): boolean {
     const plans = this.lib.repoPlans;
     const name = (p: string): string => p.slice(plans.length + 1);
     const dirs = globNames(plans, "", "")
-      .filter((p) => new RegExp(`^${issue}_[a-z0-9-]+$`).test(name(p)) && isDir(p))
+      .filter(
+        (p) =>
+          new RegExp(`^${issue}_[a-z0-9-]+$`).test(name(p)) &&
+          isDir(p) &&
+          realpathM(p, "/").startsWith(`${plans}/`),
+      )
       .sort(versionCompare);
     let ok = true;
     for (const dir of dirs) {
       const rows: string[] = [];
       try {
-        this.next(this.rootIn(dir), (r) => rows.push(r), false);
+        const root = this.rootIn(dir);
+        this.lib.indexStack(root);
+        this.next(root, (r) => rows.push(r), false);
       } catch (e) {
         ok = false;
         this.o.err(`${name(dir)}: ${e instanceof Exit ? e.text.trimEnd() : String(e)}\n`);
