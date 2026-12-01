@@ -11,7 +11,7 @@ Review a `draft` or `ready` HTML architecture document independently under [arti
 
 Check the recommendation against the Goal and constraints, simpler viable alternatives, the actual boundary contracts, and failure and compatibility risks. Check that migration gates and rollbacks are executable.
 
-Trace every changed `CT-n` to a `DC-n` entry with an owning future plan, an observable obligation, and a verification route; producer and consumer responsibilities must agree, without dependency cycles or speculative work. Missing ownership or unverifiable obligations block; application plans need not exist yet.
+Trace every changed `CT-n` to a `DC-n` entry with an owning future plan, an observable obligation, and a verification route; producer and consumer responsibilities must agree, without dependency cycles or speculative work. Missing ownership or unverifiable obligations block, and so does a stack whose entries hold more than one unit of work under [plan.md — Scope](../../rules/plan.md#scope); application plans need not exist yet.
 
 Run the [render check](../../rules/diagrams.md#render-check) yourself. A document that breaks [diagrams.md](../../rules/diagrams.md) or [design-system.md — Format](../design-system/SKILL.md#format), lacks a required diagram, or omits a contract's failure paths blocks.
 

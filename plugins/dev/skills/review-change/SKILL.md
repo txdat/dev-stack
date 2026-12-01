@@ -34,7 +34,7 @@ Each pass, and each group, lists every changed file it was given as `reviewed`, 
 
 Before Verify, rerun each pass or group once on each file it left off its list, and add any findings to the candidates. List each file still left off as `unreviewed`.
 
-Then check the whole changed-file list once: a change holding more than one unit of work under [plan.md — Scope](../../rules/plan.md#scope) is a candidate naming each unit of work's files.
+Then check the whole changed-file list once: a change holding more than one unit of work under [plan.md — Scope](../../rules/plan.md#scope) is a candidate naming each unit of work's files and quoting that rule.
 
 Never report:
 
@@ -50,7 +50,7 @@ Never report:
 Merge candidates that name the same defect at the same `file:line` into one, keeping the evidence of each. Then check each candidate before reporting it:
 
 1. Where you can start subagents, give each candidate to a fresh child subagent under [artifact.md — Review](../../rules/artifact.md#review) with the diff, the author's intent, and the candidate alone. Otherwise re-check it against the code, not against the reasoning that found it.
-2. Confirm that the cited code does what the finding says, and that the failure follows for a concrete input or state. For a project rule, confirm that the rule applies to the file and the change breaks it.
+2. Confirm that the cited code does what the finding says, and that the failure follows for a concrete input or state. For a project rule, confirm that the rule applies to the file and the change breaks it; for the [plan.md — Scope](../../rules/plan.md#scope) rule, confirm that the change holds more than one unit of work.
 3. Prove runtime behavior with a run where an existing command, such as an affected test with crafted inputs, shows it without changing a file or shared state. For a PR, run it only when the current checkout is at `headRefOid`; otherwise the finding is at most `traced`.
 4. Label each finding `ran`, `traced`, `located`, or `asserted` as [review-code.md — Behavior](../review-code/SKILL.md#behavior) defines them.
 
@@ -64,7 +64,7 @@ A finding blocks when it has a location and evidence and is not `asserted`. Orde
 2. **Data integrity:** data loss, corruption, or a race that leaves state inconsistent.
 3. **Correctness:** a wrong result, a crash, or code that fails to build.
 4. **Cost:** unbounded or repeated work on a production path.
-5. **Project rule:** a rule from an applicable instruction file, quoted, that the change breaks, including a rule that governs style or wording.
+5. **Project rule:** a rule from an applicable instruction file or [plan.md — Scope](../../rules/plan.md#scope)'s unit-of-work rule, quoted, that the change breaks, including a rule that governs style or wording.
 
 Every other finding is a note.
 

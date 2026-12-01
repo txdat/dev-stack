@@ -38,6 +38,7 @@ Each prompt names the agent's job, gives [CODING.md](../../rules/CODING.md), the
    - For a request that reads either way, check the docs, tests, and Git history for the expected behavior. When they establish it and current behavior departs from it, the request is a bug; otherwise, including when the evidence conflicts, it is a feature. The evidence, or its absence, is the type's reason.
    - An input holding several units of work under [plan.md — Scope](../../rules/plan.md#scope) is split: triage and deliver each unit of work in turn, bugs first, then in input order, each with its own issue. An input issue stays with the unit of work it describes, or, when it describes several, with the first one delivered; create-issue makes the issue for each of the others.
 3. **Bug.** Run fix-bug. Stop if the bug does not reproduce, its mechanism stays unsupported, no fix option removes the root cause, or ongoing impact puts containment first under [fix-bug.md — Proposal](../fix-bug/SKILL.md#proposal); otherwise take the option [Decisions](#decisions) selects. When that option needs behavior no source establishes, the input is a feature from Locate on, and every input and Locate source this file gives for a bug still applies to it except `Type: fix`; design-feature picks the plan's Type.
+   - Each sibling defect fix-bug reports that the request covers is an undelivered unit of work of a split input, unless its fix changes shared code the bug's fix also changes.
 4. **Locate.** Before routing, name every edit point as a file and symbol, or, for a file or symbol the change creates, its path confirmed absent. For a bug whose first fix option is taken, the edit points come from fix-bug's Proposal; otherwise, the main agent reads the code under [explore.md](../explore/SKILL.md). A question reading cannot settle goes to [Decisions](#decisions).
    - For a code change, also name its test files: for a bug, the regression patch's; otherwise, the file its failing test goes in.
 5. **Route.** The first row that matches decides, for a bug and a feature alike, before any planning or coding; nothing later changes the route except the user's answer on resume.
@@ -63,8 +64,8 @@ Run [run-stack](../run-stack/SKILL.md) `<root> --auto-approve`, which publishes 
 Plan-backed delivery also handles these cases:
 
 - When the planner returns a reshape, run its `renumber` or `drop` and resume it.
-- When the planner returns further units of work, deliver them as a split input's undelivered units of work.
-- For a change in the third column of the [plan.md — Changes](../../rules/plan.md#changes) table on an approved plan, pass the choice to the planner, which revises an unapproved plan above it or writes a new plan ([plan.md — Stacks](../../rules/plan.md#stacks)). Then rerun run-stack.
+- When the planner returns undesigned units of work, or run-stack reports units of work removed from the stack, deliver them as a split input's undelivered units of work.
+- For a change in the third column of the [plan.md — Changes](../../rules/plan.md#changes) table on an approved plan, pass the choice to the planner, which revises an unapproved plan above it or writes a new plan ([plan.md — Stacks](../../rules/plan.md#stacks)). Then rerun run-stack. New scope that forms another unit of work is delivered as an undelivered unit of work instead.
 - When run-stack ends with a plan stopped under [plan.md — Changes](../../rules/plan.md#changes), apply [Decisions](#decisions), and pass each choice, labeled as autopilot's, to run-stack's revise step under [Resume](#resume)'s revise rules. Then rerun run-stack; [Finish](#3-finish)'s stop applies only when Decisions stops.
 
 **Direct edit.** On Base, the default branch unless the issue names one, create a worktree and link its dependencies under [plan.md — Worktree](../../rules/plan.md#worktree). Name it `<issue>_<slug>`, on a branch named by the project's convention, with target `origin/<Base>`. Delegate the change with the edit points and test files from triage's Locate step as its exclusive files, and commits on that branch.
@@ -91,6 +92,7 @@ Then run [review-change](../review-change/SKILL.md) on the branch in a reviewer 
 
 - For each finding about code behavior, the chunk commits a test that fails without the fix, then the fix in its own commit on the branch, with the finding's evidence rerun and the local checks and affected tests passing.
 - Before returning, the chunk reruns the checks at its final tip and runs the revert-and-restore for each such finding, with that finding's test commit as `<test SHA>` and `--to <fix SHA>`, so only that fix's files revert.
+- For a finding that the change holds more than one unit of work, the chunk keeps the unit of work this direct edit delivers, or, when its requirement describes several, the first in triage's order. It reverts each other unit of work in its own commit, and autopilot delivers each as a split input's undelivered unit of work.
 
 The main agent decides a finding the chunk returns with options under [Decisions](#decisions), records the choice in the report, and returns the finding to the chunk. It returns a check failure the chunk reports, or a revert-and-restore run its report lacks, to the chunk as a fix attempt.
 
@@ -112,7 +114,7 @@ On a stop, write a [handoff](../handoff/SKILL.md) recording the input, the optio
 - for a plan-backed run, the root plan path, or, before any plan is saved, the planner's open questions with their options;
 - for a direct edit, its edit points and test files, worktree, branch, any PR, its review-change round, and its open blocking findings with their evidence;
 - for a resume's failed `remove` or `git branch -m`, that step, whether `remove` succeeded, and the route as plan-backed by the user's answer;
-- for a split input, the undelivered units of work;
+- for a split input, and for units of work the planner left undesigned or run-stack removed, the undelivered units of work;
 - after a route switch on resume, any kept `<branch>-direct` branch and any draft PR the direct edit opened.
 
 Report:

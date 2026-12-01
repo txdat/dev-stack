@@ -10,7 +10,7 @@ Docs, declarative config, and this dev flow — its skills and its [scripts](../
 
 A unit of work is a set of changes linked, directly or through other changes, by one needing another as designed. A change that completes another, such as its tests, docs, or config, or removing code it replaces, belongs to that unit of work. Changes with no such link are separate units of work.
 
-Each unit of work takes its own route and its own plan, stack, or direct edit. Never put two units of work in one plan, stack, or PR.
+Each unit of work takes its own route and its own plan, stack, or direct edit; never put two units of work in one plan, stack, or PR.
 
 A change is contained when it stays within at most two modules (each a package, service, or top-level source directory) and changes no contract, data model, dependency, or rollout behavior. fix-bug recommends a contained change for a direct edit and any other change the workflow covers for plan-backed delivery; [autopilot.md — Triage](../skills/autopilot/SKILL.md#1-triage) owns autopilot's routing.
 
@@ -120,11 +120,13 @@ Each case in the table below, including a failed PC, needs a decision and stops 
 | approved by the user, or `auto-approved` outside autopilot | stop; the user decides whether to run `dev-stack.js reopen <plan>` | the plan continues, with no stop recorded on it; the change goes to an unapproved plan above it, a new plan stacked on it, or a new plan inserted above it where [Stacks](#stacks) allows |
 | whose approval is `auto-approved`, under autopilot | `dev-stack.js auto-reopen <plan>`, then revise and re-review | as for the user's approval |
 
+New scope that forms another unit of work under [Scope](#scope) takes its own route under Scope, never a plan in this stack.
+
 [run-stack.md — Stops](../skills/run-stack/SKILL.md#stops) owns what `reopen` and `auto-reopen` change and when `auto-reopen` refuses. Until a reopen, an approved plan's Branch takes only code and test fixes that meet its ACs, TCs, and Goal as written, and its worktree stays.
 
 ## Stacks
 
-When a goal needs several PRs, each gets its own plan, and the plans form a stack in one directory that shares the issue. Every plan but the root, the lowest-numbered, stacks on one parent; a parent may carry several children. A plan's parent, the parent's parent, and so on are the plans below it.
+When one unit of work under [Scope](#scope) needs several PRs, each gets its own plan, and the plans form a stack in one directory that shares the issue. Every plan but the root, the lowest-numbered, stacks on one parent; a parent may carry several children. A plan's parent, the parent's parent, and so on are the plans below it.
 
 Two plans neither of which is below the other change disjoint files; when they cannot, stack one on the other. A contract between plans belongs to the plan that provides it, in its Design Decisions or a contract file it ships, proven by its ACs and TCs.
 
@@ -134,7 +136,7 @@ A child uses the parent's Base. Its review requires the parent `approved` or lat
 
 The stack publishes at once as the last step: when every plan in it is `reviewed`, create-pr runs once, on the root, and publishes every plan. A published plan never becomes a parent; later work waits for the stack to merge and starts a new stack directory on Base.
 
-The user, or autopilot, may split, merge, insert, or drop unapproved plans ([Changes](#changes)) whose Branch does not exist, that have no worktree, and that are not stopped. A plan executed once is revised instead, an approved plan stays as it is, and a stopped plan waits until its stop ends ([run-stack.md — Stops](../skills/run-stack/SKILL.md#stops)). A merge never combines a refactor plan with a feature or fix plan ([design-feature.md — Split PRs](../skills/design-feature/SKILL.md#5-split-prs)).
+The user, or autopilot, may split, merge, insert, or drop unapproved plans, including through the choice of which unit of work a stack keeps, ([Changes](#changes)) whose Branch does not exist, that have no worktree, and that are not stopped. A plan executed once is revised instead, an approved plan stays as it is, and a stopped plan waits until its stop ends ([run-stack.md — Stops](../skills/run-stack/SKILL.md#stops)). A merge never combines a refactor plan with a feature or fix plan ([design-feature.md — Split PRs](../skills/design-feature/SKILL.md#5-split-prs)).
 
 The main agent runs `node $DEV_LIB/bin/dev-stack.js` `renumber` and `drop`; the planner writes or folds the plans. The main agent removes a plan only through `drop`, which relabels its log lines.
 

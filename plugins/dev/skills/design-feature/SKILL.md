@@ -81,7 +81,9 @@ For each decision that adds abstraction, a scan or unbounded read, state, a depe
 
 ## 5. Split PRs
 
-A request holding several units of work under [plan.md — Scope](../../rules/plan.md#scope) gets one stack per unit of work, each from its own run. Name them in the brief, design the one the user picks, and report the others. When you decide for the user, design the first in request order and return the others.
+A request holding several units of work under [plan.md — Scope](../../rules/plan.md#scope) gives each unit of work its own route; each plan-backed one gets its own stack from its own design-feature run. Name them in the brief, design the one the user picks, and report the undesigned units of work. When you decide for the user, design the first unit of work in [autopilot.md — Triage](../autopilot/SKILL.md#1-triage)'s order and return the undesigned units of work.
+
+The stack links the issue that describes its unit of work. Each undesigned unit of work goes without an issue, so create-issue makes one, unless an issue the user supplied describes only it.
 
 Within a unit of work, use one plan and one PR unless review needs separable parts or the work holds both a refactor and a feature or fix. Judge by distinct behaviors, contracts, and migration risks, not line count.
 
@@ -102,6 +104,10 @@ Then, from the repository, run `node $DEV_LIB/bin/dev-stack.js check <root plan>
 Revise only an unapproved plan; an approved plan follows [plan.md — Changes](../../rules/plan.md#changes). On NEEDS CHANGES or a stop's findings:
 
 1. Correct each blocking finding within the recorded DDs and the user's answers.
+   - A finding that a plan or the stack holds another unit of work needs a decision under the paragraph below: which unit of work the stack keeps. When you decide for the user, keep the unit of work the stack's `Issue:` and requirement describe, or, when they describe several, the first in [autopilot.md — Triage](../autopilot/SKILL.md#1-triage)'s order.
+   - Then edit each other unit of work out of a plan that also holds the kept one, or return a `drop` for plans that hold only it. Report each removed unit of work to the user, or return it when a task gave you this job.
+   - When a plan holding only another unit of work cannot be dropped under [plan.md — Stacks](../../rules/plan.md#stacks), the stack keeps that unit of work instead. When plans of more than one unit of work cannot be dropped, or an approved plan holds more than one, stop and report it as a decision.
+   - When the stack's `Issue:` describes a removed unit of work and not the kept one, stop and report it as a decision. Otherwise each removed unit of work follows the issue rule in [Split PRs](#5-split-prs).
 2. Rerun the PC Checks the change touches with `dev-check.js pcs <plan> --cwd <checkout> PC-<n> ...`, and the stack check from step 6.
 3. Re-review under [artifact.md — Review](../../rules/artifact.md#review).
 

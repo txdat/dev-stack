@@ -25,6 +25,7 @@ The user invoking or asking for run-stack authorizes create-pr's pushes and pull
      - Under `--auto-approve`, also give it the main agent's choices, labeled as autopilot's, and the statement that it decides for the user under [autopilot.md — Decisions](../autopilot/SKILL.md#decisions).
      - A finding that needs a decision stops the plan, except under `--auto-approve`, where the planner takes it under autopilot.md — Decisions unless that section stops it.
      - For a reshape the planner returns, run its `renumber` or `drop`, resume the planner, then rerun `next`.
+     - Keep each unit of work the planner returns as removed for step 4's report.
    - **execute-feature:** this session first creates the plan's worktree under [plan.md — Worktree](../../rules/plan.md#worktree) when it has none. A subagent, [executor](../../agents/executor.md) where installed, on the model and effort in the skill's frontmatter, then invokes `execute-feature <plan>` in that worktree, with its Branch commits delegated, and returns without starting review-code.
    - **review-code:** the plan's review-code reviewer under artifact.md — Review, with its review-code inputs and round scratch ([plan.md — Review rounds](../../rules/plan.md#review-rounds)). Finalize each round under [review-code.md — Finalize](../review-code/SKILL.md#finalize), which records the verdict.
      - On a pass, end the round. Otherwise follow plan.md — Review rounds for the round's scratches, then repair in the plan's worktree, verify the repair under plan.md — Review rounds, and re-review.
@@ -35,7 +36,7 @@ The user invoking or asking for run-stack authorizes create-pr's pushes and pull
    Invoke each phase skill with the Skill tool, `<phase> <plan path>`, so its gate checks the plan. Without a Skill tool, read `../<phase>/SKILL.md` with the file-read tool, or with `cat` where the harness has no file-read tool, never another shell command, in a message that says `Starting <phase> on <plan path>` and names no other plan. Without subagents, run the phases one at a time here, reviewing directly and saying so.
 3. As each subagent or merge forward returns, finish its step, rerun `next`, and start what became runnable. Never poll; the run ends when nothing is running and step 2 has nothing to start.
 4. Report the tree from `dev-stack.js next <root> --tree` in a text block, or the table from `--md` when the user asks for one. Then group the plans as: for the user, blocked with the reason, waiting on a parent, and done.
-   - Under "for the user", list each approval to give, and each decision with options and a recommendation.
+   - Under "for the user", list each approval to give, each decision with options and a recommendation, and each unit of work removed from the stack, which takes its own route under [plan.md — Scope](../../rules/plan.md#scope).
    - Also list there each stopped plan with its reason, any round such as `3/3`, its open blocking findings, and how it continues under [Continue after a stop](#continue-after-a-stop), with the exact command and full plan path.
    - After create-pr, also list each PR's URL, draft or ready, and, under "for the user", each branch and worktree it kept with its reason, and, under `--auto-approve`, each auto-approved plan.
 
