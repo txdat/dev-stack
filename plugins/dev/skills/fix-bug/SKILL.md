@@ -36,7 +36,10 @@ Rank plausible causes and test the strongest with focused runtime evidence. If c
   - Rank the fix options narrowest first under [design-feature.md — Keep it simple](../design-feature/SKILL.md#4-keep-it-simple), then by blast radius, rollout risk, and effort; a wider option ranks first only when that section's rule keeps it.
   - An option that carries a cost, such as unbounded or repeated work on a production path, ranks below one without it.
 - **Regression test:** the reproduction as a test, with its level, its `scratch-diff` patch, and its failing output; below the reported surface it must still exercise the failure.
-- **Sibling defects:** other paths with the same faulty pattern. Fix them only when the request covers them.
+- **Sibling defects:** other paths with the same faulty pattern. A sibling whose fix changes its own path's code is its own unit of work under [plan.md — Scope](../../rules/plan.md#scope), never in the bug's plan or PR:
+  - When the request does not cover it, it is a follow-up.
+  - When the request covers it, the main agent delivers it as its own unit after the bug's.
+  - A root-cause fix in shared code that the sibling path also calls already covers the sibling, which stays with the bug's change.
 - **Remediation:** data, state, or user impact the fix will not repair, such as a backfill or cache purge. Live operations go in a separate [design-infra.md](../design-infra/SKILL.md) runbook.
 - **Route:** direct edit when [plan.md — Scope](../../rules/plan.md#scope) sends the change to the direct-edit path or calls it contained; plan-backed otherwise. Name the first option's edit points, each a file and symbol or, for a file or symbol the option creates, its path confirmed absent, and the Scope condition that decides the route.
 

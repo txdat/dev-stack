@@ -22,10 +22,13 @@ Before reading the plan's decisions, ACs, and TCs, derive from the Goal, the req
 - **Decisions.** A choice that belongs to the user under [design-feature.md — Brief](../design-feature/SKILL.md#2-brief-the-user) blocks without a DD, or with a DD whose `Choice:` does not name the user or autopilot as its chooser. Never relitigate a DD; check that the plan applies it consistently.
 - **Tests.** Resolve each fixture, derive its expected result from the contract yourself, and check that `Proves:` matches the TC's real purpose. Challenge the set with plausible wrong implementations. To propose a missing scenario, name the obligation it protects, why it is reachable, the wrong behavior current TCs would accept, and a distinguishing fixture with its expected result. Redundant TCs call for consolidation, not a block.
 - **Delivery.** Check step order against the contracts and invariants, step-to-TC mapping, and impacts under [CODING.md — Impact](../../rules/CODING.md#impact). Each PC meets design-feature's PC rules (sections 3 and 6); run the Checks yourself in one batch, `node $DEV_LIB/bin/dev-check.js pcs <plan> --cwd <checkout>`.
-  - For a stacked plan, check its contract PCs against the specs below it under [plan.md — Stacks](../../rules/plan.md#stacks), and that it changes no file that a plan neither below nor above it changes.
+  - For a stacked plan, check its contract PCs against the specs below it under [plan.md — Stacks](../../rules/plan.md#stacks), and that it changes no file that a plan of its stack neither below nor above it changes.
+  - Check that the stack holds one unit of work under [plan.md — Scope](../../rules/plan.md#scope).
+  - Check that no plan changes a file that another unit of the same issue changes while that unit is in delivery, under [plan.md — Stacks](../../rules/plan.md#stacks). A unit is in delivery while it has a plan past `ready` that is not `published`, or an open PR. Report another unit's PR closed unmerged for the user. With `Issue: none`, skip this check.
+  - Read the Status of each plan in the other `docs/plans/<issue>_*` directories. List the open PRs of the issue's units with `gh pr list --state open --search "Refs #<issue>" --limit 200 --json number,body,files`, keeping only PRs whose body has the line `Refs #<issue>`.
   - Check that no plan holds both a refactor and a feature or fix, and that each refactor plan sits below the feature or fix plan that needs it, under [design-feature.md — Split PRs](../design-feature/SKILL.md#5-split-prs).
   - Check that each plan is safe to merge after the plans below it alone, under design-feature.md — Split PRs.
-  - How the work is otherwise divided is the user's choice, or, under autopilot, the planner's; do not review it.
+  - How one unit is otherwise divided into PRs is the user's choice, or, under autopilot, the planner's; do not review it.
 - **Simplicity.** Compare with your sketch. A decision your sketch omits must name a reachable failure it prevents. A narrower variant that meets the same ACs blocks until the plan adopts it or records why it falls short. A reimplemented concept or shared code bent with flags is a finding.
 
 ## 3. Classify and report
@@ -38,6 +41,7 @@ A finding blocks when the defect is in the contract or design:
 - an untraced user decision;
 - a refactor in the same plan as a feature or fix, or a refactor plan not below the feature or fix plan that needs it;
 - a plan not safe to merge after the plans below it alone;
+- a plan or stack holding more than one unit of work, or changing a file that another unit in delivery changes (section 2);
 - a wrong implementation that every TC accepts.
 
 An implementation mistake that an existing TC would catch during test-first execution is a non-blocking risk; name that TC. Optional hardening and redundant TCs never block.

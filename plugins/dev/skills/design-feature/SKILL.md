@@ -32,7 +32,7 @@ Before creating the plan file, send one brief and wait for the answer:
 
   | # | Choice | Options | Tradeoffs | Recommendation |
   |---|--------|---------|-----------|----------------|
-- **Stack:** <prN — branch — parent — outcome, root first; omit for one PR>
+- **Stack:** <per unit of work: its name, then prN — branch — parent — outcome, root first; omit the plan list for a one-PR unit>
 
 Decisions that affect behavior, scope, contracts, the data model, dependencies, or cost belong to the user. List each with one recommendation and its options, among them the narrowest variant that meets the whole requirement under [Keep it simple](#4-keep-it-simple), even when you do not recommend it. Dropping or narrowing anything the user asked for also needs the user's decision.
 
@@ -80,19 +80,23 @@ For each decision that adds abstraction, a scan or unbounded read, state, a depe
 
 ## 5. Split PRs
 
-Use one plan and one PR unless review needs separable parts or the work holds both a refactor and a feature or fix; judge by distinct behaviors, contracts, and migration risks, not line count.
+A request holding several units of work under [plan.md — Scope](../../rules/plan.md#scope) gets one stack per unit, each in its own directory; the brief names the units. Within one unit, use one plan and one PR unless review needs separable parts or the work holds both a refactor and a feature or fix; judge by distinct behaviors, contracts, and migration risks, not line count.
 
-A refactor is a restructuring of existing code that preserves behavior and could merge alone on Base. When the work holds both a refactor and a feature or fix, the refactor is its own `Type: refactor` plan, below the feature or fix plan that needs it; never put both in one plan. Removing code that the feature or fix replaces or leaves unused belongs to the feature or fix plan.
+A refactor is a restructuring of existing code that preserves behavior and could merge alone on Base. A refactor that a feature or fix needs stays in that unit, as its own `Type: refactor` plan below the feature or fix plan; never put both in one plan. A refactor nothing else needs is its own unit. Removing code that the feature or fix replaces or leaves unused belongs to the feature or fix plan.
 
 Each further PR is a plan stacked on the one it needs, correct and safe to merge after its parent alone, with incomplete behavior unexposed. The stack is dependency order and merge order.
 
-Propose the stack in the brief; beyond the refactor split, the user chooses the split, or you when the task says you decide for the user. Write its plans root first under [plan.md — Stacks](../../rules/plan.md#stacks); a later split, merge, insert, or drop follows that section.
+When two units change a common file, the brief orders them, and the later unit waits under [plan.md — Stacks](../../rules/plan.md#stacks). Its plans, when already designed, stay in `planning` until then.
+
+Propose the stack in the brief; beyond the unit and refactor splits, the user chooses the split, or you when the task says you decide for the user. Write its plans root first under [plan.md — Stacks](../../rules/plan.md#stacks); a later split, merge, insert, or drop follows that section.
 
 ## 6. Finish
 
 Link the issue the user supplied, or record `Issue: none` and `0` in the directory name. Before handoff, run every PC Check in one batch, `node $DEV_LIB/bin/dev-check.js pcs <plan> --cwd <checkout>`, against the inspected branch: the PR target, or Base while that branch does not exist. A Check may fail only when an earlier step establishes its fact; read each FAIL against that step. Save the plan at its [plan.md — Artifact](../../rules/plan.md#artifact) path with `Status: planning`.
 
-Then, from the repository, run `node $DEV_LIB/bin/dev-stack.js check <root plan>`: the review-feature gate, minus its parent-approval and stop checks, on every plan in the stack not yet approved. Fix each reported block within the recorded DDs and rerun until every plan passes, under the attempt limit in [CORE.md — Work](../../rules/CORE.md#work). A pass proves shape, not correctness. Hand the stack to [review-feature.md](../review-feature/SKILL.md) only after it passes.
+Then, from the repository, run `node $DEV_LIB/bin/dev-stack.js check <root plan>` for each unit's stack: the review-feature gate, minus its parent-approval and stop checks, on every plan in the stack not yet approved. Fix each reported block within the recorded DDs and rerun until every plan passes, under the attempt limit in [CORE.md — Work](../../rules/CORE.md#work). A pass proves shape, not correctness.
+
+Hand each stack, except a waiting unit's, to [review-feature.md](../review-feature/SKILL.md) only after it passes. Report each waiting unit's root plan with the earlier unit it waits on.
 
 ## 7. Revise after review
 
