@@ -2,15 +2,18 @@
 // commands' table, parsing, and output shaping. No Node and no engine API: each adapter supplies its
 // own IO, so every adapter, core/gate-check.ts, and core/stack-command.ts import it alike.
 
-type Sub = "next" | "stack" | "check" | "review" | "stop" | "resume" | "reopen";
+type Sub = "next" | "tree" | "stack" | "check" | "review" | "stop" | "resume" | "reopen";
 
-export type Parsed = { argv: [sub: Sub, plan: string, ...rest: string[]] } | { usage: true };
+export type Parsed = { argv: [sub: Sub, arg: string, ...rest: string[]] } | { usage: true };
 
 export type Command = {
   name: string;
   description: string;
   argumentHint: string;
   parse: (text: string) => Parsed;
+  // Whether argv[1] is a plan path, which runCommand makes absolute before dev-stack.ts reads it.
+  // A command whose argument is not a path, such as tree's issue, passes false.
+  planPath?: boolean;
   // A write changes the plan or the stack's log. It runs only from the user's own input, and
   // tells the model with `note`, so a later run-stack turn knows of it. It waits for the turn to end,
   // since a running turn reads those files; a read runs mid-turn, to show progress while run-stack
@@ -99,6 +102,13 @@ export const COMMANDS: readonly Command[] = [
       if (!isPlan(spec)) return { usage: true };
       return { argv: view ? ["next", spec, view] : ["next", spec] };
     },
+  },
+  {
+    name: "dev-stack-tree",
+    description: "Show one issue's stacks, each as its own tree, read-only (dev-stack.js tree)",
+    argumentHint: "<issue>",
+    parse: (text) => (/^#?[0-9]+$/.test(text) ? { argv: ["tree", text] } : { usage: true }),
+    planPath: false,
   },
   {
     name: "dev-stack-list",
@@ -210,8 +220,9 @@ export const runCommand = (
   const parsed = command.parse(args.trim());
   if ("usage" in parsed) return { text: usage(command) };
   const root = io.plansRoot();
-  const [sub, plan, ...rest] = parsed.argv;
-  const argv = [sub, root ? absolute(plan, root, io.cwd) : plan, ...rest];
+  const [sub, arg, ...rest] = parsed.argv;
+  const resolved = command.planPath === false || !root ? arg : absolute(arg, root, io.cwd);
+  const argv = [sub, resolved, ...rest];
   try {
     const ran = io.devStack(argv);
     const out = ran.stdout.trimEnd();

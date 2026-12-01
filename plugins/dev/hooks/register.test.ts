@@ -152,6 +152,7 @@ test("reads run mid-turn and writes wait for the turn", async ($, on) => {
   await $.session.start({ cwd: "/", surface: "terminal", isInteractive: true });
   expect(specs).toEqual([
     { name: "dev-stack-next", immediate: true },
+    { name: "dev-stack-tree", immediate: true },
     { name: "dev-stack-list", immediate: true },
     { name: "dev-stack-check", immediate: true },
     { name: "dev-stack-review", immediate: undefined },
