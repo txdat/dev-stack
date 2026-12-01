@@ -22,7 +22,7 @@ flowchart TD
   ISS -- "direct edit" --> WT
 
   subgraph PLAN["Step 2: Deliver, plan-backed"]
-    DF["design-feature, decided under Decisions"] --> RS
+    DF["design-feature, decided under Decisions: one stack per unit"] --> RS
     subgraph RS["run-stack --auto-approve"]
       RF[review-feature] -- "needs-changes" --> RV[revise] --> RF
       RF -- ready --> AA[auto-approved] --> EF[execute-feature]
@@ -30,6 +30,8 @@ flowchart TD
       RC -- "needs-changes" --> RP[code repairs] --> RC
       RC -- pass --> CP["create-pr: draft PRs, publish, remove worktrees"]
     end
+    CP --> NS{"another stack from design-feature?"}
+    NS -- "yes: run-stack on its root" --> RF
   end
 
   subgraph DIRECT["Step 2: Deliver, direct edit"]
@@ -55,9 +57,11 @@ flowchart TD
   EX & FIX -- "Failed fixes: 3/3" --> STOP2
   EX -- "no narrower change meets the requirement" --> STOP2
 
-  CP --> FIN
-  PUB --> FIN
-  FIN["Step 3: Finish: remove worktrees, report triage, PRs, findings and fixes, decisions, what needs the user"]
+  NS -- no --> NU{another unit of the input?}
+  PUB --> NU
+  NU -- "yes: next unit, same issue" --> T2
+  NU -- no --> FIN
+  FIN["Step 3: Finish: remove worktrees, report triage, PRs, findings and fixes, the trees from dev-stack.js tree for the issue, decisions, what needs the user"]
   STOP1 & STOP2 --> HO["handoff; resume with the user's answers"]
 
   classDef triage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
@@ -68,8 +72,8 @@ flowchart TD
   classDef done fill:#ccfbf1,stroke:#0d9488,color:#134e4a
   classDef io fill:#f1f5f9,stroke:#475569,color:#0f172a
   class IN io
-  class T1,T2,FB,LOC,RT,ISS triage
-  class DF,RV,AA,EF,RP plan
+  class T1,T2,FB,LOC,RT,ISS,NU triage
+  class DF,RV,AA,EF,RP,NS plan
   class WT,EX,FIX,PUB direct
   class RF,RC,PRV,RCH,RRE review
   class STOP1,STOP2,HO stop

@@ -9,11 +9,11 @@ effort: medium
 
 Take one issue or requirement through triage and delivery to draft PRs. Pass the issue or requirement, or, after a stop, its handoff path and the user's answers ([Resume](#resume)); any other option or value is reported before triage, and nothing starts. Invoking it authorizes the issues it creates, pushes without force, draft PRs, and `auto-approved` plans; never set `Status: approved`, which is the user's.
 
-This session is the main agent. It locates edit points, routes, decides under [Decisions](#decisions) every question the stack's planner does not, and runs run-stack, create-issue, create-pr, and every worktree, push, PR, and merge forward itself. Subagents commit and create or remove scratch worktrees only where their skill or step delegates it. `Status:` changes stay with the phase that owns them under [plan.md — Sequence](../../rules/plan.md#sequence).
+This session is the main agent. It locates edit points, routes, decides under [Decisions](#decisions) every question the planner does not, and runs run-stack, create-issue, create-pr, and every worktree, push, PR, and merge forward itself. Subagents commit and create or remove scratch worktrees only where their skill or step delegates it. `Status:` changes stay with the phase that owns them under [plan.md — Sequence](../../rules/plan.md#sequence).
 
 Every other step runs in a subagent built from its row in [Handoffs](#handoffs):
 
-- Each subagent is fresh, except that one planner serves the stack's design-feature and every revise step after it, and reviewers are kept under [artifact.md — Review](../../rules/artifact.md#review).
+- Each subagent is fresh, except that one planner serves each design-feature run and every revise step on the stacks it returns, and reviewers are kept under [artifact.md — Review](../../rules/artifact.md#review).
 - Where an agent is not installed, the general-purpose agent gets that agent's md file as its instructions and the same row.
 
 Without subagents, run each step here, one at a time, and say so.
@@ -25,7 +25,7 @@ Each prompt names the agent's job, gives [CODING.md](../../rules/CODING.md), the
 | Step | Agent, job; model of | Inputs | Delegated | Off-limits | Returns |
 |---|---|---|---|---|---|
 | fix-bug | [inspector](../../agents/inspector.md); fix-bug | report or issue, expected and actual behavior, where it was seen; that autopilot decides for the user under [Decisions](#decisions), so none needs confirming | fix-bug's scratch, `/tmp` | applying a fix, commits, refs, plan worktrees, shared-environment writes | whether it reproduced, mechanism support, the Proposal, regression patch path, with its other `/tmp` files removed |
-| design-feature | [planner](../../agents/planner.md), Design; design-feature | requirement, `#N`, the triage type, for a bug `Type: fix` with the Proposal and patch path, the user's answers labeled as the user's, any branch names passed as taken, which the plan's `Branch:` must differ from, that it decides for the user under [Decisions](#decisions) | plan files at their [plan.md — Artifact](../../rules/plan.md#artifact) path | code, tests, Git, worktrees, `dev-stack.js` writes, `approved` or `auto-approved` | plan paths with Status, check results, each decision it took with its options and follow-ups, any `renumber` or `drop` a reshape needs, each question Decisions stops on with options and a recommendation |
+| design-feature | [planner](../../agents/planner.md), Design; design-feature | requirement, `#N`, the triage type, for a bug `Type: fix` with the Proposal and patch path, the user's answers labeled as the user's, any branch names passed as taken, which the plan's `Branch:` must differ from, that it decides for the user under [Decisions](#decisions) | plan files at their [plan.md — Artifact](../../rules/plan.md#artifact) path | code, tests, Git, worktrees, `dev-stack.js` writes, `approved` or `auto-approved` | each stack's root and plan paths with Status, check results, each decision it took with its options and follow-ups, any `renumber` or `drop` a reshape needs, each question Decisions stops on with options and a recommendation |
 | direct edit | [executor](../../agents/executor.md), Chunk; execute-feature | the change and chosen option; exclusive files: the edit points and test files from triage's Locate step, each as its absolute path under the worktree; the Route row that decided it; the worktree's absolute path and branch; for a bug, the regression patch; each other decision taken for it under [Decisions](#decisions); the verification in step 2 | commits on that branch, in that worktree; the revert-and-restore in step 2 | push, PRs, other branches, creating or removing worktrees; in the main root, any edit, command, or Git operation | files changed, commit SHAs, each check with its result, anything unresolved; for a direct edit only: for a code change, its revert-and-restore run, and any change that needs a file outside its exclusive files or, when Route row 5 decided it, is not contained under [plan.md — Scope](../../rules/plan.md#scope), unfixed |
 | code repairs | executor, Chunk; execute-feature | each blocking review-code finding with any repro, exclusive files, each as its absolute path under the worktree, the worktree's absolute path, Branch, and round; verification under [plan.md — Review rounds](../../rules/plan.md#review-rounds) | commits on that Branch, the verification's `-fix` scratch | the plan and its tests, push, merges, creating or removing worktrees other than the `-fix` scratch; in the main root, any edit, command, or Git operation | as for direct edit, with each finding's rerun result |
 | review fixes | executor, Chunk; execute-feature | the direct edit's blocking review-change findings with their evidence; exclusive files: the direct edit's exclusive files plus each finding's cited files, each as its absolute path under the worktree; the worktree's absolute path and branch; each decision passed to the direct edit or to an earlier review-fixes chunk; the verification in step 2 | commits on that branch in that worktree, including its test files named among the exclusive files; the revert-and-restore in step 2 | push, merges, other branches, creating or removing worktrees; in the main root, any edit, command, or Git operation | as for direct edit, with each finding's rerun result and, for a finding about code behavior, its revert-and-restore run; a finding whose fix needs a behavior, contract, or scope choice, unfixed, with options as in [design-feature.md — Brief the user](../design-feature/SKILL.md#2-brief-the-user) |
@@ -57,9 +57,9 @@ Each prompt names the agent's job, gives [CODING.md](../../rules/CODING.md), the
 
 ## 2. Deliver
 
-**Plan-backed.** Run design-feature with the current unit's requirement, the issue, and for a bug `Type: fix` with the proposal and its regression patch. It decides its own questions under [Decisions](#decisions) and returns the stack; a question it returns is a stop under Decisions. Keep it for run-stack's revise steps.
+**Plan-backed.** Run design-feature with the current unit's requirement, the issue, and for a bug `Type: fix` with the proposal and its regression patch. It decides its own questions under [Decisions](#decisions) and returns one stack per unit of work it finds ([design-feature.md — Split PRs](../design-feature/SKILL.md#5-split-prs)); a question it returns is a stop under Decisions. Keep it for run-stack's revise steps.
 
-Run [run-stack](../run-stack/SKILL.md) `<root> --auto-approve`, which publishes the stack as draft PRs and removes its worktrees once every plan is `reviewed`.
+For each stack in the order design-feature returns them, run [run-stack](../run-stack/SKILL.md) `<root> --auto-approve`. It publishes that stack as draft PRs and removes its worktrees once every plan is `reviewed`. Each stack is its own unit of work, which triage did not split out; it keeps the current unit's `Triage` section and route and is not triaged again.
 
 Plan-backed delivery also handles these cases:
 
@@ -109,7 +109,7 @@ Any other outcome is a stop and ends the run with its worktrees kept. That cover
 
 On a stop, write a [handoff](../handoff/SKILL.md) recording the input, the options, the type and route with their reasons, the step that stopped, and any `Failed fixes: <n>/<limit>`. Also record:
 
-- for a plan-backed run, the root plan path, or, before any plan is saved, the planner's open questions with their options;
+- for a plan-backed run, each stack's root plan path, marking the roots run-stack has not run on, or, before any plan is saved, the planner's open questions with their options;
 - for a direct edit, its edit points and test files, worktree, branch, any PR, its review-change round, and its open blocking findings with their evidence;
 - for a resume's failed `remove` or `git branch -m`, that step, whether `remove` succeeded, and the route as plan-backed by the user's answer;
 - for a split input, the issue's `#N`, the undelivered units, and each delivered unit's worktree, branch, and PR;
@@ -120,15 +120,19 @@ Report:
 - the issue, and each unit's `Triage` section;
 - after a route switch on resume, any kept `<branch>-direct` branch and any draft PR the direct edit opened;
 - each PR's URL, and each branch or worktree that removal kept, with its reason;
-- the review-change findings with their fixes, and run-stack's report when it ran.
+- the review-change findings with their fixes;
+- when run-stack ran, each run-stack's report with its plans grouped, without its tree;
+- when run-stack ran, the trees from `node $DEV_LIB/bin/dev-stack.js tree <issue>` in one text block:
+  - list below it each stack directory this run worked on, and any error `tree` prints;
+  - direct-edit units have no stack, so they are not in it.
 
-List every decision taken for the user in one table for the user to audit, with columns Decision, Options, Why, and Plan. The table lists each `DD-*` whose Choice ends `by autopilot`, from every plan in the stack, then each decision recorded only in the report.
+List every decision taken for the user in one table for the user to audit, with columns Decision, Options, Why, and Plan. The table lists each `DD-*` whose Choice ends `by autopilot`, from every plan in each stack this run worked on, then each decision recorded only in the report.
 
 Then list what needs the user: each stop's reason, options, and recommendation, with any round such as `3/3` and any `Failed fixes: <n>/<limit>`, and the handoff path. CI follows CORE.md — Work: cite known results or report it unverified.
 
 ## Decisions
 
-The stack's planner, or this session without subagents, applies this section to the questions its design-feature and revise steps raise; the main agent applies it to every other.
+The planner, or this session without subagents, applies this section to the questions its design-feature and revise steps raise; the main agent applies it to every other.
 
 On a question from triage, a subagent, or a review, or a stop under [plan.md — Changes](../../rules/plan.md#changes):
 
@@ -153,12 +157,13 @@ Stop for the user only when:
 
 ## Resume
 
-A resume is `/dev:autopilot <handoff path> <answers>`. It takes the options and state from the handoff and checks them against Git, `gh`, and, for a plan-backed run with a saved root, `dev-stack.js next <root>`; a mismatch is reported, and nothing starts. Otherwise it continues at the step that stopped, with the answers labeled as the user's:
+A resume is `/dev:autopilot <handoff path> <answers>`. It takes the options and state from the handoff and checks them against Git, `gh`, and, for a plan-backed run with saved roots, `dev-stack.js next <root>` on each; a mismatch is reported, and nothing starts. Otherwise it continues at the step that stopped, with the answers labeled as the user's:
 
 - **Triage:** rerun step 1 on the stopped unit of a split input, or on the input, skipping create-issue when the handoff has `#N`.
-- **Split input:** after the stopped unit completes, start each undelivered unit at step 1 in turn, skipping create-issue.
+- **Split input:** after the stopped unit completes, including its remaining stacks, start each undelivered unit at step 1 in turn, skipping create-issue.
 - **Plan-backed, before any plan is saved:** resume design-feature, or rerun it with the answers when its planner is gone.
 - **Plan-backed, before publication:** run-stack's revise step, under the rules below.
+- **Several stacks:** after the stopped stack is published, run step 2's run-stack on each root the handoff marks as one run-stack has not run on, in turn.
 - **Direct edit:** continue at the step that stopped, reusing its worktree, branch, and any PR. An answer that chooses plan-backed instead switches the route in these steps, in order:
   1. Remove the worktree under [plan.md — Worktree](../../rules/plan.md#worktree).
   2. When `remove` reports the branch kept, rename it to `<branch>-direct` with `git branch -m`, so no plan Branch reattaches it.
