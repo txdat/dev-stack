@@ -1,31 +1,31 @@
 // The views of dev-stack next (stack.ts): `--tree` prints its rows as a tree and `--md` as a
-// Markdown table, both with a dot per status and a mark per action.
+// Markdown table, both with a status symbol and a mark per action.
 
 import { b } from "./bytes.ts";
 
-const DOT: Readonly<Record<string, string>> = Object.fromEntries(
+const STATUS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries({
-    planning: "⚪",
+    planning: "🟡",
     "needs-changes": "🟠",
-    ready: "🔘",
-    approved: "🔵",
-    "auto-approved": "🔷",
-    implemented: "🟡",
-    reviewed: "🟢",
-    published: "🟣",
+    ready: "🟢",
+    approved: "🟣",
+    "auto-approved": "🔵",
+    implemented: "🟩",
+    reviewed: "🟦",
+    published: "🟪",
   }).map(([k, v]) => [k, b(v)]),
 );
 const MARK: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries({
-    "review-feature": "➡️",
-    "execute-feature": "➡️",
-    "review-code": "➡️",
-    "create-pr": "➡️",
+    "review-feature": "▶️",
+    "execute-feature": "▶️",
+    "review-code": "▶️",
+    "create-pr": "▶️",
     "merge-forward": "🔀",
     revise: "📝",
     "wait-user": "👤",
     "wait-parent": "⏳",
-    blocked: "⛔",
+    blocked: "🚫",
     stopped: "🛑",
     done: "✅",
   }).map(([k, v]) => [k, b(v)]),
@@ -52,7 +52,7 @@ export const mdView = (rows: readonly string[], pre: string): string => {
   let out = "| plan | status | parent | action | reason |\n|---|---|---|---|---|\n";
   for (const row of rows) {
     const f = row.split("\t").map((x) => short(x, pre).replace(/\|/g, "\\|"));
-    out += `| ${f[0] ?? ""} | ${marked(f[1] ?? "", DOT)} | ${f[2] ?? ""} | ${marked(f[3] ?? "", MARK)} | ${f[4] ?? ""} |\n`;
+    out += `| ${f[0] ?? ""} | ${marked(f[1] ?? "", STATUS)} | ${f[2] ?? ""} | ${marked(f[3] ?? "", MARK)} | ${f[4] ?? ""} |\n`;
   }
   return out;
 };
@@ -71,7 +71,7 @@ export const treeView = (rows: readonly string[], pre: string): string => {
       kids.set(p, [...(kids.get(p) ?? []), i]);
     }
     line[i] =
-      `${plan} ${marked(status, DOT)}  ${marked(action, MARK)}${reason === "-" ? "" : ` ${b("—")} ${reason}`}`;
+      `${plan} ${marked(status, STATUS)}  ${marked(action, MARK)}${reason === "-" ? "" : ` ${b("—")} ${reason}`}`;
   });
   let out = "";
   const show = (i: number, lead: string, branch: string, below: string): void => {
