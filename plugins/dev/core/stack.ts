@@ -52,7 +52,7 @@ const USAGE = [
   "instead, and --md as a Markdown table, both with a shape per status and a mark",
   b("per action: 🟡 planning, 🟠 needs-changes, 🟢 ready, 🟣 approved, 🔵"),
   b("auto-approved, 🟩 implemented, 🟦 reviewed, 🟪 published; ▶️ a runnable phase,"),
-  b("🔀 merge-forward, 📝 revise, 👤 wait-user, ⏳ wait-parent, 🚫 blocked,"),
+  b("🔀 merge-forward, 📝 revise, 👤 wait-user, ⏳ wait-parent, ❌ blocked,"),
   b("🛑 stopped, ✅ done. A field that is '-' alone is none."),
   "review sets Status to the review-feature verdict, ready or needs-changes,",
   "and Spec to its hash of the current spec, and logs the round <k>/<limit>;",

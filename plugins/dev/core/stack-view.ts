@@ -25,7 +25,7 @@ const MARK: Readonly<Record<string, string>> = Object.fromEntries(
     revise: "📝",
     "wait-user": "👤",
     "wait-parent": "⏳",
-    blocked: "🚫",
+    blocked: "❌",
     stopped: "🛑",
     done: "✅",
   }).map(([k, v]) => [k, b(v)]),
