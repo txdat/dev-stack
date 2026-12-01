@@ -19,7 +19,7 @@ When `gh pr list --base <head> --state open` lists PRs stacked on it, they keep 
 
 ## 2. Rules
 
-The project's atomic-PR rules, from its AGENTS.md, CLAUDE.md, or the docs they reference, decide what one PR holds. Without them:
+The project's atomic-PR rules, from its AGENTS.md, CLAUDE.md, or the docs they reference, decide what one PR holds, never two units of work under [plan.md — Scope](../../rules/plan.md#scope). Without them:
 
 - One PR delivers one independent behavior with its tests, docs, and version notes.
 - These come apart, the prerequisite first: a behavior-preserving refactor from the change it enables; a flag, contract, schema, or generated code from its consumers; a data migration or dependency upgrade from the rest.
@@ -48,7 +48,7 @@ When PRs are stacked on the original and the slices form more than one stack, st
 
 If the diff is already one atomic PR, say so and stop.
 
-Approval authorizes the pushes, the draft PRs, the listed merges and retargets, and closing the original; any change to the slicing needs approval again.
+Approval authorizes the pushes, the draft PRs, the listed merges, retargets, and issues, and closing the original; any change to the slicing needs approval again.
 
 ## 4. Build
 

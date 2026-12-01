@@ -81,9 +81,9 @@ For each decision that adds abstraction, a scan or unbounded read, state, a depe
 
 ## 5. Split PRs
 
-A request holding several units of work under [plan.md — Scope](../../rules/plan.md#scope) gives each unit of work its own route; each plan-backed one gets its own stack from its own design-feature run. Name them in the brief, design the one the user picks, and report the undesigned units of work. When you decide for the user, design the first unit of work in [autopilot.md — Triage](../autopilot/SKILL.md#1-triage)'s order and return the undesigned units of work.
+A request holding several units of work under [plan.md — Scope](../../rules/plan.md#scope) gives each unit of work its own route; each plan-backed one gets its own stack from its own design-feature run. Name them in the brief, design the one the user picks, and report the undesigned units of work. When you decide for the user, design the unit of work the supplied issue describes, else the first in [autopilot.md — Triage](../autopilot/SKILL.md#1-triage)'s order, and return the undesigned units of work.
 
-The stack links the issue that describes its unit of work. Each undesigned unit of work goes without an issue, so create-issue makes one, unless an issue the user supplied describes only it.
+The stack links the supplied issue only when it describes the stack's unit of work. Report or return each undesigned unit of work with the supplied issue when it describes only that unit of work, else with none; design-feature never runs create-issue.
 
 Within a unit of work, use one plan and one PR unless review needs separable parts or the work holds both a refactor and a feature or fix. Judge by distinct behaviors, contracts, and migration risks, not line count.
 
@@ -95,7 +95,7 @@ Propose the stack in the brief; beyond the refactor split, the user chooses the 
 
 ## 6. Finish
 
-Link the issue the user supplied, or record `Issue: none` and `0` in the directory name. Before handoff, run every PC Check in one batch, `node $DEV_LIB/bin/dev-check.js pcs <plan> --cwd <checkout>`, against the inspected branch: the PR target, or Base while that branch does not exist. A Check may fail only when an earlier step establishes its fact; read each FAIL against that step. Save the plan at its [plan.md — Artifact](../../rules/plan.md#artifact) path with `Status: planning`.
+Link the issue [Split PRs](#5-split-prs) assigns the stack, or record `Issue: none` and `0` in the directory name. Before handoff, run every PC Check in one batch, `node $DEV_LIB/bin/dev-check.js pcs <plan> --cwd <checkout>`, against the inspected branch: the PR target, or Base while that branch does not exist. A Check may fail only when an earlier step establishes its fact; read each FAIL against that step. Save the plan at its [plan.md — Artifact](../../rules/plan.md#artifact) path with `Status: planning`.
 
 Then, from the repository, run `node $DEV_LIB/bin/dev-stack.js check <root plan>`: the review-feature gate, minus its parent-approval and stop checks, on every plan in the stack not yet approved. Fix each reported block within the recorded DDs and rerun until every plan passes, under the attempt limit in [CORE.md — Work](../../rules/CORE.md#work). A pass proves shape, not correctness. Hand the stack to [review-feature.md](../review-feature/SKILL.md) only after it passes.
 

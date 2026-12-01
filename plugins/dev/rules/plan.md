@@ -136,7 +136,9 @@ A child uses the parent's Base. Its review requires the parent `approved` or lat
 
 The stack publishes at once as the last step: when every plan in it is `reviewed`, create-pr runs once, on the root, and publishes every plan. A published plan never becomes a parent; later work waits for the stack to merge and starts a new stack directory on Base.
 
-The user, or autopilot, may split, merge, insert, or drop unapproved plans, including through the choice of which unit of work a stack keeps, ([Changes](#changes)) whose Branch does not exist, that have no worktree, and that are not stopped. A plan executed once is revised instead, an approved plan stays as it is, and a stopped plan waits until its stop ends ([run-stack.md — Stops](../skills/run-stack/SKILL.md#stops)). A merge never combines a refactor plan with a feature or fix plan ([design-feature.md — Split PRs](../skills/design-feature/SKILL.md#5-split-prs)).
+The user, or autopilot, may split, merge, insert, or drop unapproved plans ([Changes](#changes)) whose Branch does not exist, that have no worktree, and that are not stopped. A plan executed once is revised instead, an approved plan stays as it is, and a stopped plan waits until its stop ends ([run-stack.md — Stops](../skills/run-stack/SKILL.md#stops)). A merge never combines a refactor plan with a feature or fix plan ([design-feature.md — Split PRs](../skills/design-feature/SKILL.md#5-split-prs)).
+
+The user's or autopilot's choice of which unit of work a stack keeps authorizes such a drop.
 
 The main agent runs `node $DEV_LIB/bin/dev-stack.js` `renumber` and `drop`; the planner writes or folds the plans. The main agent removes a plan only through `drop`, which relabels its log lines.
 
