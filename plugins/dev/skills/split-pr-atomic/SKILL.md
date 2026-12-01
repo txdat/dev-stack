@@ -1,13 +1,13 @@
 ---
 name: split-pr-atomic
-description: "On explicit request only, split one open PR into a stack of atomic PRs that together carry exactly its diff, then close the original with a link to them."
+description: "On explicit request only, split one open PR into atomic PRs, one stack per unit of work, that together carry exactly its diff, then close the original with a link to them."
 model: opus
 effort: medium
 ---
 
 # /split-pr-atomic — Split a PR into Atomic PRs
 
-Split one open PR into a stack of smaller PRs that together carry exactly its diff, then close the original with a link to them. Run only on the user's explicit request; no phase starts or suggests it. Write PR bodies and comments under [artifact.md — Naming and language](../../rules/artifact.md#naming-and-language).
+Split one open PR into smaller PRs, one stack per unit of work, that together carry exactly its diff, then close the original with a link to them. Run only on the user's explicit request; no phase starts or suggests it. Write PR bodies and comments under [artifact.md — Naming and language](../../rules/artifact.md#naming-and-language).
 
 Pass a PR number or URL, or a `published` plan path, whose PR is `gh pr list --head <Branch> --state open`. A published plan is frozen ([plan.md — Sequence](../../rules/plan.md#sequence)): read it, never edit it or run `dev-stack.js` or `dev-publish.js` on it. Slices are PRs, not plans.
 
@@ -17,40 +17,42 @@ Run `gh pr view <PR> --json number,url,state,title,body,author,isCrossRepository
 
 ## 2. Rules
 
-The project's atomic-PR rules, from its AGENTS.md, CLAUDE.md, or the docs they reference, decide what one PR holds. Without them:
+Whatever the project's rules say, no slice holds two units of work under [plan.md — Scope](../../rules/plan.md#scope). A PR holding several units splits into one chain of slices per unit. The main agent stops when such a PR has PRs stacked on it, since a stacked PR cannot target two chains. It also stops when two of its units change a common file, per-PR artifact files included, which [plan.md — Stacks](../../rules/plan.md#stacks) orders.
 
-- One PR delivers one independent behavior with its tests, docs, and version notes.
+The project's atomic-PR rules, from its AGENTS.md, CLAUDE.md, or the docs they reference, decide what one PR of a unit holds. Without them:
+
+- One PR carries its behavior's tests, docs, and version notes.
 - These come apart, the prerequisite first: a behavior-preserving refactor from the change it enables; a flag, contract, schema, or generated code from its consumers; a data migration or dependency upgrade from the rest.
 - Call-sites that must change together for one behavior to stay consistent stay together; say what splitting them would break.
 - Each PR meets the merge rule of [design-feature.md — Split PRs](../design-feature/SKILL.md#5-split-prs), with the PRs below it in place of parent plans.
 
 ## 3. Propose
 
-Assign every hunk to exactly one slice, in dependency order; tests go with the behavior they prove. A rename, a binary file, or a mode change is one unit in one slice. Show the user, then wait:
+Assign every hunk to exactly one slice, in dependency order; tests go with the behavior they prove. A rename, a binary file, or a mode change goes whole into one slice. Show the user, then wait:
 
-| Slice | Branch | Base | Goal | Files/hunks | Tests | Why it stands alone; why not split further |
-|---|---|---|---|---|---|---|
+| Unit | Slice | Branch | Base | Goal | Files/hunks | Tests | Why it stands alone; why not split further |
+|---|---|---|---|---|---|---|---|
 
-Add a column for each field the project's atomic-PR rules require of every PR, such as an atomic ID, acceptance criteria, or rollback. Branches follow the project's convention, else `<head>-s<k>`. Slice 1 targets the original base; each later slice targets the one before it.
+Add a column for each field the project's atomic-PR rules require of every PR, such as an atomic ID, acceptance criteria, or rollback. Branches follow the project's convention, else `<head>-s<k>`. Each unit's first slice targets the original base; each later slice targets the slice before it in its unit.
 
 Also list:
 
 - any **glue** a slice needs to build that the diff lacks, with the later slice that removes it;
-- any **per-PR artifact** the project requires in every PR, such as a version bump, with how it is handled and the lines it leaves in `git diff H <last slice>`;
+- any **per-PR artifact** the project requires in every PR, such as a version bump, with how it is handled and the lines it leaves in the final tree (step 5);
 - each stacked PR's merge of the last slice and retarget onto it;
 - the author, when it is not the active `gh` user.
 
-If the diff is already one atomic unit, say so and stop.
+If the diff already fits one PR, say so and stop.
 
 Approval authorizes the pushes, the draft PRs, the listed merges and retargets, and closing the original; any change to the slicing needs approval again.
 
 ## 4. Build
 
-Create the worktree with `node $DEV_LIB/bin/dev-worktree.js create <issue>_<slug>-split <slice 1 branch> M`, taking `<issue>_<slug>` from the plan directory, else `0_pr<number>`. Link dependencies with `link-deps` under [plan.md — Worktree](../../rules/plan.md#worktree). Branch each later slice from the one before it with `git switch -c`.
+Create the worktree with `node $DEV_LIB/bin/dev-worktree.js create <issue>_<slug>-split <first unit's first slice branch> M`, taking `<issue>_<slug>` from the plan directory, else `0_pr<number>`. Link dependencies with `link-deps` under [plan.md — Worktree](../../rules/plan.md#worktree). Branch each later slice from the slice before it in its unit, and each other unit's first slice from `M`, with `git switch -c`.
 
-Build each slice from its units:
+Build each slice path by path:
 
-- When all of a unit's remaining changes belong to this slice, take it whole with `git checkout H -- <path>`, with `git rm` for a deletion or a rename's old path.
+- When all of a path's remaining changes belong to this slice, take it whole with `git checkout H -- <path>`, with `git rm` for a deletion or a rename's old path.
 - Otherwise cut `git diff --binary HEAD H -- <path>` to this slice's hunks under `/tmp` and `git apply --index` it.
 
 Add nothing beyond the approved glue and artifacts. Commit under the project's conventions, reusing the original messages where they fit. Never rebase or force-push, and never touch the original branch.
@@ -59,7 +61,8 @@ Add nothing beyond the approved glue and artifacts. Commit under the project's c
 
 1. **Baseline.** Run the project's local checks, with the tests affected by the whole PR under [CODING.md — Tests](../../rules/CODING.md#tests), at `H` in `dev-worktree.js scratch <name> H`, then `scratch-remove` it. A check already failing there does not count against a slice.
 2. **Slices.** At each slice tip, run the project's local checks, the slice's tests, and affected tests. Run a behavior slice's new tests at the slice below in `dev-worktree.js scratch <name> <slice below> <test patch>`, then `scratch-remove` it; report any that pass there, since it suggests misplaced hunks.
-3. **Final tree.** `git diff H <last slice>` may show only the per-PR artifact lines approved in step 3; anything else blocks publication. That check proves the final tree, not each slice's contents, so read each slice's diff against its approved hunks.
+3. **Final tree.** `git diff H` against the final tree may show only the per-PR artifact lines approved in step 3; anything else blocks publication. That check proves the final tree, not each slice's contents, so read each slice's diff against its approved hunks.
+   - The final tree is the last slice. With several units, it is `dev-worktree.js scratch <name> <one unit's last slice> <patch> ...`, removed with `scratch-remove` after this check. Each patch is another unit's `git diff --binary M <its last slice>` under `/tmp`; [Rules](#2-rules) leave the units no common file, so a patch that does not apply stops the run.
 
 A new failure at a slice tip means a wrong cut: stop and propose a revised slicing.
 
@@ -79,10 +82,10 @@ Once every slice PR is open, for each stacked PR:
 2. In a worktree from `dev-worktree.js create <name> <its head> origin/<its head>`, merge the last slice, stopping on a conflict, and push.
 3. Remove the worktree under [plan.md — Worktree](../../rules/plan.md#worktree), and run `gh pr edit <PR> --base <last slice branch>`.
 
-Confirm `headRefOid` is still `H`, else stop, then run `gh pr close <original> --comment <chain in merge order>`, keeping its branch on origin.
+Confirm `headRefOid` is still `H`, else stop, then run `gh pr close <original> --comment <each unit's chain in merge order>`, keeping its branch on origin.
 
 ## 7. Clean up and report
 
 Remove the worktree under [plan.md — Worktree](../../rules/plan.md#worktree), then delete each other local slice branch whose tip matches `origin`.
 
-Report the PR URLs in merge order, the original's closure, and each slice's check results against the baseline, noting they ran on the base at `M`. Also report each PR's mergeable state, any glue and artifacts, and CI as unverified unless results are known ([CORE.md — Work](../../rules/CORE.md#work)).
+Report the PR URLs of each unit in merge order, the original's closure, and each slice's check results against the baseline, noting they ran on the base at `M`. Also report each PR's mergeable state, any glue and artifacts, and CI as unverified unless results are known ([CORE.md — Work](../../rules/CORE.md#work)).

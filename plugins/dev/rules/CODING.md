@@ -19,7 +19,7 @@ Affected tests are the tests the change adds or edits, plus existing tests that 
 Run only affected tests unless the user or the project's instructions, such as AGENTS.md or CLAUDE.md, require the full suite; a CI workflow or test script that runs the full suite is not such a requirement:
 
 - Select affected tests by file or test name, such as `go test ./changed/pkg -run '^(TestA|TestB)$'` or a pytest node id.
-- When the runner cannot select them, run the smallest unit that contains them and report what else it ran.
+- When the runner cannot select them, run the smallest test target that contains them and report what else it ran.
 - When a project check runs a full suite that neither the user nor the project's instructions require, run the check's other steps and the affected tests instead, and report the full suite as unrun. The full suite is then not a required check under [CORE.md — Work](CORE.md#work).
 
 Run tests serially in the test runner's own process, including a project's test script:

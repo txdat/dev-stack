@@ -34,6 +34,8 @@ Each pass, and each group, lists every changed file it was given as `reviewed`, 
 
 Before Verify, rerun each pass or group once on each file it left off its list, and add any findings to the candidates. List each file still left off as `unreviewed`.
 
+Also before Verify, the reviewer reads the whole changed-file list, the diff, the commit messages, and the author's intent once, never split into groups. It adds a candidate when the change holds more than one unit of work under [plan.md — Scope](../../rules/plan.md#scope).
+
 Never report:
 
 - an issue that exists before the change, or code the change does not touch or affect;
@@ -49,6 +51,7 @@ Merge candidates that name the same defect at the same `file:line` into one, kee
 
 1. Where you can start subagents, give each candidate to a fresh child subagent under [artifact.md — Review](../../rules/artifact.md#review) with the diff, the author's intent, and the candidate alone. Otherwise re-check it against the code, not against the reasoning that found it.
 2. Confirm that the cited code does what the finding says, and that the failure follows for a concrete input or state. For a project rule, confirm that the rule applies to the file and the change breaks it.
+   - For a Unit of work candidate, confirm from the code that no chain of needs under plan.md — Scope connects the two named changes, through the change's other changes or, for a PR, the PRs stacked on it. The finding cites one hunk of each change.
 3. Prove runtime behavior with a run where an existing command, such as an affected test with crafted inputs, shows it without changing a file or shared state. For a PR, run it only when the current checkout is at `headRefOid`; otherwise the finding is at most `traced`.
 4. Label each finding `ran`, `traced`, `located`, or `asserted` as [review-code.md — Behavior](../review-code/SKILL.md#behavior) defines them.
 
@@ -63,13 +66,14 @@ A finding blocks when it has a location and evidence and is not `asserted`. Orde
 3. **Correctness:** a wrong result, a crash, or code that fails to build.
 4. **Cost:** unbounded or repeated work on a production path.
 5. **Project rule:** a rule from an applicable instruction file, quoted, that the change breaks, including a rule that governs style or wording.
+6. **Unit of work:** the change holds more than one unit under plan.md — Scope. The finding names two of the changes and cites why no chain of needs connects them.
 
 Every other finding is a note.
 
 ## Report
 
 1. Name the target with its base SHA and its head SHA. For a branch, say whether it has uncommitted or untracked changes; for a PR, give `baseRefOid` and `headRefOid` from `gh pr view <PR> --json baseRefOid,headRefOid`.
-2. List every blocking finding in the order above, none dropped or capped. Give each its class, `file:line`, the defect in one sentence, the failure scenario as the input or state and the wrong result, its evidence, and its label.
+2. List every blocking finding in the order above, none dropped or capped. Give each its class, `file:line`, the defect in one sentence, the failure scenario as the input or state and the wrong result, its evidence, and its label. A Unit of work finding gives the two changes and why no chain of needs connects them instead of a failure scenario.
 3. List the notes.
 4. List each file a pass skipped, with the pass and its reason; each file left `unreviewed`, with the pass; and the number of changed files each pass reviewed.
 5. When nothing blocks, say so and name the passes that ran.

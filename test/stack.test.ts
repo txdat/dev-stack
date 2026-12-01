@@ -1006,3 +1006,18 @@ test("a view marks an unknown status and leaves '-' alone", () => {
   assert.equal(ok("next", P, "--tree"), "pr1 -  ❌ blocked — unknown status ''");
   fs.rmSync(path.dirname(P), { recursive: true, force: true });
 });
+
+test("one issue holds several stacks, one directory each", () => {
+  const A = `${REPO}/docs/plans/12_unit-a/pr1.spec.md`;
+  const B = `${REPO}/docs/plans/12_unit-b/pr1.spec.md`;
+  try {
+    writePlan(A, "planning", "feat/unit-a");
+    writePlan(B, "planning", "feat/unit-b");
+    assert.equal(fieldOf(A, "Issue"), "#12");
+    assert.equal(fieldOf(B, "Issue"), "#12");
+    assert.equal(ok("check", A), `PASS ${A}`);
+    assert.equal(ok("check", B), `PASS ${B}`);
+  } finally {
+    for (const p of [A, B]) fs.rmSync(path.dirname(p), { recursive: true, force: true });
+  }
+});

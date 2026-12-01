@@ -6,7 +6,15 @@ The shared contract for application plans. Phase skills say how to do each phase
 
 The workflow applies when the user invokes a phase — design-feature, review-feature, execute-feature, review-code, or create-pr — or [run-stack](../skills/run-stack/SKILL.md), which runs review-feature through create-pr, or [autopilot](../skills/autopilot/SKILL.md), for the changes it routes plan-backed. It covers application code and developer tooling other than this dev flow, with their tests, including refactors.
 
-Docs, declarative config, and this dev flow — its skills and its [scripts](../bin) with their tests — take the direct-edit path under [CORE.md — Work](CORE.md#work). Inside plan work, such a change goes on the plan's Branch with its implementation, after its proof commit. The exception is a `Type: config` plan: a declarative config change that must merge as its own PR within a stack, such as a flag a plan above it reads. A mixed change follows the workflow for its code.
+Docs, declarative config, and this dev flow — its skills and its [scripts](../bin) with their tests — take the direct-edit path under [CORE.md — Work](CORE.md#work). Inside plan work, such a change of the plan's unit of work goes on the plan's Branch with its implementation, after its proof commit.
+
+The exception is a `Type: config` plan: a declarative config change that must merge as its own PR within a stack, such as a flag a plan above it reads.
+
+A mixed change follows the workflow for its code.
+
+A unit of work is a set of changes connected by chains of needs: change X needs change Y when X fails to build, fails its ACs or tests, or is unsafe to merge without Y. A change that needs no other change, and that no other change needs, is its own unit. Sharing files or an issue is not a need.
+
+Each unit takes its own plan-backed stack or direct edit, and its own PRs. A unit may span several plans of one stack, such as a refactor below the feature that needs it; no plan, stack, or PR holds two units.
 
 A change is contained when it stays in one module (a package, service, or top-level source directory) and changes no contract, data model, dependency, or rollout behavior. fix-bug recommends a contained change for a direct edit and any other change the workflow covers for plan-backed delivery; [autopilot.md — Triage](../skills/autopilot/SKILL.md#1-triage) owns autopilot's routing.
 
@@ -122,7 +130,13 @@ Each case in the table below, including a failed PC, needs a decision and stops 
 
 When a goal needs several PRs, each gets its own plan, and the plans form a stack in one directory that shares the issue. Every plan but the root, the lowest-numbered, stacks on one parent; a parent may carry several children. A plan's parent, the parent's parent, and so on are the plans below it.
 
-Two plans neither of which is below the other change disjoint files; when they cannot, stack one on the other. A contract between plans belongs to the plan that provides it, in its Design Decisions or a contract file it ships, proven by its ACs and TCs.
+One issue may hold several stacks, one directory each, since each unit of work takes its own ([Scope](#scope)). Review enforces the unit rule; the gate reads no prose, so it cannot.
+
+Two plans neither of which is below the other change disjoint files; when they cannot, stack one on the other. This applies only within one unit.
+
+When two units of one issue change a common file, the later unit waits until the earlier unit's PRs exist and every one has merged. Until then, neither the user nor the main agent approves a plan of the later unit or begins its direct edit; it then starts on Base. When a PR of the earlier unit closes unmerged, the user decides.
+
+A contract between plans belongs to the plan that provides it, in its Design Decisions or a contract file it ships, proven by its ACs and TCs.
 
 A child is designed against the specs below it as if implemented. It cites none of their IDs: it restates each contract fact it relies on as a PC. The PC's Check greps the providing plan's spec, by its absolute path, for the exact name relied on, such as a field or symbol, so a mismatched name fails before review.
 
