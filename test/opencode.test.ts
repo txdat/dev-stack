@@ -191,6 +191,7 @@ const SKILLS = [
   "explore",
   "fix-bug",
   "handoff",
+  "rebase-pr-stack",
   "recap",
   "review-change",
   "review-code",
