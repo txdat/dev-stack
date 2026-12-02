@@ -67,6 +67,7 @@ Where the plan comes from the message, enter a gated phase by asking the model t
 | Review a direct edit before its PR, or an open PR | [review-change](plugins/dev/skills/review-change/SKILL.md) |
 | Publish reviewed PRs | [create-pr](plugins/dev/skills/create-pr/SKILL.md) |
 | Split a PR into atomic PRs, on request only | [split-pr-atomic](plugins/dev/skills/split-pr-atomic/SKILL.md) |
+| Rebuild an open PR chain so one merge does not force rebases, on request only | [rebase-pr-stack](plugins/dev/skills/rebase-pr-stack/SKILL.md) |
 | Drive a stack through its phases | [run-stack](plugins/dev/skills/run-stack/SKILL.md) |
 | Run the whole flow from an issue or requirement, auto-approving | [autopilot](plugins/dev/skills/autopilot/SKILL.md) |
 | Diagnose a bug and route its fix | [fix-bug](plugins/dev/skills/fix-bug/SKILL.md) |
