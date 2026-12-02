@@ -6,7 +6,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import { b, byteCompare, lines, stripNewlines } from "./bytes.ts";
 import { type Command, fail, guard, Output, sh } from "./cli.ts";
-import { PlanLib } from "./plan-lib.ts";
+import { isProtectedBranch, PlanLib, PROTECTED_LABEL } from "./plan-lib.ts";
 import {
   basename,
   exists,
@@ -234,6 +234,10 @@ export const devWorktree: Command = (ctx) => {
           env,
           stdout: "drop",
         });
+        if (isProtectedBranch(branch))
+          fail(
+            `Branch ${branch} is a protected branch (${PROTECTED_LABEL}); name the worktree's branch another way (rules/CODING.md#ownership).`,
+          );
         if (parent === "") fail("An explicit parent is required.");
         if (
           git(["rev-parse", "--verify", "--quiet", "--end-of-options", `${parent}^{commit}`], {

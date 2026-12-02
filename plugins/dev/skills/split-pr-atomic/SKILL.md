@@ -33,7 +33,7 @@ Assign every hunk to exactly one slice, in dependency order; tests go with the b
 | Unit | Slice | Branch | Base | Goal | Files/hunks | Tests | Why it stands alone; why not split further |
 |---|---|---|---|---|---|---|---|
 
-Add a column for each field the project's atomic-PR rules require of every PR, such as an atomic ID, acceptance criteria, or rollback. Branches follow the project's convention, else `<head>-s<k>`. Each unit's first slice targets the original base; each later slice targets the slice before it in its unit.
+Add a column for each field the project's atomic-PR rules require of every PR, such as an atomic ID, acceptance criteria, or rollback. Branches follow the project's convention, else `split/<head>-s<k>`. Each unit's first slice targets the original base; each later slice targets the slice before it in its unit.
 
 Also list:
 
@@ -79,7 +79,7 @@ Parents first: `git push -u origin <branch>` (never force), then `gh pr create -
 
 Once every slice PR is open, for each stacked PR:
 
-1. Stop if a local branch of its head differs from `origin/<its head>`.
+1. Stop if its head is a protected branch ([CODING.md — Ownership](../../rules/CODING.md#ownership)), or a local branch of its head differs from `origin/<its head>`.
 2. In a worktree from `dev-worktree.js create <name> <its head> origin/<its head>`, merge the last slice, stopping on a conflict, and push.
 3. Remove the worktree under [plan.md — Worktree](../../rules/plan.md#worktree), and run `gh pr edit <PR> --base <last slice branch>`.
 

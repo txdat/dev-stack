@@ -111,6 +111,18 @@ test("worktree creation, root-only plan, explicit parent, and refusal cases", ()
   rejects(wt(["create", "task", "feature/other", "explicit-parent"]), "a taken name");
   rejects(wt(["create", "../escape", "feature/escape", "explicit-parent"]), "an escaping name");
   rejects(wt(["create", "missing", "feature/missing", "no-such-parent"]), "a missing parent");
+  const protectedCases: [slug: string, name: string][] = [
+    ["prot-master", "master"],
+    ["prot-rel", "Release/1.2"],
+    ["prot-int", "INTERNAL"],
+  ];
+  for (const [slug, name] of protectedCases) {
+    const r = wt(["create", slug, name, "explicit-parent"]);
+    rejects(r, `a protected branch: ${name}`);
+    assert.ok(r.all.includes(`Branch ${name} is a protected branch`), r.all);
+    assert.ok(!exists(`${WT}/main repo-${slug}`));
+    assert.ok(!hasBranch(name), name);
+  }
   assert.ok(!exists(`${WT}/main repo-missing`));
   git(REPO, "branch", "feature/kept", "explicit-parent");
   git(worktree, "commit", "--allow-empty", "-qm", "unused");
