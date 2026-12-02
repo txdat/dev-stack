@@ -6,6 +6,7 @@
 
 import * as fs from "node:fs";
 import {
+  asciiLower,
   b,
   byteCompare,
   lines,
@@ -30,6 +31,16 @@ import {
   realpathM,
   replaceBytes,
 } from "./sys.ts";
+
+/** Branches that take changes only through a PR, besides Base (rules/CODING.md#ownership). */
+const PROTECTED_BRANCHES = new Set(["internal", "main", "master"]);
+const PROTECTED_PREFIX = "release";
+export const PROTECTED_LABEL = `${[...PROTECTED_BRANCHES].join(", ")}, ${PROTECTED_PREFIX}*`;
+/** Matches ignoring ASCII case only, never locale folding. */
+export const isProtectedBranch = (branch: string): boolean => {
+  const name = asciiLower(branch);
+  return PROTECTED_BRANCHES.has(name) || name.startsWith(PROTECTED_PREFIX);
+};
 
 /** A plan path relative to the repository's docs/plans. */
 export const PLAN_REL_RE = /^[0-9]+_[a-z0-9-]+\/pr[1-9][0-9]*\.spec\.md$/;

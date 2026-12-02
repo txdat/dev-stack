@@ -30,7 +30,13 @@ import {
   str,
 } from "./hook-input.ts";
 import { idReport } from "./id-report.ts";
-import { PlanLib, planMentions, statusRank } from "./plan-lib.ts";
+import {
+  isProtectedBranch,
+  PlanLib,
+  PROTECTED_LABEL,
+  planMentions,
+  statusRank,
+} from "./plan-lib.ts";
 import { bashPostCheck, recordGuard } from "./record-guard.ts";
 import { basename, dirname, git, isFile, isLink, readBytes } from "./sys.ts";
 import { mainRoot } from "./utils.ts";
@@ -461,7 +467,7 @@ class Gate {
 
   // ── branch and proof ─────────────────────────────────────────────────
 
-  /** The plan names its own branch, distinct from Base. */
+  /** The plan names its own branch, distinct from Base and every protected branch. */
   requireBranch(): void {
     const branch = this.field(this.plan, "Branch");
     const base = this.field(this.plan, "Base");
@@ -477,8 +483,12 @@ class Gate {
       block(
         `Plan header has 'Branch: ${branch}'; set it to the valid, new branch this plan's PR comes from (rules/plan.md#schema).`,
       );
-    if (branch === base)
+    if (asciiLower(branch) === asciiLower(base))
       block(`Plan's Branch is its Base, '${base}'; the plan's PR needs its own branch.`);
+    if (isProtectedBranch(branch))
+      block(
+        `Plan's Branch '${branch}' is a protected branch (${PROTECTED_LABEL}); the plan's PR needs its own branch (rules/CODING.md#ownership).`,
+      );
   }
 
   /** A commit in the plan's tree, or undefined. */

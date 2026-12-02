@@ -786,6 +786,38 @@ test("review-feature", () => {
     "Branch is its Base, 'main'",
     "a plan's Branch is not its Base",
   );
+  writePlan(P, "planning");
+  sub(P, /^Base: main$/m, "Base: Develop");
+  sub(P, /^Branch: .*$/m, "Branch: develop");
+  blocks(
+    runGate(repo, "dev-review-feature", P),
+    "Branch is its Base, 'Develop'",
+    "a plan's Branch is not its Base in any case",
+  );
+  for (const branch of [
+    "internal",
+    "main",
+    "master",
+    "release",
+    "release/1.2",
+    "Main",
+    "RELEASE/2",
+    "Internal",
+  ]) {
+    writePlan(P, "planning");
+    sub(P, /^Base: main$/m, "Base: develop");
+    sub(P, /^Branch: .*$/m, `Branch: ${branch}`);
+    blocks(
+      runGate(repo, "dev-review-feature", P),
+      `Branch '${branch}' is a protected branch`,
+      `a plan's Branch is never protected: ${branch}`,
+    );
+  }
+  for (const branch of ["feat/main", "mainline", "pre-release"]) {
+    writePlan(P, "planning");
+    sub(P, /^Branch: .*$/m, `Branch: ${branch}`);
+    passes(runGate(repo, "dev-review-feature", P), `an unprotected Branch passes: ${branch}`);
+  }
 });
 
 test("ID shape", () => {
