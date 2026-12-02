@@ -53,6 +53,10 @@ The dev plugin's helper CLIs live in `$DEV_LIB/bin/`; run them with the shell to
 
 Preserve unrelated work. The main agent owns Git mutations unless a task explicitly delegates them. Confirm a destructive action, such as discarding uncommitted changes, deleting a branch or files the user created, or dropping database data, only when it exceeds existing authorization. Never bypass required checks or discard unfamiliar files to get past an obstacle; fix the failure or report the blocker.
 
+Never commit, merge locally, or push a change onto Base, in a direct edit or plan-backed work; a change reaches Base only through a PR. When the checkout is on Base, create a branch for a direct edit, or the plan's worktree under [plan.md — Worktree](plan.md#worktree), before the first commit. This rule authorizes no commit, push, or PR.
+
+Base is the branch the task or its issue names, else the default branch. A plan records it as `Base:` ([plan.md — Schema](plan.md#schema)); a stacked plan takes its parent's Base under [plan.md — Stacks](plan.md#stacks).
+
 Work directly by default. Delegate only a substantial, independent chunk, when a subagent is available and concurrent work justifies it. Use the most specific agent type whose description and tools fit the chunk, else general-purpose.
 
 Tell the subagent to read this file and the owning skill; give it exclusive files, inputs, verification, and off-limits actions, and remind it that others share the codebase. The main agent integrates the result and verifies it, unless the skill that delegates the chunk assigns the verification to the chunk. Review isolation follows [artifact.md — Review](artifact.md#review).

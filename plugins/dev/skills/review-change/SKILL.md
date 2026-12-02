@@ -11,7 +11,7 @@ Review one change independently under [artifact.md — Review](../../rules/artif
 
 ## Target
 
-- **Branch:** the diff from `git merge-base <base ref> HEAD` to the working tree, plus each untracked file `git ls-files --others --exclude-standard` lists, read whole. `<base ref>` is `origin/<Base>` (or local Base without one), Base being the default branch unless the task names one. The changed-file list is `git diff --name-only $(git merge-base <base ref> HEAD)` plus those untracked files. The requirement or issue the task gives, and the commit messages, state the author's intent.
+- **Branch:** the diff from `git merge-base <base ref> HEAD` to the working tree, plus each untracked file `git ls-files --others --exclude-standard` lists, read whole. `<base ref>` is `origin/<Base>` (or local Base without one), with Base chosen under [CODING.md — Ownership](../../rules/CODING.md#ownership); report the Base used when none is named. The changed-file list is `git diff --name-only $(git merge-base <base ref> HEAD)` plus those untracked files. The requirement or issue the task gives, and the commit messages, state the author's intent.
 - **PR:** `gh pr diff <PR>`, with the changed-file list from `gh pr diff <PR> --name-only` and intent from `gh pr view <PR>`: its title, body, and linked issue. Read code outside the diff at the PR's head, `headRefOid` from `gh pr view <PR> --json headRefOid`, with `gh api -H 'Accept: application/vnd.github.raw' 'repos/{owner}/{repo}/contents/<path>?ref=<headRefOid>'`.
 
 A re-review covers only what [artifact.md — Review](../../rules/artifact.md#review) lists for a delta review.

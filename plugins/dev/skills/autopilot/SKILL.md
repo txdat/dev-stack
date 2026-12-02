@@ -67,7 +67,7 @@ Plan-backed delivery also handles these cases:
 - For a change in the third column of the [plan.md — Changes](../../rules/plan.md#changes) table on an approved plan, pass the choice to the planner, which revises an unapproved plan above it or writes a new plan ([plan.md — Stacks](../../rules/plan.md#stacks)). Then rerun run-stack.
 - When run-stack ends with a plan stopped under [plan.md — Changes](../../rules/plan.md#changes), apply [Decisions](#decisions), and pass each choice, labeled as autopilot's, to run-stack's revise step under [Resume](#resume)'s revise rules. Then rerun run-stack; [Finish](#3-finish)'s stop applies only when Decisions stops.
 
-**Direct edit.** On Base, the default branch unless the issue names one, create a worktree and link its dependencies under [plan.md — Worktree](../../rules/plan.md#worktree). Name it `<issue>_<slug>`, on a branch named by the project's convention, with target `origin/<Base>`. Delegate the change with the edit points and test files from triage's Locate step as its exclusive files, and commits on that branch.
+**Direct edit.** On Base ([CODING.md — Ownership](../../rules/CODING.md#ownership)), create a worktree and link its dependencies under [plan.md — Worktree](../../rules/plan.md#worktree). Name it `<issue>_<slug>`, on a branch named by the project's convention, with target `origin/<Base>`. Delegate the change with the edit points and test files from triage's Locate step as its exclusive files, and commits on that branch.
 
 The chunk builds the change:
 
