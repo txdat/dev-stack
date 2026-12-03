@@ -5,7 +5,7 @@
 import * as fs from "node:fs";
 import { byteCompare, rowsOf, stripNewlines } from "./bytes.ts";
 import { type GateCtx, type HookInput, str } from "./hook-input.ts";
-import { PlanLib, statusRank } from "./plan-lib.ts";
+import { PlanLib, statusRank, withLogLock } from "./plan-lib.ts";
 import {
   basename,
   dirname,
@@ -210,13 +210,17 @@ export const snapshotPlans = (input: HookInput, ctx: GateCtx): void => {
   }
   fs.writeFileSync(P(`${snap}/.scope`), P(`${scope}\n`));
   fs.mkdirSync(P(`${snap}/files`));
-  if (isDir(base))
-    for (const rel of planFiles(base, 2)) {
-      try {
-        fs.mkdirSync(P(dirname(`${snap}/files/${rel}`)), { recursive: true });
-        snapFile(`${base}/${rel}`, `${snap}/files/${rel}`, store, start);
-      } catch {}
-    }
+  // Each stack is copied under its log's lock, which dev-stack holds across a log line and the
+  // header it explains, so no snapshot holds one without the other.
+  const rels = isDir(base) ? planFiles(base, 2) : [];
+  for (const d of uniqSorted(rels.map((r) => r.slice(0, r.lastIndexOf("/")))))
+    withLogLock(`${base}/${d}/log`, () => {
+      for (const rel of rels.filter((r) => r.slice(0, r.lastIndexOf("/")) === d))
+        try {
+          fs.mkdirSync(P(dirname(`${snap}/files/${rel}`)), { recursive: true });
+          snapFile(`${base}/${rel}`, `${snap}/files/${rel}`, store, start);
+        } catch {}
+    });
   fs.writeFileSync(P(`${snap}/.complete`), "");
 };
 
@@ -241,6 +245,23 @@ const restoreFile = (src: string, dst: string): boolean => {
   }
 };
 
+/**
+ * Copies plan now, about to be restored, to `<snapshot>.overwritten/<rel>`, which the day-old sweep
+ * in snapshotPlans removes; an encoded id holds "." only before two hex digits, so the name is no
+ * other call's. Returns the copy's path, or "" when there is nothing to keep or the copy fails.
+ */
+const keepReplaced = (snap: string, rel: string, now: string): string => {
+  if (!isFile(now)) return "";
+  const dst = `${snap}.overwritten/${rel}`;
+  try {
+    fs.mkdirSync(P(dirname(dst)), { recursive: true, mode: 0o700 });
+    copyFile(now, dst);
+    return dst;
+  } catch {
+    return "";
+  }
+};
+
 const sameBytes = (a: string, b2: string): boolean => {
   const x = readBytes(a);
   return x !== undefined && x === readBytes(b2);
@@ -262,22 +283,36 @@ const LOG_VERBS = [
  * moved, or deleted, an approved plan back below approved, a plan moved or deleted while the stack
  * log holds its lines, an unapproved plan moved to approved or later except by dev-stack approve,
  * an approved plan back to planning except by dev-stack auto-reopen, or a stack log that lost a
- * stop, review, code-review, red, fix-failed, or auto-reopen line, or gained a resume or reopen. A
- * plan auto-approved during the command over a parent it restores below approved is restored too.
- * A plan it restores loses the approve and auto-reopened lines the command added for it, so its
- * header and log agree. A command still running after the call returns (a background job) is never
- * compared, a forged log line it cannot tell from dev-stack's passes, and a change the user makes
- * during the call to the same repository's plans is restored as the agent's.
+ * stop, review, code-review, red, fix-failed, or auto-reopen line. A plan auto-approved during the
+ * command over a parent it restores below approved is restored too. A plan it restores loses the
+ * approve and auto-reopened lines the command added for it, so its header and log agree.
  *
- * Returns the report, or undefined when nothing was restored.
+ * The plans are judged by the stack log as it stands after the call, so a change another process
+ * made during the call and logged through dev-stack, such as the user's reopen with the revision,
+ * review, and approval after it, or another session's approval and Status edits, is kept. A lost
+ * log line is put back without dropping the lines added meanwhile. A resume or reopen line gained
+ * during the call is kept and reported for the user to confirm: the user may have run it from
+ * outside the call, and the check cannot tell it from one the command forged. A command still
+ * running after the call returns (a background job) is never compared, a forged log line it cannot
+ * tell from dev-stack's passes, and an unlogged change the user makes during the call to the same
+ * repository's plans is restored as the agent's; the bytes it replaced are kept beside the
+ * snapshots for a day.
+ *
+ * Returns the report, or undefined when there is nothing to report.
  */
 export const bashPostCheck = (input: HookInput, ctx: GateCtx): string | undefined => {
   const snap = snapDir(input, ctx);
-  if (snap === undefined || !isFile(`${snap}/.complete`)) return undefined;
+  if (snap === undefined) return undefined;
+  if (!isFile(`${snap}/.complete`)) {
+    // A snapshot cut short compares nothing, and stays no longer than its call.
+    rmrf(snap);
+    return undefined;
+  }
   const msgs: string[] = [];
+  const notes: string[] = [];
   let failed = "";
   try {
-    postCheck(snap, ctx, msgs);
+    postCheck(snap, ctx, msgs, notes);
   } catch (e) {
     failed = e instanceof Error ? e.message : String(e);
   } finally {
@@ -290,6 +325,10 @@ export const bashPostCheck = (input: HookInput, ctx: GateCtx): string | undefine
       : [
           `A shell command changed plans in a way only dev-stack.js, dev-check.js, or the user may (rules/plan.md#changes):\n${msgs.map((m) => `- ${m}`).join("\n")}\nChange Status and Tip with the Edit tool; any other change goes where rules/plan.md#changes says, or the user reopens the plan with dev-stack.js reopen.`,
         ];
+  if (notes.length !== 0)
+    report.push(
+      `Plan changes made while this shell command ran were kept; tell the user:\n${notes.map((m) => `- ${m}`).join("\n")}`,
+    );
   if (failed !== "")
     report.push(
       `The plan check after this shell command failed (${failed}) before it compared every plan; plans it did not reach went unchecked. Tell the user.`,
@@ -297,8 +336,45 @@ export const bashPostCheck = (input: HookInput, ctx: GateCtx): string | undefine
   return report.length === 0 ? undefined : report.join("\n");
 };
 
-/** Compares the plans with the snapshot, restoring what the command may not change; adds to msgs. */
-const postCheck = (snap: string, ctx: GateCtx, msgs: string[]): void => {
+/** Ends a report line for a log rewritten after its lock wait ran out. */
+const UNLOCKED =
+  " Its lock was held past the wait, so a line appended at that moment may be lost; tell the user.";
+
+/**
+ * Puts the snapshot's lines back into log now: the snapshot's lines in their order, then each line
+ * of now the snapshot lacks, in its order, under the log's lock; a missing log is restored whole.
+ * Returns the report's ending.
+ */
+const restoreLines = (old: string, now: string): string => {
+  // A log deleted, or its stack directory with it, comes back whole: no line was added to keep.
+  if (!isFile(now))
+    return restoreFile(old, now)
+      ? "Restored from before the command."
+      : "Could not restore it; tell the user.";
+  return withLogLock(now, (locked) => {
+    try {
+      const before = fileRows(old);
+      const left = new Map<string, number>();
+      for (const l of before) left.set(l, (left.get(l) ?? 0) + 1);
+      const added = fileRows(now).filter((l) => {
+        const n = left.get(l) ?? 0;
+        if (n === 0) return true;
+        left.set(l, n - 1);
+        return false;
+      });
+      replaceBytes(now, [...before, ...added].map((l) => `${l}\n`).join(""));
+      return `Its lost lines were put back; lines added during the command stay.${locked ? "" : UNLOCKED}`;
+    } catch {
+      return "Could not restore its lines; tell the user.";
+    }
+  });
+};
+
+/**
+ * Compares the plans with the snapshot, restoring what the command may not change; adds to msgs,
+ * and to notes what it kept for the user to confirm.
+ */
+const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]): void => {
   const scope = stripNewlines(readBytes(`${snap}/.scope`) ?? "");
   const base = `${scope}/docs/plans`;
   const files = `${snap}/files`;
@@ -306,29 +382,22 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[]): void => {
   const undone: string[] = [];
   const all = uniqSorted([...planFiles(files, 2), ...planFiles(base, 2)]);
 
-  // Stack logs first: a lost stop or review line acts as the user's resume, and a resume or reopen
-  // line is the user's alone (refused before the call).
+  // Stack logs first: a lost stop or review line acts as the user's resume. A resume or reopen
+  // line is the user's alone, refused before the call, but the user may run one from outside it.
   for (const rel of all) {
     if (!rel.endsWith("/log")) continue;
     const old = `${files}/${rel}`;
     const now = `${base}/${rel}`;
-    let why = "";
     const user = /^pr[1-9][0-9]*: (cleared|reopened)$/;
     const [before, after] = [fileRows(old), fileRows(now)];
     if (count(after, user) > count(before, user))
-      why = "it gained a resume or reopen line, which only the user's dev-stack.js writes";
-    else if (LOG_VERBS.some((re) => count(after, re) < count(before, re)))
-      why = "it lost a line only dev-stack.js or dev-check.js writes";
-    if (why === "") continue;
-    if (!isFile(old)) {
-      msgs.push(
-        rmrf(now) && !isFile(now)
-          ? `${now}: ${why}. Removed: it did not exist before the command.`
-          : `${now}: ${why}. Could not remove it; tell the user.`,
+      notes.push(
+        `${now}: it gained a resume or reopen line while the command ran. Only the user's dev-stack.js writes one, and the check cannot tell it from a forged one; the user confirms it was theirs; otherwise the user restores the plan and its log from before the command.`,
       );
-    } else if (restoreFile(old, now))
-      msgs.push(`${now}: ${why}. Restored from before the command.`);
-    else msgs.push(`${now}: ${why}. Could not restore it; tell the user.`);
+    if (LOG_VERBS.some((re) => count(after, re) < count(before, re)))
+      msgs.push(
+        `${now}: it lost a line only dev-stack.js or dev-check.js writes. ${restoreLines(old, now)}`,
+      );
   }
 
   // Restores plan rel from its snapshot copy, or sets a plan new to the command to planning; a plan
@@ -337,8 +406,11 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[]): void => {
     const old = `${files}/${rel}`;
     const now = `${base}/${rel}`;
     if (isFile(old)) {
+      const kept = keepReplaced(snap, rel, now);
       if (restoreFile(old, now)) {
-        msgs.push(`${now}: ${why}. Restored from before the command.`);
+        msgs.push(
+          `${now}: ${why}. Restored from before the command${kept ? `; the bytes it replaced are in ${kept}` : ""}.`,
+        );
         undone.push(rel);
       } else msgs.push(`${now}: ${why}. Could not restore it; tell the user.`);
     } else if (lib.setHeader(now, [["Status", "planning"]])) {
@@ -350,6 +422,7 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[]): void => {
   const logCount = (plan: string, re: RegExp): number =>
     lib.logLines(plan).filter((l) => re.test(l)).length;
   const AUTO = /^approve auto-approved at /;
+  const REOPENED = /^reopened$/;
 
   for (const rel of all) {
     if (!/(^|\/)pr[1-9][0-9]*\.spec\.md$/.test(rel)) continue;
@@ -373,6 +446,18 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[]): void => {
       or = statusRank(os);
       ob = lib.spec(old);
       frozen = os === "published" || (or ?? 0) >= 1 || lib.approvedHash(old) !== "";
+      // A reopen logged by the end of the call lifts the freeze, and the plan is judged as
+      // unapproved from there, so a revision, review, and approval after it pass even when another
+      // process wrote them during the call. The reopen is the user's, or dev-stack auto-reopen's
+      // step: an approval of its own, never auto-reopened before, with an auto-reopened line. A
+      // published plan stays a record.
+      const reopened =
+        logCount(now, REOPENED) > logCount(old, REOPENED) ||
+        (os !== "approved" &&
+          lib.approvalKind(old) === "auto-approved" &&
+          lib.autoReopens(old) === 0 &&
+          lib.autoReopens(now) === 1);
+      if (frozen && os !== "published" && hasNew && reopened) frozen = false;
     }
     if (hasNew) {
       ns = lib.fieldOr(now, "Status");
@@ -383,18 +468,8 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[]): void => {
       else if (os === "published") why = "it is published and changed";
       else if (lib.spec(now) !== ob)
         why = `it is '${os}' and its spec changed; after approval only its Status and Tip lines change`;
-      else if (!nr) {
-        // dev-stack auto-reopen's step: an approval of its own, never auto-reopened before, back
-        // to planning with an auto-reopened line.
-        const autoReopen =
-          ns === "planning" &&
-          os !== "approved" &&
-          lib.approvalKind(old) === "auto-approved" &&
-          lib.autoReopens(old) === 0 &&
-          lib.autoReopens(now) === 1;
-        if (!autoReopen)
-          why = `it is '${os}' and its Status went to '${ns}'; an approved plan never returns below approved`;
-      }
+      else if (!nr)
+        why = `it is '${os}' and its Status went to '${ns}'; an approved plan never returns below approved`;
     } else if (!hasNew) {
       // A plan removed with its log lines left would hand its rounds and stops to the next plan
       // written at its number; dev-stack renumber and drop relabel them.
@@ -406,21 +481,22 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[]): void => {
       // Unapproved (or new) and now approved or later: only dev-stack approve's step passes:
       // auto-approved at the plan's hash with its review still holding and logged by dev-stack
       // review, as approve requires. The snapshot may predate the review, as when one call runs
-      // dev-stack review and then approve.
+      // dev-stack review and then approve, or another process approves the plan and moves its
+      // Status on while the call runs.
+      const autos = lib.logLines(now).filter((l) => AUTO.test(l));
+      const approvedHere =
+        lib.reviewState(now) === "ready" &&
+        lib.reviewLogged(now) &&
+        autos.length > logCount(old, AUTO) &&
+        autos[autos.length - 1] === `approve auto-approved at ${lib.planHash(now) ?? ""}` &&
+        lib.approvalKind(now) === "auto-approved";
       if (ns === "approved") why = "its Status was set to approved, which only the user sets";
+      else if (approvedHere) why = "";
       else if (ns !== "auto-approved")
         why = `its Status went from '${os || "none"}' to '${ns}', skipping approval`;
-      else {
-        const autos = lib.logLines(now).filter((l) => AUTO.test(l));
-        if (
-          lib.reviewState(now) !== "ready" ||
-          !lib.reviewLogged(now) ||
-          autos.length <= logCount(old, AUTO) ||
-          autos[autos.length - 1] !== `approve auto-approved at ${lib.planHash(now) ?? ""}`
-        )
-          why =
-            "its Status was set to auto-approved, which only dev-stack.js approve sets, on a ready plan whose review still holds";
-      }
+      else
+        why =
+          "its Status was set to auto-approved, which only dev-stack.js approve sets, on a ready plan whose review still holds";
     }
     if (why !== "") undo(rel, why);
   }
@@ -468,24 +544,20 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[]): void => {
   // a dropped one would grant a round or clear a stop.
   const fail =
     "could not remove the approve and auto-reopened lines the command added for a plan undone above; tell the user.";
-  for (const d of undoneDirs()) {
-    const prefixes = undone
-      .filter((r) => r.slice(0, r.lastIndexOf("/")) === d)
-      .map((r) => `${basename(r).replace(/\.spec\.md$/, "")}: `);
-    const old = `${files}/${d}/log`;
-    const now = `${base}/${d}/log`;
-    if (!isFile(now)) continue;
+  // Rewrites log now without the approve and auto-reopened lines the command added for the plans
+  // whose line prefixes are given; runs under the log's lock.
+  const dropLines = (old: string, now: string, prefixes: readonly string[]): void => {
     const hasOld = isFile(old);
     const oldB = hasOld ? (readBytes(old) ?? "") : "";
     const newB = readBytes(now) ?? "";
-    if (hasOld && oldB === newB) continue;
+    if (hasOld && oldB === newB) return;
     if (hasOld && newB.slice(0, oldB.length) !== oldB) {
       // Rewritten, as by renumber or drop: added lines cannot be told apart, and restoring it
       // would drop other plans' rounds and stops.
       msgs.push(
         `${now}: the command rewrote it alongside a change undone above, so its lines were left as they are; tell the user.`,
       );
-      continue;
+      return;
     }
     const tail = rowsOf(newB.slice(oldB.length));
     const kept = tail
@@ -498,7 +570,7 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[]): void => {
       .map((l) => `${l}\n`)
       .join("");
     const content = oldB + kept;
-    if (content === newB) continue;
+    if (content === newB) return;
     try {
       if (!hasOld && content === "") fs.rmSync(P(now), { force: true });
       // One rename replaces the log, or a symlink standing at its path, so no moment leaves it
@@ -506,11 +578,25 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[]): void => {
       else replaceBytes(now, content);
     } catch {
       msgs.push(`${now}: ${fail}`);
-      continue;
+      return;
     }
     msgs.push(
       `${now}: removed the approve and auto-reopened lines the command added for the plans undone above.`,
     );
+  };
+
+  for (const d of undoneDirs()) {
+    const prefixes = undone
+      .filter((r) => r.slice(0, r.lastIndexOf("/")) === d)
+      .map((r) => `${basename(r).replace(/\.spec\.md$/, "")}: `);
+    const old = `${files}/${d}/log`;
+    const now = `${base}/${d}/log`;
+    if (!isFile(now)) continue;
+    withLogLock(now, (locked) => {
+      const n = msgs.length;
+      dropLines(old, now, prefixes);
+      if (!locked && msgs.length > n) msgs[msgs.length - 1] += UNLOCKED;
+    });
   }
 
   // A symlink or hard link to a plan file or stack directory lets an edit tool change a plan

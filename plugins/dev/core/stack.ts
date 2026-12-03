@@ -14,11 +14,13 @@ import { gateIndexed } from "./gate-check.ts";
 import {
   AUTOPILOT_LINE,
   appendLog,
+  appendLogLine,
   heldStop,
   PlanLib,
   planNumber,
   stackLog,
   statusRank,
+  withLogLock,
 } from "./plan-lib.ts";
 import { docCheck, docReview } from "./stack-doc.ts";
 import { mdView, treeView } from "./stack-view.ts";
@@ -197,10 +199,10 @@ class Stack {
     }
   }
 
-  /** Appends event to plan's lines in the stack log. */
-  logEvent(plan: string, event: string): void {
+  /** Appends event to plan's lines in the stack log; held when the caller holds its lock. */
+  logEvent(plan: string, event: string, held = false): void {
     try {
-      appendLog(plan, event);
+      appendLog(plan, event, held);
     } catch (e) {
       fail(`Cannot write ${stackLog(plan)}: ${e instanceof Error ? e.message : String(e)}`);
     }
@@ -396,12 +398,17 @@ class Stack {
     const done: string[] = [];
     for (const plan of plans) {
       if (!this.reopenable(plan)) continue;
-      if (this.rank(plan) !== 0)
-        this.setHeader(plan, [
-          ["Status", "planning"],
-          ["Tip", "-"],
-        ]);
-      this.logEvent(plan, event);
+      const approved = this.rank(plan) !== 0;
+      this.logThenHeader(
+        plan,
+        event,
+        approved
+          ? [
+              ["Status", "planning"],
+              ["Tip", "-"],
+            ]
+          : [],
+      );
       done.push(plan);
     }
     return done;
@@ -480,23 +487,26 @@ class Stack {
   remapLog(dir: string, map: ReadonlyMap<string, string>): void {
     const log = `${dir}/log`;
     if (!isFile(log)) return;
-    const text = readBytes(log);
-    if (text === undefined) fail(`Cannot write the log of ${dir}.`);
-    const rows = rowsOf(text);
-    const out = rows
-      .map((row) => {
-        const m = /^pr([0-9]+): /.exec(row);
-        const to = m?.[1] === undefined ? undefined : map.get(m[1]);
-        if (m?.[1] === undefined || to === undefined) return `${row}\n`;
-        const rest = row.slice(m[0].length - 2);
-        return `${to === "-" ? `dropped pr${m[1]}` : `pr${to}`}${rest}\n`;
-      })
-      .join("");
-    try {
-      replaceBytes(log, out);
-    } catch {
-      fail(`Cannot write the log of ${dir}.`);
-    }
+    // Under the log's lock, so no line appended between the read and the rename is lost. After
+    // the lock wait it rewrites anyway: the plans are already renamed or removed.
+    withLogLock(log, () => {
+      const text = readBytes(log);
+      if (text === undefined) fail(`Cannot write the log of ${dir}.`);
+      const out = rowsOf(text)
+        .map((row) => {
+          const m = /^pr([0-9]+): /.exec(row);
+          const to = m?.[1] === undefined ? undefined : map.get(m[1]);
+          if (m?.[1] === undefined || to === undefined) return `${row}\n`;
+          const rest = row.slice(m[0].length - 2);
+          return `${to === "-" ? `dropped pr${m[1]}` : `pr${to}`}${rest}\n`;
+        })
+        .join("");
+      try {
+        replaceBytes(log, out);
+      } catch {
+        fail(`Cannot write the log of ${dir}.`);
+      }
+    });
   }
 
   dirPlans(dir: string): string[] {
@@ -637,9 +647,39 @@ class Stack {
       );
     const hash = this.lib.planHash(plan);
     if (hash === undefined) fail(`Cannot hash ${plan}: a plan below it is missing or unreadable.`);
-    this.setHeader(plan, [["Status", "auto-approved"]]);
-    this.logEvent(plan, `approve auto-approved at ${hash}`);
+    this.logThenHeader(plan, `approve auto-approved at ${hash}`, [["Status", "auto-approved"]]);
     this.o.out(`Status: auto-approved recorded in ${plan}\n`);
+  }
+
+  /**
+   * Logs event, then sets the header fields it explains, under the log's lock, which the record
+   * guard's snapshot takes too, so no snapshot holds one write without the other. The log line goes
+   * first, so the guard's check after another shell call, which reads the header before the log,
+   * finds any new header explained. A header write that fails takes the line back out, when it
+   * holds the lock.
+   */
+  private logThenHeader(
+    plan: string,
+    event: string,
+    pairs: readonly (readonly [string, string])[],
+  ): void {
+    const log = stackLog(plan);
+    withLogLock(log, (locked) => {
+      const size = isFile(log) ? fs.statSync(P(log)).size : 0;
+      this.logEvent(plan, event, true);
+      if (pairs.length === 0) return;
+      try {
+        this.setHeader(plan, pairs);
+      } catch (e) {
+        // Without the lock another writer may have appended after the line; it stays then.
+        if (!locked) throw e;
+        try {
+          if (size === 0) fs.rmSync(P(log), { force: true });
+          else fs.truncateSync(P(log), size);
+        } catch {}
+        throw e;
+      }
+    });
   }
 
   /**
@@ -654,7 +694,7 @@ class Stack {
       return;
     }
     try {
-      fs.appendFileSync(P(stackLog(root)), P(`${AUTOPILOT_LINE}\n`));
+      appendLogLine(stackLog(root), `${AUTOPILOT_LINE}\n`);
     } catch (e) {
       fail(`Cannot write ${stackLog(root)}: ${e instanceof Error ? e.message : String(e)}`);
     }

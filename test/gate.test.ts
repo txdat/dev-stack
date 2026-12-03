@@ -2197,16 +2197,21 @@ test("record guard: shell commands are checked after they run", () => {
   fs.rmSync(`${D}/log`, { force: true });
 
   // A command that writes the log through a path the text check cannot see (here lo''g) is still
-  // judged after it runs.
+  // judged after it runs. Its reopen line cannot be told from the user's reopen run outside the
+  // call, so it is kept, lifting the freeze, and reported for the user to confirm (#78).
   writePlan(P, "approved");
   blocks(
     shellRun(
       `sed -i 's/^Status: approved/Status: planning/' ${P} && echo '${n}: reopened' >> ${D}/lo''g`,
     ),
-    below,
-    "a reopen line a shell command writes never lifts the freeze",
+    "the user confirms it was theirs",
+    "a reopen line written during a shell call is reported",
   );
-  assert.ok(hasLine(P, "Status: approved") && !fs.existsSync(`${D}/log`), "forged reopen kept");
+  assert.ok(
+    hasLine(P, "Status: planning") && hasLine(`${D}/log`, `${n}: reopened`),
+    "the reopen line and the plan it lifted stay",
+  );
+  fs.rmSync(`${D}/log`, { force: true });
   write(`${D}/log`, `${n}: stop review-code round limit (3/3) at ${"0".repeat(40)}\n`);
   blocks(
     shellRun(`: > ${D}/lo''g`),
@@ -2371,11 +2376,20 @@ test("record guard: shell commands are checked after they run", () => {
     hasLine(`${SD}/pr2.spec.md`, "Status: planning") && !/^pr2: approve /m.test(read(`${SD}/log`)),
   );
   fs.rmSync(SD, { recursive: true });
-  // A child approved in the same call over a parent undone below approved is undone too.
+  // A child approved in the same call over a parent undone below approved is undone too. Moving
+  // a plan approved in the call on to a later Status passes, as it does in the next call.
+  pair();
+  passes(
+    shellRun(
+      `${approveBoth} && sed -i 's/^Status: auto-approved/Status: implemented/' ${SD}/pr1.spec.md`,
+    ),
+    "a plan approved in the call moves on to a later Status",
+  );
+  fs.rmSync(SD, { recursive: true });
   pair();
   blocks(
     shellRun(
-      `${approveBoth} && sed -i 's/^Status: auto-approved/Status: implemented/' ${SD}/pr1.spec.md`,
+      `${approveBoth} && sed -i 's/^Status: auto-approved/Status: approved/' ${SD}/pr1.spec.md`,
     ),
     "auto-approved over its parent",
     "a child approved over an undone parent is undone",
@@ -2410,21 +2424,24 @@ test("record guard: shell commands are checked after they run", () => {
   );
   fs.chmodSync(`${D}/log`, 0o640);
   blocks(
-    shellRun(`${DS} auto-reopen ${P} && sed -i 's/Gate the phases\\./Gate all./' ${P}`),
-    "its spec changed",
-    "an auto-reopen with a spec change to the approved plan in one call is refused",
+    shellRun(`${DS} auto-reopen ${P} && sed -i 's/^Status: planning/Status: approved/' ${P}`),
+    "set to approved, which only the user sets",
+    "an auto-reopen followed by the user's Status in one call is refused",
   );
   assert.equal(fs.statSync(`${D}/log`).mode & 0o777, 0o640, "rewritten log lost its mode");
   assert.ok(hasLine(P, "Status: auto-approved") && !hasLine(`${D}/log`, `${n}: auto-reopened`));
-  passes(shellRun(`${DS} auto-reopen ${P}`), "the plan keeps its one auto-reopen");
-  assert.ok(hasLine(P, "Status: planning"));
+  passes(
+    shellRun(`${DS} auto-reopen ${P} && sed -i 's/Gate the phases\\./Gate all./' ${P}`),
+    "the plan keeps its one auto-reopen, and a revision after it in the same call passes",
+  );
+  assert.ok(hasLine(P, "Status: planning") && read(P).includes("Gate all."));
 
   // A log the command rewrote, as renumber does, is left as it is and reported.
   pair();
   passes(shellRun(`${DS} review ${SD}/pr2.spec.md needs-changes`), "a verdict before a renumber");
   blocks(
     shellRun(
-      `${DS} renumber ${SD}/pr1.spec.md 2=3 && ${DS} review ${SD}/pr1.spec.md ready && ${DS} autopilot ${SD}/pr1.spec.md && ${DS} approve ${SD}/pr1.spec.md && sed -i 's/^Status: auto-approved/Status: implemented/' ${SD}/pr1.spec.md`,
+      `${DS} renumber ${SD}/pr1.spec.md 2=3 && ${DS} review ${SD}/pr1.spec.md ready && ${DS} autopilot ${SD}/pr1.spec.md && ${DS} approve ${SD}/pr1.spec.md && sed -i 's/^Status: auto-approved/Status: approved/' ${SD}/pr1.spec.md`,
     ),
     "rewrote it alongside a change undone above",
     "a rewritten log is left and reported",
@@ -2534,6 +2551,121 @@ test("record guard: shell commands are checked after they run", () => {
     "a published plan takes no edit",
   );
   passes(editGuard(`${repo}/README.md`, "seed", "x"), "files outside docs/plans pass");
+});
+
+/**
+ * A shell call held open between its PreToolUse snapshot and its PostToolUse check, so a test can
+ * write plans from outside it in between, as the user's terminal or another session does (#78).
+ */
+const openCall = (command = "true") => {
+  const id = `o${Math.random().toString(36).slice(2)}`;
+  const input = (event: string) => ({
+    hook_event_name: event,
+    tool_name: "Bash",
+    tool_use_id: id,
+    tool_input: { command },
+  });
+  call(input("PreToolUse"));
+  return {
+    id,
+    finish: () => {
+      exec(["bash", "-c", command], { cwd: repo });
+      return call(input("PostToolUse"));
+    },
+  };
+};
+
+const kept = (out: string, label: string) =>
+  assert.ok(!out.includes("Restored") && !out.includes("Set to"), `${label}: ${out}`);
+
+test("record guard: the user's reopen and a revision during a shell call survive its check", () => {
+  useRepo();
+  const D = path.dirname(P);
+  writePlan(P, "planning");
+  stack("review", P, "ready");
+  stack("autopilot", P);
+  stack("approve", P);
+  const c = openCall();
+  stack("reopen", P);
+  sub(P, /^Gate the phases\./m, "Gate every phase.");
+  stack("review", P, "ready");
+  stack("approve", P);
+  const revised = read(P);
+  const log = read(`${D}/log`);
+  kept(c.finish(), "the user's reopen and the revision after it");
+  assert.equal(read(P), revised, "the revised plan stays");
+  assert.equal(read(`${D}/log`), log, "the reopen, review, and approve lines stay");
+});
+
+test("record guard: autopilot's auto-reopen and a revision during a shell call survive its check", () => {
+  useRepo();
+  const D = path.dirname(P);
+  writePlan(P, "planning");
+  stack("review", P, "ready");
+  stack("autopilot", P);
+  stack("approve", P);
+  const c = openCall();
+  stack("auto-reopen", P);
+  sub(P, /^Gate the phases\./m, "Gate every phase.");
+  stack("review", P, "ready");
+  stack("approve", P);
+  const revised = read(P);
+  const log = read(`${D}/log`);
+  passes(c.finish(), "the auto-reopen and the revision after it");
+  assert.equal(read(P), revised, "the revised plan stays");
+  assert.equal(read(`${D}/log`), log, "the auto-reopen, review, and approve lines stay");
+});
+
+for (const last of ["reviewed", "published"])
+  test(`record guard: approval and Status edits up to ${last} during a shell call survive its check`, () => {
+    useRepo();
+    writePlan(P, "planning");
+    const c = openCall();
+    stack("review", P, "ready");
+    stack("autopilot", P);
+    stack("approve", P);
+    setReviewed(P, sha("HEAD"));
+    if (last === "published") sub(P, /^Status: reviewed$/m, "Status: published");
+    const plan = read(P);
+    const lines = read(`${path.dirname(P)}/log`);
+    kept(c.finish(), `approval and Status edits up to ${last}`);
+    assert.equal(read(P), plan, `the ${last} plan stays`);
+    assert.equal(read(`${path.dirname(P)}/log`), lines, "the approve line stays");
+  });
+
+test("record guard: a deleted log line comes back without losing a line appended from outside", () => {
+  useRepo();
+  writePlan(P, "planning");
+  stack("review", P, "ready");
+  const L = `${path.dirname(P)}/log`;
+  const n = path.basename(P, ".spec.md");
+  const c = openCall(`sed -i '/: review /d' ${L.replace(/log$/, "lo''g")}`);
+  stack("stop", P, "needs a decision");
+  blocks(c.finish(), "it lost a line", "the deleted review line is caught");
+  assert.ok(
+    read(L)
+      .split("\n")
+      .some((l) => l.startsWith(`${n}: review ready `)),
+    `the review line is back: ${read(L)}`,
+  );
+  assert.ok(
+    read(L)
+      .split("\n")
+      .some((l) => l.startsWith(`${n}: stop needs a decision`)),
+    `the stop line appended from outside stays: ${read(L)}`,
+  );
+});
+
+test("a post check clears a snapshot left without its .complete marker", () => {
+  useRepo();
+  writePlan(P, "approved");
+  const c = openCall();
+  const runtime = process.env["XDG_RUNTIME_DIR"] || process.env["TMPDIR"] || "/tmp";
+  const dir = `${runtime}/dev-gate-check-${process.getuid?.()}/${c.id}`;
+  assert.ok(fs.existsSync(`${dir}/.complete`), "the snapshot was taken");
+  fs.rmSync(`${dir}/.complete`);
+  passes(c.finish(), "an incomplete snapshot compares nothing");
+  assert.ok(!fs.existsSync(dir), "and is removed");
 });
 
 test("record guard: runbook and architecture document edits", () => {
@@ -2662,4 +2794,135 @@ test("record guard: runbook and architecture document edits", () => {
   passes(writeGuard(`${repo}/docs/runbook/13_old/log`, "anything\n"), "a foreign runbook's log");
   fs.rmSync(`${repo}/docs/runbook`, { recursive: true });
   fs.rmSync(`${repo}/docs/architecture`, { recursive: true });
+});
+
+test("a restored plan keeps the bytes it replaced beside the snapshots", () => {
+  useRepo();
+  writePlan(P, "published");
+  const c = openCall(`sed -i 's/^# Gate test/# Rewritten/' ${P}`);
+  const out = c.finish();
+  blocks(out, "the bytes it replaced are in ", "the copy is named");
+  const copy = /the bytes it replaced are in (.*)\.$/m.exec(out)?.[1] ?? "";
+  assert.ok(read(copy).startsWith("# Rewritten"), `the copy holds the replaced bytes: ${copy}`);
+  assert.ok(read(P).startsWith("# Gate test"), "the plan is restored");
+});
+
+test("stack log lock: a stale lock is broken and a held one is released", () => {
+  useRepo();
+  writePlan(P, "planning");
+  const L = `${path.dirname(P)}/log`;
+  write(`${L}.lock`, "");
+  const old = new Date(Date.now() - 60_000);
+  fs.utimesSync(`${L}.lock`, old, old);
+  stack("stop", P, "needs a decision");
+  assert.ok(read(L).includes("pr1: stop needs a decision"), `the stop is logged: ${read(L)}`);
+  assert.ok(!fs.existsSync(`${L}.lock`), "the lock is released after the append");
+});
+
+test("record guard: a stack directory a shell call deletes comes back with its log", () => {
+  useRepo();
+  const D = path.dirname(P);
+  writePlan(P, "planning");
+  stack("review", P, "ready");
+  stack("stop", P, "needs a decision");
+  const [plan, log] = [read(P), read(`${D}/log`)];
+  blocks(openCall(`rm -rf ${D}`).finish(), "it lost a line", "the deleted log is caught");
+  assert.equal(read(`${D}/log`), log, "the log is restored whole");
+  assert.equal(read(P), plan, "the plan its log names is restored");
+});
+
+test("record guard: a log line dev-stack writes before its header passes a check between them", () => {
+  // dev-stack approve and reopen append their line before the header changes, so another call's
+  // check that runs between the two writes reads a header the log already explains.
+  useRepo();
+  writePlan(P, "planning");
+  const c = openCall();
+  stack("review", P, "ready");
+  stack("autopilot", P);
+  const hash = lib().planHash(b(P)) ?? "";
+  fs.appendFileSync(`${path.dirname(P)}/log`, `pr1: approve auto-approved at ${hash}\n`);
+  const plan = read(P);
+  passes(c.finish(), "a ready header with its approve line already logged");
+  assert.equal(read(P), plan);
+  sub(P, /^Status: ready$/m, "Status: auto-approved");
+  const d = openCall();
+  fs.appendFileSync(`${path.dirname(P)}/log`, "pr1: reopened\n");
+  blocks(d.finish(), "the user confirms it was theirs", "the reopen line is reported");
+  assert.ok(hasLine(P, "Status: auto-approved"), "the header written after the check stays");
+});
+
+for (const kind of ["dangling symlink", "directory"])
+  test(`stack log lock: a stale ${kind} at the lock path is removed`, () => {
+    useRepo();
+    writePlan(P, "planning");
+    const L = `${path.dirname(P)}/log`;
+    if (kind === "directory") fs.mkdirSync(`${L}.lock`);
+    else fs.symlinkSync(`${TMP}/nonexistent`, `${L}.lock`);
+    const old = new Date(Date.now() - 60_000);
+    fs.lutimesSync(`${L}.lock`, old, old);
+    stack("stop", P, "needs a decision");
+    assert.ok(read(L).includes("pr1: stop needs a decision"), read(L));
+    assert.ok(!fs.existsSync(`${L}.lock`), "the lock is released");
+  });
+
+test("stack log lock: a held lock never stops the guard's restore or a drop", () => {
+  useRepo();
+  writePlan(P, "planning");
+  stack("review", P, "ready");
+  const L = `${path.dirname(P)}/log`;
+  const c = openCall(`touch ${L}.lock && sed -i '/: review /d' ${L.replace(/log$/, "lo''g")}`);
+  blocks(c.finish(), "Its lock was held past the wait", "the restore runs after the wait");
+  assert.ok(read(L).includes("pr1: review ready "), `the review line is back: ${read(L)}`);
+  // drop renames plans before it relabels the log, so it relabels after the wait too.
+  fs.rmSync(`${L}.lock`);
+  const P2 = `${path.dirname(P)}/pr2.spec.md`;
+  writePlan(P2, "planning", VALID, "feature", "#12", "Stacks On: pr1", "feat/p2");
+  stack("review", P2, "needs-changes");
+  write(`${L}.lock`, "held\n");
+  stack("drop", P2);
+  assert.ok(!/^pr2: /m.test(read(L)), `the dropped plan's lines are relabelled: ${read(L)}`);
+});
+
+test("dev-stack approve and reopen take their log line back when the header write fails", () => {
+  useRepo();
+  const D = path.dirname(P);
+  writePlan(P, "planning");
+  stack("review", P, "ready");
+  stack("autopilot", P);
+  const log = read(`${D}/log`);
+  // A stack directory that takes appends to its log but no new file, as the header's rename needs.
+  fs.chmodSync(D, 0o555);
+  try {
+    const r = run(devStack, ["approve", P], { cwd: repo, env: ENV });
+    assert.notEqual(r.code, 0, "approve fails");
+    assert.equal(read(`${D}/log`), log, "approve's line was taken back");
+    assert.ok(hasLine(P, "Status: ready"));
+  } finally {
+    fs.chmodSync(D, 0o755);
+  }
+  stack("approve", P);
+  const approved = read(`${D}/log`);
+  fs.chmodSync(D, 0o555);
+  try {
+    const r = run(devStack, ["reopen", P], { cwd: repo, env: ENV });
+    assert.notEqual(r.code, 0, "reopen fails");
+    assert.equal(read(`${D}/log`), approved, "reopen's line was taken back");
+  } finally {
+    fs.chmodSync(D, 0o755);
+  }
+  stack("reopen", P);
+  assert.ok(hasLine(P, "Status: planning"), "a retry works");
+});
+
+test("stack log lock: a lock dated in the future is broken", () => {
+  useRepo();
+  writePlan(P, "planning");
+  const L = `${path.dirname(P)}/log`;
+  write(`${L}.lock`, "held\n");
+  const later = new Date(Date.now() + 3_600_000);
+  fs.utimesSync(`${L}.lock`, later, later);
+  const t = Date.now();
+  stack("stop", P, "needs a decision");
+  assert.ok(Date.now() - t < 4000, "no lock wait");
+  assert.ok(read(L).includes("pr1: stop needs a decision"), read(L));
 });
