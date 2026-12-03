@@ -11,7 +11,8 @@ const CLAUDE_COPY = [".claude-plugin/plugin.json", "hooks/hooks.json"];
 main("build.ts", "dev", {
   configs: ["tsconfig.build.json", "tsconfig.build-engine.json"],
   finish: (work) => {
-    dropHarnessRules(work);
+    // dist/dev serves Pi too, and only the Pi adapter injects this rule.
+    dropHarnessRules(work, "pi-swarm.md");
     for (const rel of CLAUDE_COPY)
       fs.cpSync(path.join(SRC, rel), path.join(work, rel), { recursive: true });
   },
