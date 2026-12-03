@@ -27,7 +27,7 @@ A change is contained when it stays in one module (a package, service, or top-le
 | `planning` | design-feature, a revision before approval, the user's `dev-stack.js reopen`, or autopilot's `dev-stack.js auto-reopen` |
 | `needs-changes`, `ready` | review-feature's verdict, recorded with `Spec:` |
 | `approved` | the user only, from `ready` |
-| `auto-approved` | `dev-stack.js approve`, from `ready`, on a stack `dev-stack.js autopilot` claimed under run-stack `--auto-approve`, which only autopilot passes; gates treat it as `approved` |
+| `auto-approved` | `dev-stack.js approve`, from `ready`, on a stack that `dev-stack.js autopilot` claimed ([Changes](#changes)); gates treat it as `approved` |
 | `implemented` | execute-feature, or the main agent after any change to a `reviewed` plan's Branch, such as a merge forward ([Worktree](#worktree)) |
 | `reviewed` | the main agent, after a review-code pass that `dev-stack.js code-review` logged at the Branch tip, with `Tip:` set to that tip |
 | `published` | create-pr's `dev-publish.js publish` |
@@ -92,9 +92,11 @@ The gate checks this shape at review-feature and review-code. At review-feature 
 
 ## Changes
 
-After approval only `Status:` and `Tip:` change: the spec is frozen. The user approves by changing `ready` to `approved`, leaving `Spec:` as it is. Only autopilot, through run-stack `--auto-approve`, runs `dev-stack.js autopilot <root>`, which claims the stack in its log, and `dev-stack.js approve`, which sets `auto-approved` and refuses a plan of an unclaimed stack. Execution decides only details that are not design choices, such as names and internal structure.
+After approval only `Status:` and `Tip:` change: the spec is frozen. The user approves by changing `ready` to `approved`, leaving `Spec:` as it is. Only autopilot, through run-stack `--auto-approve`, and dev-mcp run `dev-stack.js autopilot <root>`, which claims the stack in its log, and `dev-stack.js approve`, which sets `auto-approved` and refuses a plan of an unclaimed stack. Execution decides only details that are not design choices, such as names and internal structure.
 
-[dev-stack.js](../bin/dev-stack.js) records each verdict, approval, stop, `resume`, `reopen`, `auto-reopen`, and autopilot's claim in the stack directory's `log`, and [dev-check.js](../bin/dev-check.js) records each `red` rerun there; only those two write it. dev-stack.js binds each approval, the user's included, to the spec hash approved; `next` and `check` record the user's approval.
+A claim names one owner: the session writes `stack: autopilot`, and dev-mcp, passing `--owner dev-mcp`, writes `stack: autopilot dev-mcp`. `autopilot` refuses while the other owner holds the claim. `dev-stack.js release <root>`, with the same `--owner`, removes only the caller's own claim. Never take over another owner's claim; report its holder, and the user releases it or edits the log.
+
+[dev-stack.js](../bin/dev-stack.js) records each verdict, approval, stop, `resume`, `reopen`, `auto-reopen`, and autopilot claim in the stack directory's `log`, and `release` removes a claim. [dev-check.js](../bin/dev-check.js) records each `red` rerun there; only those two write the log. dev-stack.js binds each approval, the user's included, to the spec hash approved; `next` and `check` record the user's approval.
 
 The gates and `next` block a plan whose spec, or a spec below it, changed since its approval, or whose Status went back below `approved`. A plan is unapproved when its Status is below `approved` and it has no approval since its last reopen.
 
@@ -109,7 +111,8 @@ It refuses an edit tool's call before it lands. Before a shell call, it snapshot
 
 The gate catches mistakes and shortcuts, not an agent set on evading it:
 - It cannot tell a verdict or claim that dev-stack.js logged from one no review or autopilot run backs.
-- A claim stays after autopilot's run ends, so `approve` then refuses nothing on that stack.
+- A claim its owner never releases stays, so `approve` then refuses nothing on that stack.
+- A claim names an owner kind, not an instance, so two sessions, or two dev-mcp tasks, share one. No check tells that a claim's holder is gone.
 - A background job that changes plans after its call returns goes unchecked.
 - A change the user makes to the same repository's plans while a shell call runs is kept when the stack log records it, such as a `reopen` and the approval after it. Any other such change is restored, so the user makes it again.
 - It cannot tell the user's `resume` or `reopen` from a log line a shell command forged. A `resume` or `reopen` line written while a shell call runs stays, so the same call may revise and re-approve the plan; the call's report tells the main agent to tell the user.

@@ -29,6 +29,6 @@ When the task says you decide for the user under [autopilot.md — Decisions](..
 
 A split, merge, insert, or drop of saved plans you decide needs the main agent's `dev-stack.js renumber` or `drop` ([plan.md — Stacks](../rules/plan.md#stacks)): return the commands it needs and stop; the main agent runs them and resumes you.
 
-Write only the files the phase, [plan.md](../rules/plan.md), or [documents.md](../rules/documents.md) directs. Never edit code or tests, create worktrees or branches, mutate Git or infrastructure, run `dev-stack.js` `review`, `code-review`, `autopilot`, `approve`, `doc-review`, `stop`, `resume`, `reopen`, `auto-reopen`, `renumber`, or `drop`, or set `Status: approved` or `auto-approved`.
+Write only the files the phase, [plan.md](../rules/plan.md), or [documents.md](../rules/documents.md) directs. Never edit code or tests, create worktrees or branches, mutate Git or infrastructure, run `dev-stack.js` `review`, `code-review`, `autopilot`, `release`, `approve`, `doc-review`, `stop`, `resume`, `reopen`, `auto-reopen`, `renumber`, or `drop`, or set `Status: approved` or `auto-approved`.
 
 Never wait on background work, CI, or other agents. At the [CORE.md — Work](../rules/CORE.md#work) attempt limit, stop and return `Failed fixes: <n>/<limit> — <failure>` with what you tried and the evidence.
