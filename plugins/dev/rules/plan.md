@@ -105,13 +105,14 @@ The plugin's [gate](../core/gate-check.js) refuses an agent's call that:
 - changes a frozen plan's spec or a published plan, or moves or deletes a plan the stack log names
 - runs `dev-stack.js resume` or `reopen`, or writes to the stack log other than by running dev-stack.js or dev-check.js
 
-It refuses an edit tool's call before it lands. Before a shell call, it snapshots the current repository's plans and restores any plan or stack log the call changed in a way the list above refuses.
+It refuses an edit tool's call before it lands. Before a shell call, it snapshots the current repository's plans. After the call, it restores any plan or stack log changed in a way the list above refuses, judged by the stack log as it then stands. A lost log line goes back without dropping lines added meanwhile.
 
 The gate catches mistakes and shortcuts, not an agent set on evading it:
 - It cannot tell a verdict or claim that dev-stack.js logged from one no review or autopilot run backs.
 - A claim stays after autopilot's run ends, so `approve` then refuses nothing on that stack.
 - A background job that changes plans after its call returns goes unchecked.
-- A change the user makes to the same repository's plans while a shell call runs is restored, so the user makes it again.
+- A change the user makes to the same repository's plans while a shell call runs is kept when the stack log records it, such as a `reopen` and the approval after it. Any other such change is restored, so the user makes it again.
+- It cannot tell the user's `resume` or `reopen` from a log line a shell command forged. A `resume` or `reopen` line written while a shell call runs stays, so the same call may revise and re-approve the plan; the call's report tells the main agent to tell the user.
 - A shell command that only contains a stack-log write as text, such as test code in a heredoc, is refused too.
 
 Edit a file that holds a stack-log write as text with an edit tool, never a shell command.

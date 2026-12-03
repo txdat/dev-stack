@@ -91,10 +91,74 @@ export const planNumber = (plan: string): string => {
 /** The stack's log path. */
 export const stackLog = (plan: string): string => `${dirname(plan)}/log`;
 
-/** Appends event to plan's lines in the stack log, the one writer dev-stack and dev-check share. */
-export const appendLog = (plan: string, event: string): void => {
-  fs.appendFileSync(P(stackLog(plan)), P(`pr${planNumber(plan)}: ${event}\n`));
+const LOCK_WAIT_MS = 5000;
+const LOCK_STALE_MS = 10_000;
+
+/** Sleeps ms on the calling thread; a host that forbids Atomics.wait there spins instead. */
+const sleepSync = (ms: number): void => {
+  try {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  } catch {
+    const until = Date.now() + ms;
+    while (Date.now() < until);
+  }
 };
+
+/**
+ * Takes the stack log's lock, `<log>.lock`, held by every writer of the log, so a rewrite of the
+ * log, such as the record guard's restore, never drops a line another process appends meanwhile.
+ * The lock holds a token, so a release never removes a successor's lock. Whatever stands at the
+ * lock path with an mtime more than LOCK_STALE_MS from now, past or future, such as a crashed
+ * writer's lock, a directory, or a dangling symlink, is removed. Returns the release, a no-op
+ * when the lock cannot be created for a reason other than something standing at its path, or
+ * undefined after LOCK_WAIT_MS.
+ */
+export const lockLog = (log: string): (() => void) | undefined => {
+  const lock = `${log}.lock`;
+  const token = `${process.pid}-${Math.random().toString(36).slice(2)}\n`;
+  const deadline = Date.now() + LOCK_WAIT_MS;
+  for (;;) {
+    try {
+      fs.writeFileSync(P(lock), token, { flag: "wx", mode: 0o600 });
+      return () => {
+        try {
+          if (fs.readFileSync(P(lock), "latin1") === token) fs.rmSync(P(lock), { force: true });
+        } catch {}
+      };
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST") return () => {};
+    }
+    try {
+      if (Math.abs(Date.now() - fs.lstatSync(P(lock)).mtimeMs) > LOCK_STALE_MS)
+        fs.rmSync(P(lock), { recursive: true, force: true });
+    } catch {}
+    if (Date.now() >= deadline) return undefined;
+    sleepSync(10);
+  }
+};
+
+/**
+ * Runs fn holding the stack log's lock. After the lock wait it runs fn anyway, passing false: a
+ * held or forged lock never stops a log write or the record guard's restore.
+ */
+export const withLogLock = <T>(log: string, fn: (locked: boolean) => T): T => {
+  const release = lockLog(log);
+  try {
+    return fn(release !== undefined);
+  } finally {
+    release?.();
+  }
+};
+
+/** Appends to the stack log, under its lock unless the caller already holds it. */
+export const appendLogLine = (log: string, line: string, held = false): void => {
+  if (held) fs.appendFileSync(P(log), P(line));
+  else withLogLock(log, () => fs.appendFileSync(P(log), P(line)));
+};
+
+/** Appends event to plan's lines in the stack log, the one writer dev-stack and dev-check share. */
+export const appendLog = (plan: string, event: string, held = false): void =>
+  appendLogLine(stackLog(plan), `pr${planNumber(plan)}: ${event}\n`, held);
 
 /** The stack log line dev-stack autopilot writes; approve requires it. */
 export const AUTOPILOT_LINE = "stack: autopilot";
