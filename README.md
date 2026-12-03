@@ -79,7 +79,7 @@ Where the plan comes from the message, enter a gated phase by asking the model t
 
 ## Agents
 
-`dev:<name>` in Claude Code. DSH and OpenCode skills hand these files to the `subagent` tool; on Antigravity and Codex, the delegation rules (`rules/agy-swarm.md`, `rules/codex-agents.md`) hand them to `swarm` and `spawn_agent`.
+`dev:<name>` in Claude Code. DSH and OpenCode skills hand these files to the `subagent` tool; on Pi, Antigravity, and Codex, the delegation rules (`rules/pi-swarm.md`, `rules/agy-swarm.md`, `rules/codex-agents.md`) hand them to `swarm` and `spawn_agent`.
 
 | Need | Agent |
 |---|---|
@@ -94,7 +94,7 @@ Where the plan comes from the message, enter a gated phase by asking the model t
 ```
 plugins/dev/          the plugin's sources; their build ships alone
   skills/, agents/    skills and subagents
-  rules/              CORE.md, CODING.md, plan.md, artifact.md, documents.md, diagrams.md, frontend-design.md, agy-swarm.md, codex-agents.md
+  rules/              CORE.md, CODING.md, plan.md, artifact.md, documents.md, diagrams.md, frontend-design.md, pi-swarm.md, agy-swarm.md, codex-agents.md
   core/               workflow logic: plans, stacks, gates
   bin/                CLIs over core; hook.ts, agy-hook.ts, and codex-hook.ts are the gates
   hooks/              Claude Code plugin module (no Node)

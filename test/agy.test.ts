@@ -636,6 +636,7 @@ test("scripts/build-agy.ts builds a valid Antigravity bundle", () => {
   assert.ok(rule.startsWith("---\ntrigger: manual\n---\n"));
 
   assert.ok(!fs.existsSync(path.join(out, "rules/codex-agents.md")));
+  assert.ok(!fs.existsSync(path.join(out, "rules/pi-swarm.md")));
   const swarmRule = read(path.join(out, "rules/agy-swarm.md"));
   assert.ok(swarmRule.startsWith("---\ntrigger: always_on\n---\n"));
   assert.doesNotMatch(swarmRule, /\{\{[A-Z_]+\}\}/);

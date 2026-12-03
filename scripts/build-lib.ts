@@ -61,8 +61,8 @@ export interface Harness {
   finish: (work: string) => void;
 }
 
-/** The rules each harness build renders for itself; every other build drops them. */
-const HARNESS_RULES = ["agy-swarm.md", "codex-agents.md"];
+/** The rules each harness build owns; every other build drops them. */
+const HARNESS_RULES = ["pi-swarm.md", "agy-swarm.md", "codex-agents.md"];
 
 /** Removes from `work` every harness's rule but `own`. */
 export const dropHarnessRules = (work: string, own?: string): void => {

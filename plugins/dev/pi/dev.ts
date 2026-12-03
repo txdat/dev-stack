@@ -98,6 +98,18 @@ const rules = (): string =>
 
 const gateCtx = (cwd: string): GateCtx => ({ cwd: b(cwd), env: byteEnv(process.env) });
 
+/**
+ * The Pi delegation rule, read from this install. Only the Pi adapter injects it, and only where
+ * pi-swarm registers `swarm`; every other harness drops the file from its build.
+ */
+const delegationRule = (): string | { error: string } => {
+  try {
+    return fs.readFileSync(path.join(ROOT, "rules", "pi-swarm.md"), "utf8");
+  } catch (error) {
+    return { error: String(error) };
+  }
+};
+
 /** gateCheck with an error turned into a block on a phase call and a pass elsewhere. */
 const check = (input: HookInput, cwd: string): GateResult | { error: string } => {
   try {
@@ -333,7 +345,17 @@ export default function devExtension(pi: ExtensionAPI) {
     if (event.systemPrompt.includes(RULES_MARK + ROOT)) return;
     const text = rulesCache ?? rules();
     if (!text.includes("could not be read (")) rulesCache = text;
-    return { systemPrompt: `${event.systemPrompt}\n\n${text}` };
+    const file = path.join(ROOT, "rules", "pi-swarm.md");
+    const delegation = pi.getAllTools().some((tool) => tool.name === "swarm")
+      ? delegationRule()
+      : undefined;
+    const extra =
+      delegation === undefined
+        ? ""
+        : typeof delegation === "string"
+          ? `\n\n${delegation}`
+          : `\n\n${file} could not be read (${delegation.error}); read it with the read tool.`;
+    return { systemPrompt: `${event.systemPrompt}\n\n${text}${extra}` };
   });
 
   /** Records that the agent entered `skill`, unless it is already the latest entry. */

@@ -463,6 +463,7 @@ test("scripts/build-codex.ts builds a Codex plugin", () => {
   for (const name of fs.readdirSync(path.join(out, "agents")))
     assert.doesNotMatch(read(path.join(out, "agents", name)), /^(?:model|effort):/m);
   assert.ok(!fs.existsSync(path.join(out, "rules/agy-swarm.md")));
+  assert.ok(!fs.existsSync(path.join(out, "rules/pi-swarm.md")));
   assert.ok(!fs.existsSync(path.join(out, ".claude-plugin")));
   const rule = read(path.join(out, "rules/codex-agents.md"));
   assert.doesNotMatch(rule, /\{\{[A-Z_]+\}\}/);
