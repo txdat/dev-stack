@@ -4,8 +4,8 @@
 // `reopen` returns approved plans to planning, and `auto-reopen` auto-approved ones once each;
 // `renumber` and `drop` reshape a stack before approval. Each write appends to the stack's log
 // (plan-lib.ts stackLog), as do `code-review`, `stop`, `fix-failed`, and `resume`, and `next` and
-// `check` when they record an approval the user set by hand; `release` removes the caller's claim
-// from it. The rest only read, and `tree` reads every stack of one issue without writing.
+// `check` when they record an approval the user set by hand; `release` removes the claim from
+// it. The rest only read, and `tree` reads every stack of one issue without writing.
 
 import * as fs from "node:fs";
 import { b, byteCompare, rowsOf, versionCompare } from "./bytes.ts";

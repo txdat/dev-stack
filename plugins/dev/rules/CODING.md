@@ -63,6 +63,6 @@ Never create a branch, including a worktree's, whose name is a protected branch;
 
 Work directly by default. Delegate only a substantial, independent chunk, when a subagent is available and concurrent work justifies it. Use the most specific agent type whose description and tools fit the chunk, else general-purpose.
 
-Subagents run on the current harness only; same-harness delegation uses subagents.
+Subagents run on the current harness only.
 
 Tell the subagent to read this file and the owning skill; give it exclusive files, inputs, verification, and off-limits actions, and remind it that others share the codebase. The main agent integrates the result and verifies it, unless the skill that delegates the chunk assigns the verification to the chunk. Review isolation follows [artifact.md — Review](artifact.md#review).

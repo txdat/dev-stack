@@ -1077,6 +1077,8 @@ test("autopilot claim: idempotent, release", () => {
 
     // A row an older build wrote alone still claims the stack, and release clears it.
     write(L, `${read(L)}stack: autopilot former-owner\n`);
+    assert.equal(ok("autopilot", o(1)), `Autopilot already recorded in ${L}`);
+    assert.deepEqual(claims(), ["stack: autopilot former-owner"]);
     assert.equal(ok("release", o(1)), `Autopilot claim released in ${L}`);
     assert.deepEqual(claims(), []);
 
