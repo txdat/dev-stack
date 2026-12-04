@@ -1,6 +1,6 @@
 // The stack tree of plans (../rules/plan.md#stacks), for design-feature, create-pr, and run-stack.
-// `review` sets a planning plan's Status and Spec; `autopilot` claims a stack for the session or
-// dev-mcp, and `approve` sets a ready plan of a claimed stack auto-approved;
+// `review` sets a planning plan's Status and Spec; `autopilot` claims a stack, and `approve` sets a
+// ready plan of a claimed stack auto-approved;
 // `reopen` returns approved plans to planning, and `auto-reopen` auto-approved ones once each;
 // `renumber` and `drop` reshape a stack before approval. Each write appends to the stack's log
 // (plan-lib.ts stackLog), as do `code-review`, `stop`, `fix-failed`, and `resume`, and `next` and
@@ -12,11 +12,10 @@ import { b, byteCompare, rowsOf, versionCompare } from "./bytes.ts";
 import { type Command, type Ctx, Exit, fail, guard, Output } from "./cli.ts";
 import { gateIndexed } from "./gate-check.ts";
 import {
-  type AutopilotOwner,
+  AUTOPILOT_LINE,
   appendLog,
   appendLogLine,
-  claimLine,
-  claimOwners,
+  hasClaim,
   heldStop,
   PlanLib,
   planNumber,
@@ -40,17 +39,13 @@ import {
 } from "./sys.ts";
 import { mainRoot } from "./utils.ts";
 
-/** The --owner flag that names owner on the command line. */
-const ownerFlag = (owner: AutopilotOwner): string =>
-  owner === "session" ? "" : ` --owner ${owner}`;
-
 const USAGE = [
   "Usage: dev-stack.js stack <root plan>",
   "       dev-stack.js next <root plan> [--tab|--tree|--md]",
   "       dev-stack.js tree <issue>",
   "       dev-stack.js review <plan> ready|needs-changes",
-  "       dev-stack.js autopilot <root plan> [--owner dev-mcp]",
-  "       dev-stack.js release <root plan> [--owner dev-mcp]",
+  "       dev-stack.js autopilot <root plan>",
+  "       dev-stack.js release <root plan>",
   "       dev-stack.js approve <plan>",
   "       dev-stack.js code-review <plan> pass|needs-changes",
   "       dev-stack.js stop <plan> <reason>",
@@ -86,10 +81,9 @@ const USAGE = [
   "base and the Branch tip. A needs-changes verdict",
   "at or past the limit stops the plan. The limit starts at 3; resume at or past the limit sets it to the current round plus 3.",
   "autopilot records in the stack's log that run-stack --auto-approve drives the",
-  "stack, as autopilot runs it, or that dev-mcp does with --owner dev-mcp; approve",
-  "refuses a plan of a stack without a claim. A claim by the other owner refuses,",
-  "and so does a lock wait that runs out. release removes the caller's own claim, and",
-  "refuses a missing claim or another owner's.",
+  "stack; approve refuses a plan of a stack without a claim. A second claim changes",
+  "nothing, and a lock wait that runs out refuses. release removes the claim, and",
+  "refuses a missing one.",
   "approve sets a ready plan, whose review recorded by review holds and whose parent is approved or later,",
   "to auto-approved, the agent's approval; only the user sets approved. An",
   "approved plan is frozen: its Status never returns to planning and its spec",
@@ -693,27 +687,21 @@ class Stack {
   }
 
   /**
-   * Claims root's stack for owner (../skills/run-stack/SKILL.md): the record approve requires, so
-   * an agent outside autopilot that reaches wait-user cannot approve by mistake. The read and the
-   * append hold the log's lock together, so of two owners claiming at once only one wins; another
-   * owner's claim refuses, as does a lock wait that runs out. No check decides a holder is gone.
+   * Claims root's stack (../skills/run-stack/SKILL.md): the record approve requires, so an agent
+   * outside autopilot that reaches wait-user cannot approve by mistake. The read and the append
+   * hold the log's lock together, so a lock wait that runs out refuses and changes nothing; a
+   * claim already recorded changes nothing. No check decides a claim's holder is gone.
    */
-  autopilot(root: string, owner: AutopilotOwner): void {
+  autopilot(root: string): void {
     const log = this.claimLog(root, "autopilot");
     withLogLock(log, (locked) => {
       if (!locked) fail(`Cannot take the lock of ${log}; the claim is unchanged. Retry it.`);
-      const held = claimOwners(readBytes(log));
-      const other = held.find((o) => o !== owner);
-      if (other !== undefined)
-        fail(
-          `${log} holds ${other}'s autopilot claim ('${claimLine(other)}'); only one owner drives a stack. Report the holder; the user removes its claim with dev-stack.js release${ownerFlag(other)}, or by editing the log.`,
-        );
-      if (held.includes(owner)) {
+      if (hasClaim(readBytes(log))) {
         this.o.out(`Autopilot already recorded in ${log}\n`);
         return;
       }
       try {
-        appendLogLine(log, `${claimLine(owner)}\n`, true);
+        appendLogLine(log, `${AUTOPILOT_LINE}\n`, true);
       } catch (e) {
         fail(`Cannot write ${log}: ${e instanceof Error ? e.message : String(e)}`);
       }
@@ -722,24 +710,17 @@ class Stack {
   }
 
   /**
-   * Removes owner's own claim on root's stack, under the log's lock; a missing claim, another
-   * owner's, or a lock wait that runs out refuses and changes nothing.
+   * Removes the claim on root's stack, under the log's lock; a missing claim, or a lock wait that
+   * runs out, refuses and changes nothing.
    */
-  release(root: string, owner: AutopilotOwner): void {
+  release(root: string): void {
     const log = this.claimLog(root, "release");
     withLogLock(log, (locked) => {
       if (!locked) fail(`Cannot take the lock of ${log}; the claim is unchanged. Retry it.`);
       const text = readBytes(log);
-      const held = claimOwners(text);
-      if (text === undefined || !held.includes(owner))
-        fail(
-          held.length === 0
-            ? `${log} holds no autopilot claim.`
-            : `${log} holds ${held.join(" and ")}'s autopilot claim, not ${owner}'s; release${ownerFlag(owner)} removes only its own.`,
-        );
-      const line = claimLine(owner);
+      if (text === undefined || !hasClaim(text)) fail(`${log} holds no autopilot claim.`);
       const out = rowsOf(text)
-        .filter((row) => row !== line)
+        .filter((row) => row !== AUTOPILOT_LINE)
         .map((row) => `${row}\n`)
         .join("");
       try {
@@ -747,7 +728,7 @@ class Stack {
       } catch (e) {
         fail(`Cannot write ${log}: ${e instanceof Error ? e.message : String(e)}`);
       }
-      this.o.out(`Autopilot claim of ${owner} released in ${log}\n`);
+      this.o.out(`Autopilot claim released in ${log}\n`);
     });
   }
 
@@ -992,8 +973,7 @@ export const devStack: Command = (ctx) => {
           cmd === "stop" ||
           cmd === "fix-failed" ||
           (cmd === "next" && (third === "--tab" || third === "--tree" || third === "--md")))) ||
-      (n >= 3 && cmd === "renumber") ||
-      (n === 4 && (cmd === "autopilot" || cmd === "release") && third === "--owner");
+      (n >= 3 && cmd === "renumber");
     if (!ok && !(n === 3 && cmd === "doc-review")) usage();
     if (cmd === "doc-review") {
       const verdict = n === 3 ? (third as string) : usage();
@@ -1005,8 +985,6 @@ export const devStack: Command = (ctx) => {
     const root = mainRoot(ctx.cwd, ctx.env, o);
     const s = new Stack(root, ctx, o);
     const need3 = (): string => (n === 3 ? (third as string) : usage());
-    const owner = (): AutopilotOwner =>
-      n === 2 ? "session" : argv[3] === "dev-mcp" ? "dev-mcp" : usage();
     switch (cmd) {
       case "stack":
         for (const p of s.listedPlans(s.requirePlan(arg))) o.out(`${p}\n`);
@@ -1033,11 +1011,11 @@ export const devStack: Command = (ctx) => {
         break;
       }
       case "autopilot":
-        s.autopilot(s.requireLive(arg), owner());
+        s.autopilot(s.requireLive(arg));
         break;
       case "release":
         // The root is published once create-pr finishes, and run-stack releases after it.
-        s.release(s.requirePlan(arg), owner());
+        s.release(s.requirePlan(arg));
         break;
       case "approve":
         s.approve(s.requireLive(arg));

@@ -1,6 +1,6 @@
 # Pi Delegation (`swarm`)
 
-Use `swarm` for same-harness delegation on Pi: it is this harness's subagent mechanism, so [artifact.md — Review](artifact.md#review)'s "no subagent available" fallback never applies while pi-swarm is loaded. Cross-harness work still goes through `dev-mcp`. Pi delegation requires pi-swarm 0.2.1 or later, where a post that names a member whose turn ended wakes it.
+Use `swarm` for same-harness delegation on Pi: it is this harness's subagent mechanism, so [artifact.md — Review](artifact.md#review)'s "no subagent available" fallback never applies while pi-swarm is loaded. Pi delegation requires pi-swarm 0.2.1 or later, where a post that names a member whose turn ended wakes it.
 
 ## Models
 
@@ -23,8 +23,7 @@ Use `swarm` for same-harness delegation on Pi: it is this harness's subagent mec
 - Because a worker starts fresh without conversation history, the `brief` carries the whole handoff:
   - the agent file (`$DEV_LIB/agents/<role>.md`), the phase skill path (`$DEV_LIB/skills/<phase>/SKILL.md`), and [CODING.md](CODING.md), where the role has them;
   - the plan path, as `docs/plans/<issue>_<slug>/pr<N>.spec.md`: the gate reads the plan the latest message names, and the `brief` is that message;
-  - inputs, exclusive files, delegated commits, off-limits actions, and expected return;
-  - that the worker calls no `dev-mcp` tools, which the host also loads into its session.
+  - inputs, exclusive files, delegated commits, off-limits actions, and expected return.
 - Coordinate on the board, which is where a worker's result arrives: `post_message` to the coordinator, `read_board` to collect results, `swarm_wait` to park instead of ending a turn. Post `[done]` when the run ends.
 - A worker that expects another round posts its result, then calls `swarm_wait` in the same turn and never ends the turn unparked: the park is the worker's own hand-over to the next mention.
 - A worker that ends its turn unparked leaves its next round to the runtime's post observer, which reaches only a live member. A reload re-parks it at the last post it could see, so a mention posted while its session was down never wakes it.
