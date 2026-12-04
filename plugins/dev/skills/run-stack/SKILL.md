@@ -13,7 +13,7 @@ The user invoking or asking for run-stack authorizes create-pr's pushes and pull
 
 `--auto-approve`, passed only by [autopilot](../autopilot/SKILL.md), approves for the user:
 
-- Once the options pass, before step 1, run `dev-stack.js autopilot <root>`. If it fails, report its error, which names the claim's holder, and stop.
+- Once the options pass, before step 1, run `dev-stack.js autopilot <root>`. If it fails, report its error, and stop.
 - Before step 4's report, or before stopping early, run `dev-stack.js release <root>` when that claim succeeded. If `release` fails, report its error.
 - At each `wait-user`, run `dev-stack.js approve <plan>` and rerun `next`. If `approve` fails, record its error as the plan's stop.
 

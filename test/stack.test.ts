@@ -1035,8 +1035,8 @@ test("autopilot claim: idempotent, release", () => {
     writePlan(o(2), "planning", "feat/o2", "pr1");
     writePlan(o(3), "planning", "feat/o3", "pr1");
     fails("holds no autopilot claim", "release", o(1));
-    fails("Usage", "autopilot", o(1), "--owner", "dev-mcp");
-    fails("Usage", "release", o(1), "--owner", "dev-mcp");
+    fails("Usage", "autopilot", o(1), "--owner", "other");
+    fails("Usage", "release", o(1), "--owner", "session");
     fails("Usage", "autopilot", o(1), "--owner");
     fails("autopilot takes the stack's root", "autopilot", o(2));
     fails("release takes the stack's root", "release", o(2));
@@ -1066,12 +1066,19 @@ test("autopilot claim: idempotent, release", () => {
       fs.rmSync(`${L}.lock`, { force: true });
     }
 
-    // release removes only the claim's line.
+    // release removes only the claim's rows, an older build's owner suffix included.
     ok("review", o(2), "needs-changes");
+    write(L, `${read(L)}stack: autopilot former-owner\n`);
+    assert.equal(ok("autopilot", o(1)), `Autopilot already recorded in ${L}`);
     assert.equal(ok("release", o(1)), `Autopilot claim released in ${L}`);
     assert.deepEqual(claims(), []);
     assert.ok(/^pr2: review needs-changes/m.test(read(L)), "release dropped another line");
     fails("holds no autopilot claim", "release", o(1));
+
+    // A row an older build wrote alone still claims the stack, and release clears it.
+    write(L, `${read(L)}stack: autopilot former-owner\n`);
+    assert.equal(ok("release", o(1)), `Autopilot claim released in ${L}`);
+    assert.deepEqual(claims(), []);
 
     // release runs on a published root, as run-stack's release after create-pr does.
     ok("autopilot", o(1));

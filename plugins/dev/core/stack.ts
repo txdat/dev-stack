@@ -711,7 +711,8 @@ class Stack {
 
   /**
    * Removes the claim on root's stack, under the log's lock; a missing claim, or a lock wait that
-   * runs out, refuses and changes nothing.
+   * runs out, refuses and changes nothing. Every claim row goes, so a row an older build wrote
+   * under a different owner is not left behind.
    */
   release(root: string): void {
     const log = this.claimLog(root, "release");
@@ -720,7 +721,7 @@ class Stack {
       const text = readBytes(log);
       if (text === undefined || !hasClaim(text)) fail(`${log} holds no autopilot claim.`);
       const out = rowsOf(text)
-        .filter((row) => row !== AUTOPILOT_LINE)
+        .filter((row) => !row.startsWith(AUTOPILOT_LINE))
         .map((row) => `${row}\n`)
         .join("");
       try {

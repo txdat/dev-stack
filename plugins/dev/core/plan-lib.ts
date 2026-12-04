@@ -163,9 +163,9 @@ export const appendLog = (plan: string, event: string, held = false): void =>
 /** The stack log line dev-stack autopilot writes; approve requires a claim. */
 export const AUTOPILOT_LINE = "stack: autopilot";
 
-/** Whether the stack log text holds autopilot's claim. */
+/** Whether the stack log text holds autopilot's claim, a row that starts with AUTOPILOT_LINE. */
 export const hasClaim = (text: string | undefined): boolean =>
-  text !== undefined && rowsOf(text).includes(AUTOPILOT_LINE);
+  text !== undefined && rowsOf(text).some((row) => row.startsWith(AUTOPILOT_LINE));
 
 /** awk's default field splitting. */
 const fields = (line: string): string[] => line.split(/[ \t\n]+/).filter((f) => f !== "");
@@ -671,8 +671,8 @@ export class PlanLib {
   }
 
   /**
-   * Whether autopilot claimed plan's stack. The claim is an unprefixed line, so renumber and drop,
-   * which rewrite "pr<N>: " prefixes, keep it.
+   * Whether autopilot claimed plan's stack. The claim is an unprefixed row that starts with
+   * AUTOPILOT_LINE, so renumber and drop, which rewrite "pr<N>: " prefixes, keep it.
    */
   autopilotStack(plan: string): boolean {
     return hasClaim(readBytes(stackLog(plan)));
