@@ -1022,11 +1022,10 @@ test("one issue holds several stacks, one directory each", () => {
   }
 });
 
-test("autopilot claim: one owner, refusal, release", () => {
+test("autopilot claim: idempotent, release", () => {
   const O = `${REPO}/docs/plans/13_owner`;
   const o = (n: number) => `${O}/pr${n}.spec.md`;
   const L = `${O}/log`;
-  const DM = ["--owner", "dev-mcp"];
   const claims = () =>
     read(L)
       .split("\n")
@@ -1039,50 +1038,20 @@ test("autopilot claim: one owner, refusal, release", () => {
     fails("Usage", "autopilot", o(1), "--owner", "other");
     fails("Usage", "release", o(1), "--owner", "session");
     fails("Usage", "autopilot", o(1), "--owner");
-    fails("autopilot takes the stack's root", "autopilot", o(2), ...DM);
+    fails("autopilot takes the stack's root", "autopilot", o(2));
     fails("release takes the stack's root", "release", o(2));
 
-    // A session claim refuses dev-mcp's claim and release, and leaves the log as it is.
+    // A claim is idempotent, and approve accepts the stack it marks.
     assert.equal(ok("autopilot", o(1)), `Autopilot recorded in ${L}`);
     assert.equal(ok("autopilot", o(1)), `Autopilot already recorded in ${L}`);
-    let before = read(L);
-    const held = fails(
-      "holds session's autopilot claim ('stack: autopilot')",
-      "autopilot",
-      o(1),
-      ...DM,
-    );
-    assert.ok(held.includes("dev-stack.js release,"), held);
-    fails("not dev-mcp's", "release", o(1), ...DM);
-    assert.equal(read(L), before, "a refused claim or release changed the log");
-
-    // The session's release removes only its own line.
-    ok("review", o(2), "needs-changes");
-    assert.equal(ok("release", o(1)), `Autopilot claim of session released in ${L}`);
-    assert.deepEqual(claims(), []);
-    assert.ok(/^pr2: review needs-changes/m.test(read(L)), "release dropped another line");
-    fails("holds no autopilot claim", "release", o(1));
-
-    // A dev-mcp claim refuses the session's, is idempotent, and lets approve run.
-    assert.equal(ok("autopilot", o(1), ...DM), `Autopilot recorded in ${L}`);
-    assert.equal(ok("autopilot", o(1), ...DM), `Autopilot already recorded in ${L}`);
-    assert.deepEqual(claims(), ["stack: autopilot dev-mcp"]);
-    before = read(L);
-    const dm = fails(
-      "holds dev-mcp's autopilot claim ('stack: autopilot dev-mcp')",
-      "autopilot",
-      o(1),
-    );
-    assert.ok(dm.includes("dev-stack.js release --owner dev-mcp"), dm);
-    fails("not session's", "release", o(1));
-    assert.equal(read(L), before, "a refused claim or release changed the log");
+    assert.deepEqual(claims(), ["stack: autopilot"]);
     ok("review", o(1), "ready");
     assert.equal(ok("approve", o(1)), `Status: auto-approved recorded in ${o(1)}`);
 
-    // renumber and drop keep dev-mcp's line.
+    // renumber and drop keep the claim's line.
     ok("renumber", o(1), "3=4");
     ok("drop", o(4));
-    assert.deepEqual(claims(), ["stack: autopilot dev-mcp"]);
+    assert.deepEqual(claims(), ["stack: autopilot"]);
 
     // A fresh lock held by another writer refuses both, and leaves the lock and log alone.
     const unlocked = read(L);
@@ -1090,32 +1059,34 @@ test("autopilot claim: one owner, refusal, release", () => {
     try {
       fails("Cannot take the lock", "autopilot", o(1));
       write(`${L}.lock`, "held\n"); // fresh again: the first call's wait aged it
-      fails("Cannot take the lock", "release", o(1), ...DM);
+      fails("Cannot take the lock", "release", o(1));
       assert.equal(read(`${L}.lock`), "held\n", "the held lock was removed");
       assert.equal(read(L), unlocked, "a claim or release without the lock changed the log");
     } finally {
       fs.rmSync(`${L}.lock`, { force: true });
     }
 
-    // With both lines, as in a hand-edited log, each owner's claim refuses and each release
-    // removes only its own line.
-    write(L, `${read(L)}stack: autopilot\n`);
-    const both = read(L);
-    fails("holds dev-mcp's autopilot claim", "autopilot", o(1));
-    fails("holds session's autopilot claim", "autopilot", o(1), ...DM);
-    assert.equal(read(L), both, "a refused claim changed the log");
-    ok("release", o(1));
-    assert.deepEqual(claims(), ["stack: autopilot dev-mcp"]);
-    write(L, `${read(L)}stack: autopilot\n`);
-    ok("release", o(1), ...DM);
-    assert.deepEqual(claims(), ["stack: autopilot"]);
-    ok("release", o(1));
-    ok("autopilot", o(1), ...DM);
+    // release removes only the claim's rows, an older build's owner suffix included.
+    ok("review", o(2), "needs-changes");
+    write(L, `${read(L)}stack: autopilot former-owner\n`);
+    assert.equal(ok("autopilot", o(1)), `Autopilot already recorded in ${L}`);
+    assert.equal(ok("release", o(1)), `Autopilot claim released in ${L}`);
+    assert.deepEqual(claims(), []);
+    assert.ok(/^pr2: review needs-changes/m.test(read(L)), "release dropped another line");
+    fails("holds no autopilot claim", "release", o(1));
+
+    // A row an older build wrote alone still claims the stack, and release clears it.
+    write(L, `${read(L)}stack: autopilot former-owner\n`);
+    assert.equal(ok("autopilot", o(1)), `Autopilot already recorded in ${L}`);
+    assert.deepEqual(claims(), ["stack: autopilot former-owner"]);
+    assert.equal(ok("release", o(1)), `Autopilot claim released in ${L}`);
+    assert.deepEqual(claims(), []);
 
     // release runs on a published root, as run-stack's release after create-pr does.
+    ok("autopilot", o(1));
     setStatus(o(1), "published");
-    fails("is published", "autopilot", o(1), ...DM);
-    assert.equal(ok("release", o(1), ...DM), `Autopilot claim of dev-mcp released in ${L}`);
+    fails("is published", "autopilot", o(1));
+    assert.equal(ok("release", o(1)), `Autopilot claim released in ${L}`);
     assert.deepEqual(claims(), []);
   } finally {
     fs.rmSync(O, { recursive: true, force: true });

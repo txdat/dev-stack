@@ -160,22 +160,12 @@ export const appendLogLine = (log: string, line: string, held = false): void => 
 export const appendLog = (plan: string, event: string, held = false): void =>
   appendLogLine(stackLog(plan), `pr${planNumber(plan)}: ${event}\n`, held);
 
-/** The stack log line dev-stack autopilot writes for the session; approve requires a claim. */
+/** The stack log line dev-stack autopilot writes; approve requires a claim. */
 export const AUTOPILOT_LINE = "stack: autopilot";
 
-/** Who may claim a stack for autopilot: the session, or dev-mcp with --owner dev-mcp. */
-export type AutopilotOwner = "session" | "dev-mcp";
-
-/** The stack log line each owner's claim writes. */
-export const claimLine = (owner: AutopilotOwner): string =>
-  owner === "session" ? AUTOPILOT_LINE : `${AUTOPILOT_LINE} dev-mcp`;
-
-/** The owners whose claim lines the stack log text holds, session first. */
-export const claimOwners = (text: string | undefined): AutopilotOwner[] => {
-  if (text === undefined) return [];
-  const rows = rowsOf(text);
-  return (["session", "dev-mcp"] as const).filter((o) => rows.includes(claimLine(o)));
-};
+/** Whether the stack log text holds autopilot's claim, a row that starts with AUTOPILOT_LINE. */
+export const hasClaim = (text: string | undefined): boolean =>
+  text !== undefined && rowsOf(text).some((row) => row.startsWith(AUTOPILOT_LINE));
 
 /** awk's default field splitting. */
 const fields = (line: string): string[] => line.split(/[ \t\n]+/).filter((f) => f !== "");
@@ -681,11 +671,11 @@ export class PlanLib {
   }
 
   /**
-   * Whether either owner claimed plan's stack with dev-stack autopilot. The claim is an unprefixed
-   * line, so renumber and drop, which rewrite "pr<N>: " prefixes, keep it.
+   * Whether autopilot claimed plan's stack. The claim is an unprefixed row that starts with
+   * AUTOPILOT_LINE, so renumber and drop, which rewrite "pr<N>: " prefixes, keep it.
    */
   autopilotStack(plan: string): boolean {
-    return claimOwners(readBytes(stackLog(plan))).length > 0;
+    return hasClaim(readBytes(stackLog(plan)));
   }
 
   /** What a stop record is bound to; undefined when the plan cannot be hashed. */
