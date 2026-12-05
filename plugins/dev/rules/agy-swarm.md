@@ -12,3 +12,5 @@ Use `swarm` by default when delegating a role (`planner`, `executor`, `plan-revi
   - the plan's absolute path, as [plan.md — Artifact](plan.md#artifact) requires; for a phase skill, remind the worker to read its `SKILL.md` in a message saying `Starting <phase> on <plan path>` with no other plan;
   - the handoff [CODING.md — Ownership](CODING.md#ownership) requires, plus delegated commits, expected return, and, for a reviewer, the child-subagent permission above.
 - Keep `planner`, `plan-reviewer`, and `code-reviewer` workers alive across rounds and message them on the board instead of killing and re-adding them; start a fresh reviewer only where [artifact.md — Review](artifact.md#review) requires it. `kill` workers only after their work lands or the run ends.
+- Keep each board post a summary: name commit SHAs, file paths, and earlier posts by their number. Point to a log or diff by its path instead of pasting it: every member that reads the board carries the post in its context.
+- Read only board posts after the last one read, never rereading posts already handled.
