@@ -31,7 +31,7 @@ Before creating the plan file, send one brief and wait for the answer:
 
 List each decision [plan-spec.md — Decisions](../../rules/plan-spec.md#decisions) gives the user with one recommendation and its options, among them the narrowest variant that meets the whole requirement under [Keep it simple](../../rules/design-principles.md#keep-it-simple), even when you do not recommend it.
 
-When the task says you decide for the user under [autopilot — Decisions](../autopilot/decisions.md), send no brief and wait for no answer. In that case, decide each decision [plan-spec.md — Decisions](../../rules/plan-spec.md#decisions) gives the user under that section, which never drops or narrows what the user asked for, and return each decision with its options.
+When the task says you decide for the user under [autopilot — Decisions](../autopilot/decisions.md), send no brief and wait for no answer. In that case, decide each decision [plan-spec.md — Decisions](../../rules/plan-spec.md#decisions) gives the user under autopilot — Decisions, which never drops or narrows what the user asked for, and return each decision with its options.
 
 Record every decision as a `DD-n` and cite it rather than repeating it.
 
