@@ -13,7 +13,7 @@ A resume is `/dev:autopilot <handoff path> <answers>`. It takes the options and 
   3. Report any kept branch, any draft PR the direct edit opened, and the new route labeled as the user's answer, and record them for [Finish](SKILL.md#3-finish).
   4. Run [Deliver](SKILL.md#2-deliver)'s plan-backed delivery, passing `<branch>` to design-feature as taken.
 
-  A failed Triage or Deliver is a stop under [Finish](SKILL.md#3-finish); resuming it reruns the switch from the failed step.
+  A failed `remove` or `git branch -m` is a stop under [Finish](SKILL.md#3-finish); resuming it reruns the switch from the failed step.
 - **Direct-edit review:** continue on the open review-change findings, reusing the worktree; a finding whose fixes reached their limit continues only when the answers grant more attempts, and a review at its round limit only when they grant more rounds.
 
 Before publication, approved plans stay frozen under [plan.md — Changes](../../rules/plan.md#changes). Run run-stack's revise step on the stopped plan and each plan above it that the answers change, where unapproved. Give it the stop's findings, the user's answers, and the main agent's choices from [Decisions](decisions.md) labeled as autopilot's, stating that the planner decides the rest for the user under Decisions.
