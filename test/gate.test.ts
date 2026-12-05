@@ -556,6 +556,7 @@ test("hook input shapes", () => {
     "an ungated skill runs outside a Git repository",
   );
   assert.equal(skillSlug("/dev-explain how does the gate work"), "explain");
+  assert.equal(skillSlug("/dev-grill-me settle the cache design"), "grill-me");
   passes(
     promptGate(nogit, "/dev-explain how does the gate work"),
     "a typed /dev-explain passes outside a Git repository",
