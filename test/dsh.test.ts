@@ -81,6 +81,7 @@ const SKILLS = [
   "explain",
   "explore",
   "fix-bug",
+  "grill-me",
   "handoff",
   "rebase-pr-stack",
   "recap",

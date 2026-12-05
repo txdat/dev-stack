@@ -60,6 +60,7 @@ Where the plan comes from the message, enter a gated phase by asking the model t
 |---|---|
 | Gather facts about existing code | [explore](plugins/dev/skills/explore/SKILL.md) |
 | Explain how existing code works | [explain](plugins/dev/skills/explain/SKILL.md) |
+| Settle requirements and tradeoffs by interview before design, a bug fix, or a direct edit | [grill-me](plugins/dev/skills/grill-me/SKILL.md) |
 | Plan application work | [design-feature](plugins/dev/skills/design-feature/SKILL.md) |
 | Review a plan before approval | [review-feature](plugins/dev/skills/review-feature/SKILL.md) |
 | Implement an approved or auto-approved plan | [execute-feature](plugins/dev/skills/execute-feature/SKILL.md) |
