@@ -10,7 +10,7 @@ On a question from triage, a subagent, or a review, or a stop under [plan-change
 
 Never drop or narrow what the requirement asks for. Report each wider option as a follow-up, and record the choice as autopilot's: in a DD as `Choice: <option>, by autopilot` while the plan is unapproved ([plan-changes.md](../../rules/plan-changes.md)), otherwise in the report.
 
-This covers behavior, scope, contracts, the data model, dependencies, cost, and the PR split, including splitting, merging, inserting, or dropping plans under [plan-reshape.md](../../rules/plan-reshape.md). An approved plan follows the [plan-changes.md](../../rules/plan-changes.md) table; after its `auto-reopen`, revise the plan under [Resume](resume.md)'s revise rules and rerun [Deliver](SKILL.md#2-deliver)'s run-stack.
+This covers behavior, scope, contracts, the data model, dependencies, cost, and the PR split, including splitting, merging, inserting, or dropping plans under [plan-stacks.md — Reshape](../../rules/plan-stacks.md#reshape). An approved plan follows the [plan-changes.md](../../rules/plan-changes.md) table; after its `auto-reopen`, revise the plan under [Resume](resume.md)'s revise rules and rerun [Deliver](SKILL.md#2-deliver)'s run-stack.
 
 Stop for the user only when:
 

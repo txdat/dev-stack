@@ -9,8 +9,7 @@ Read only the files a step needs:
 - [plan-spec.md](plan-spec.md): writing ACs, TCs, steps, and PCs, splitting PRs, and which decisions belong to the user.
 - [plan-changes.md](plan-changes.md): what may change after approval, and the decision a spec that cannot be followed needs.
 - [plan-gate.md](plan-gate.md): what the gates and the stack log refuse, and what they cannot catch.
-- [plan-stacks.md](plan-stacks.md): plans stacked across several PRs.
-- [plan-reshape.md](plan-reshape.md): splitting, merging, inserting, or dropping plans.
+- [plan-stacks.md](plan-stacks.md): plans stacked across several PRs, and splitting, merging, inserting, or dropping them.
 - [plan-verification.md](plan-verification.md): test-first proof, the per-TC report, and the rationale that ships.
 - [plan-review-rounds.md](plan-review-rounds.md): review rounds and failed fixes.
 - [plan-review-scratch.md](plan-review-scratch.md): review-code round scratches, repros, and a repair's verification.

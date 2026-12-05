@@ -522,7 +522,7 @@ class Stack {
   /**
    * Renumbers plans in the root plan's stack by "<old>=<new>" pairs, at once: renames each file,
    * rewrites each Stacks On line naming it, and remaps the log, so the user or autopilot can
-   * split, merge, or insert plans before approval (../rules/plan-reshape.md).
+   * split, merge, or insert plans before approval (../rules/plan-stacks.md#reshape).
    */
   renumber(root: string, pairs: readonly string[]): void {
     const dir = dirname(root);
@@ -583,7 +583,7 @@ class Stack {
   /**
    * Deletes plan, which is unapproved and never executed, and restacks its children on its parent;
    * when it is the root, its lowest-numbered child becomes the root and the others stack on it
-   * (../rules/plan-reshape.md).
+   * (../rules/plan-stacks.md#reshape).
    */
   drop(plan: string): void {
     const dir = dirname(plan);

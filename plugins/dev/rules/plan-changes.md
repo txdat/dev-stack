@@ -11,7 +11,7 @@ Each case in the table below, including a failed PC, needs a decision and stops 
 | Plan | Its spec cannot be met or followed as written, or it needs a contract from a plan below | New scope, a changed behavior, a different PR split, or a contract plans above it need |
 |---|---|---|
 | unapproved | set `planning`, revise, and re-review | the same |
-| approved by the user, or `auto-approved` outside autopilot | stop; the user decides whether to run `dev-stack.js reopen <plan>` | the plan continues, with no stop recorded on it; the change goes to an unapproved plan above it, a new plan stacked on it, or a new plan inserted above it where [plan-reshape.md](plan-reshape.md) allows |
+| approved by the user, or `auto-approved` outside autopilot | stop; the user decides whether to run `dev-stack.js reopen <plan>` | the plan continues, with no stop recorded on it; the change goes to an unapproved plan above it, a new plan stacked on it, or a new plan inserted above it where [plan-stacks.md — Reshape](plan-stacks.md#reshape) allows |
 | whose approval is `auto-approved`, under autopilot | `dev-stack.js auto-reopen <plan>`, then revise and re-review | as for the user's approval |
 
 [plan-stops.md](plan-stops.md) owns what `reopen` and `auto-reopen` change and when `auto-reopen` refuses. Until a reopen, an approved plan's Branch takes only code and test fixes that meet its ACs, TCs, and Goal as written, and its worktree stays.
