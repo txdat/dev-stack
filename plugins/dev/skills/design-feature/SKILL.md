@@ -7,7 +7,7 @@ effort: medium
 
 # /design-feature — Write a Plan
 
-Write a plan another agent can implement test-first without inventing behavior. Follow [plan-schema.md](../../rules/plan-schema.md) for the schema, and [plan.md — Sequence](../../rules/plan.md#sequence) and [plan.md — Artifact](../../rules/plan.md#artifact) for the statuses and where plans live. Use [design-system.md](../design-system/SKILL.md) when system boundaries change and [frontend-design.md](../../rules/frontend-design.md) for UI work.
+Write a plan another agent can implement test-first without inventing behavior. Follow [plan-schema.md](../../rules/plan-schema.md) for the schema, and [plan.md — Sequence](../../rules/plan.md#sequence) and [plan.md — Artifact](../../rules/plan.md#artifact) for the statuses and where plans live. [plan-verification.md](../../rules/plan-verification.md) owns how each TC is proved, including a refactor's baseline. Use [design-system.md](../design-system/SKILL.md) when system boundaries change and [frontend-design.md](../../rules/frontend-design.md) for UI work.
 
 ## 1. Understand
 

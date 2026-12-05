@@ -70,7 +70,7 @@ For each stack in the order design-feature returns them, run [run-stack](../run-
 Plan-backed delivery also handles these cases:
 
 - When the planner returns a reshape, run its `renumber` or `drop` and resume it.
-- For a change in the third column of the [plan-changes.md](../../rules/plan-changes.md) table on an approved plan, pass the choice to the planner, which revises an unapproved plan above it or writes a new plan ([plan-stacks.md](../../rules/plan-stacks.md)). Then rerun run-stack.
+- For a change in the third column of the [plan-changes.md](../../rules/plan-changes.md) table on an approved plan, pass the choice to the planner, which revises an unapproved plan above it or writes a new plan ([plan-stacks.md — Reshape](../../rules/plan-stacks.md#reshape)). Then rerun run-stack.
 - When run-stack ends with a plan stopped under [plan-changes.md](../../rules/plan-changes.md), apply [Decisions](decisions.md), and pass each choice, labeled as autopilot's, to run-stack's revise step under [Resume](resume.md)'s revise rules. Then rerun run-stack; [Finish](#3-finish)'s stop applies only when Decisions stops.
 
 **Direct edit.** On a protected branch ([CODING.md — Ownership](../../rules/CODING.md#ownership)), create a worktree and link its dependencies under [worktree.md](../../rules/worktree.md). Name it `<issue>_<slug>`, on a branch named by the project's convention, with target `origin/<Base>`. Delegate the change with the edit points and test files from triage's Locate step as its exclusive files, and commits on that branch.
