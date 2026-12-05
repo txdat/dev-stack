@@ -1,4 +1,4 @@
-// The stack tree of plans (../rules/plan.md#stacks), for design-feature, create-pr, and run-stack.
+// The stack tree of plans (../rules/plan-stacks.md), for design-feature, create-pr, and run-stack.
 // `review` sets a planning plan's Status and Spec; `autopilot` claims a stack, and `approve` sets a
 // ready plan of a claimed stack auto-approved;
 // `reopen` returns approved plans to planning, and `auto-reopen` auto-approved ones once each;
@@ -120,7 +120,7 @@ const usage = (): never => {
 };
 
 const REOPEN_HINT =
-  "The user reverts the change, or reopens it with dev-stack.js reopen (rules/plan.md#changes)";
+  "The user reverts the change, or reopens it with dev-stack.js reopen (rules/plan-changes.md)";
 
 class Stack {
   readonly lib: PlanLib;
@@ -363,7 +363,7 @@ class Stack {
   /**
    * Fails unless every TC of plan has a `red pass` record between the review base and the Branch
    * tip (../skills/review-code/SKILL.md#behavior), as dev-check.js red wrote it. A Type: config
-   * plan's TCs are checks of the config, not RED tests (../rules/plan.md#verification).
+   * plan's TCs are checks of the config, not RED tests (../rules/plan-verification.md).
    */
   requireRed(plan: string, tip: string): void {
     // The gates read Type case-insensitively, so the exemption does too (gate-check.ts type).
@@ -371,7 +371,7 @@ class Stack {
     const tcs = this.lib.tcs(plan);
     if (tcs.length === 0)
       fail(
-        `${plan} declares no TC under ## Test Cases, so a review-code pass has no RED proof to check; add its test cases (rules/plan.md#schema).`,
+        `${plan} declares no TC under ## Test Cases, so a review-code pass has no RED proof to check; add its test cases (rules/plan-schema.md).`,
       );
     const base = this.lib.reviewBase(plan);
     const covered =
@@ -522,7 +522,7 @@ class Stack {
   /**
    * Renumbers plans in the root plan's stack by "<old>=<new>" pairs, at once: renames each file,
    * rewrites each Stacks On line naming it, and remaps the log, so the user or autopilot can
-   * split, merge, or insert plans before approval (../rules/plan.md#stacks).
+   * split, merge, or insert plans before approval (../rules/plan-reshape.md).
    */
   renumber(root: string, pairs: readonly string[]): void {
     const dir = dirname(root);
@@ -583,7 +583,7 @@ class Stack {
   /**
    * Deletes plan, which is unapproved and never executed, and restacks its children on its parent;
    * when it is the root, its lowest-numbered child becomes the root and the others stack on it
-   * (../rules/plan.md#stacks).
+   * (../rules/plan-reshape.md).
    */
   drop(plan: string): void {
     const dir = dirname(plan);
@@ -647,7 +647,7 @@ class Stack {
     this.requireOpen(plan);
     if (!this.lib.autopilotStack(plan))
       fail(
-        `${plan} is in a stack autopilot has not claimed; outside autopilot only the user approves, by setting 'Status: approved'. Report the plan as waiting on the user (rules/plan.md#changes).`,
+        `${plan} is in a stack autopilot has not claimed; outside autopilot only the user approves, by setting 'Status: approved'. Report the plan as waiting on the user (rules/plan-changes.md).`,
       );
     const hash = this.lib.planHash(plan);
     if (hash === undefined) fail(`Cannot hash ${plan}: a plan below it is missing or unreadable.`);
@@ -745,7 +745,7 @@ class Stack {
   /**
    * The review-feature gate, without its parent-approval and stop checks, on each plan in the stack
    * still in planning, as design-feature hands it over; false when any plan blocks. An approved
-   * plan whose review still holds is past design and frozen (../rules/plan.md#changes), so a
+   * plan whose review still holds is past design and frozen (../rules/plan-changes.md), so a
    * revision above it still checks; one that breaks the approval ratchet blocks, as in next.
    */
   check(root: string): boolean {

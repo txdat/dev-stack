@@ -7,7 +7,7 @@ effort: medium
 
 # /create-pr — Publish a Reviewed Stack
 
-Publish a stack whose plans are all `reviewed`, one PR per plan, draft unless the user asks for ready. Pass the stack's root ([plan.md — Stacks](../../rules/plan.md#stacks)); the gate checks every plan in the stack, including the test-first proof at its reviewed SHA.
+Publish a stack whose plans are all `reviewed`, one PR per plan, draft unless the user asks for ready. Pass the stack's root ([plan-stacks.md](../../rules/plan-stacks.md)); the gate checks every plan in the stack, including the test-first proof at its reviewed SHA.
 
 `node $DEV_LIB/bin/dev-publish.js` does the mechanical checks; `node $DEV_LIB/bin/dev-stack.js stack <root>` lists the stack's plans, parents before children. Run each step on every plan, parents first except where a step says otherwise, and finish it for all of them before the next step. When a step blocks, fix what it names and rerun that step; a changed branch returns its plan to review-code.
 

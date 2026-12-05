@@ -51,7 +51,7 @@ export type Doc = {
 };
 
 /**
- * Parses a document's text. The header is a plan's (plan.md#schema): its `Key: value` lines before
+ * Parses a document's text. The header is a plan's (plan-schema.md): its `Key: value` lines before
  * the first section heading, outside code fences, each key once. A runbook's section heading is a
  * `## ` line; an architecture document's is an `<h2`, and its header lines sit in a `<pre>` under
  * its `<h1>`.

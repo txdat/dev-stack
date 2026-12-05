@@ -1,4 +1,4 @@
-// Format and closure of a plan's IDs (../rules/plan.md#schema): AC <- TC (Proves:) <- ST
+// Format and closure of a plan's IDs (../rules/plan-schema.md): AC <- TC (Proves:) <- ST
 // (satisfies). It proves every ID is well formed, declared once, and linked, never that an edge is
 // true.
 //
@@ -49,7 +49,7 @@ export const declarationLead = (line: string): string =>
 
 const pfx = (id: string): string => id.slice(0, 2);
 
-/** The fields each AC, TC, and DD carries (../rules/plan.md#schema); TC's Proves: is checked apart. */
+/** The fields each AC, TC, and DD carries (../rules/plan-schema.md); TC's Proves: is checked apart. */
 const FIELDS: Readonly<Record<string, readonly string[]>> = {
   AC: ["Source", "Success", "Failure"],
   TC: ["Fixture", "Action", "Expected"],

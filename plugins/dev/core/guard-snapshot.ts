@@ -323,7 +323,7 @@ export const bashPostCheck = (input: HookInput, ctx: GateCtx): string | undefine
     msgs.length === 0
       ? []
       : [
-          `A shell command changed plans in a way only dev-stack.js, dev-check.js, or the user may (rules/plan.md#changes):\n${msgs.map((m) => `- ${m}`).join("\n")}\nChange Status and Tip with the Edit tool; any other change goes where rules/plan.md#changes says, or the user reopens the plan with dev-stack.js reopen.`,
+          `A shell command changed plans in a way only dev-stack.js, dev-check.js, or the user may (rules/plan-gate.md):\n${msgs.map((m) => `- ${m}`).join("\n")}\nChange Status and Tip with the Edit tool; any other change goes where rules/plan-changes.md says, or the user reopens the plan with dev-stack.js reopen.`,
         ];
   if (notes.length !== 0)
     report.push(

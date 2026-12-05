@@ -47,7 +47,7 @@ Keep the design to [design-principles.md — Keep it simple](../../rules/design-
 
 Split the work under [plan-spec.md — Split PRs](../../rules/plan-spec.md#split-prs).
 
-Propose the stack in the brief; beyond the unit and refactor splits, the user chooses the split, or you when the task says you decide for the user. Write its plans root first under [plan.md — Stacks](../../rules/plan.md#stacks); a later split, merge, insert, or drop follows that section.
+Propose the stack in the brief; beyond the unit and refactor splits, the user chooses the split, or you when the task says you decide for the user. Write its plans root first under [plan-stacks.md](../../rules/plan-stacks.md); a later split, merge, insert, or drop follows that section.
 
 ## 6. Finish
 
@@ -59,7 +59,7 @@ Hand each stack to [review-feature.md](../review-feature/SKILL.md) only after it
 
 ## 7. Revise after review
 
-Revise only an unapproved plan; an approved plan follows [plan.md — Changes](../../rules/plan.md#changes). On NEEDS CHANGES or a stop's findings:
+Revise only an unapproved plan; an approved plan follows [plan-changes.md](../../rules/plan-changes.md). On NEEDS CHANGES or a stop's findings:
 
 1. Correct each blocking finding within the recorded DDs and the user's answers.
 2. Rerun the PC Checks the change touches with `dev-check.js pcs <plan> --cwd <checkout> PC-<n> ...`, and the stack check from step 6.

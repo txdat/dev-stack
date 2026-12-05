@@ -34,12 +34,12 @@ Failed fix-and-verify attempts at the same failure count against a limit of thre
 
 The failed-fix count persists across hypotheses, delegation, and sessions until verification passes. Record it as `Failed fixes: <n>/<limit> — <failure>`, such as `Failed fixes: 3/3`, in a [handoff](../skills/handoff/SKILL.md).
 
-For a plan approved or later, [plan.md — Review rounds](plan.md#review-rounds) owns the count instead: `dev-stack.js fix-failed` logs it across every failure on the plan, and it restarts only where plan.md says.
+For a plan approved or later, [plan-review-rounds.md](plan-review-rounds.md) owns the count instead: `dev-stack.js fix-failed` logs it across every failure on the plan, and it restarts only where that file says.
 
 ## Load on demand
 
 - [scope.md](scope.md): before choosing between a direct edit and plan-backed delivery, or splitting work into units.
-- [plan.md](plan.md): for plan-backed development, or a gate failure that cites it or no rules file.
+- [plan.md](plan.md): for plan-backed development, or a gate failure that cites no rules file. It lists the `plan-*.md` files each step reads; a gate failure that cites one needs that file.
 - [artifact.md](artifact.md): for any review, or a plan, runbook, or architecture document.
 - [documents.md](documents.md): for a runbook or architecture document, or a gate failure that cites it.
 

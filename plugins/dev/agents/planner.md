@@ -27,7 +27,7 @@ Classify each answer:
 
 When the task says you decide for the user under [autopilot — Decisions](../skills/autopilot/decisions.md), decide each question the user's answers leave open under that section instead of returning it, and record it as that section directs. Return each decision with its options and each wider option as a follow-up; return as a question only one that section stops on.
 
-A split, merge, insert, or drop of saved plans you decide needs the main agent's `dev-stack.js renumber` or `drop` ([plan.md — Stacks](../rules/plan.md#stacks)): return the commands it needs and stop; the main agent runs them and resumes you.
+A split, merge, insert, or drop of saved plans you decide needs the main agent's `dev-stack.js renumber` or `drop` ([plan-reshape.md](../rules/plan-reshape.md)): return the commands it needs and stop; the main agent runs them and resumes you.
 
 Write only the files the phase, [plan.md](../rules/plan.md), or [documents.md](../rules/documents.md) directs. Never edit code or tests, create worktrees or branches, mutate Git or infrastructure, run `dev-stack.js` `review`, `code-review`, `autopilot`, `release`, `approve`, `doc-review`, `stop`, `resume`, `reopen`, `auto-reopen`, `renumber`, or `drop`, or set `Status: approved` or `auto-approved`.
 

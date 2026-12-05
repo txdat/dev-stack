@@ -12,7 +12,7 @@ Report inspected facts, inference, and unrun checks distinctly, with decisive fi
 
 ## Tests
 
-Tests assert required observable behavior; never special-case test inputs or replace behavior with canned results. Plan-backed work adds test-first proof under [plan.md — Verification](plan.md#verification).
+Tests assert required observable behavior; never special-case test inputs or replace behavior with canned results. Plan-backed work adds test-first proof under [plan-verification.md](plan-verification.md).
 
 Affected tests are the tests the change adds or edits, plus existing tests that exercise the changed code or its callers. Find them through references and imports, or the runner's related-test selection, such as Jest `--findRelatedTests`.
 
@@ -39,7 +39,7 @@ Before changing security, concurrency, data-integrity, or performance-critical b
 
 For changed contracts, inspect callers, consumers, and tests, including reliance on errors, defaults, ordering, timing, and side effects beyond the signature. For shared state used as a decision input or signal, check writers and readers together: meaning, ownership, initialization, transitions, concurrency, cleanup.
 
-Record decisive evidence with the design or verification results. Fix broken consumers within scope; material compatibility uncertainty or extra work needs a decision first, under [plan.md — Changes](plan.md#changes) for plan-backed work.
+Record decisive evidence with the design or verification results. Fix broken consumers within scope; material compatibility uncertainty or extra work needs a decision first, under [plan-changes.md](plan-changes.md) for plan-backed work.
 
 ## Tools
 
@@ -55,7 +55,7 @@ Preserve unrelated work. The main agent owns Git mutations unless a task explici
 
 Use the configured Git identity and active `gh` account. Never invent authors, switch accounts, or inject tokens; missing identity or auth blocks the operation.
 
-Base is the branch the task or its issue names, else the default branch. A plan records it as `Base:` ([plan.md — Schema](plan.md#schema)); a stacked plan takes its parent's Base under [plan.md — Stacks](plan.md#stacks).
+Base is the branch the task or its issue names, else the default branch. A plan records it as `Base:` ([plan-schema.md](plan-schema.md)); a stacked plan takes its parent's Base under [plan-stacks.md](plan-stacks.md).
 
 The protected branches are Base, `internal`, `main`, `master`, and every branch whose name starts with `release`, such as `release/1.2`, matched ignoring ASCII case, so `Main` is protected.
 

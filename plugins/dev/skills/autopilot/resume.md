@@ -16,7 +16,7 @@ A resume is `/dev:autopilot <handoff path> <answers>`. It takes the options and 
   A failed `remove` or `git branch -m` is a stop under [Finish](SKILL.md#3-finish); resuming it reruns the switch from the failed step.
 - **Direct-edit review:** continue on the open review-change findings, reusing the worktree; a finding whose fixes reached their limit continues only when the answers grant more attempts, and a review at its round limit only when they grant more rounds.
 
-Before publication, approved plans stay frozen under [plan.md — Changes](../../rules/plan.md#changes). Run run-stack's revise step on the stopped plan and each plan above it that the answers change, where unapproved. Give it the stop's findings, the user's answers, and the main agent's choices from [Decisions](decisions.md) labeled as autopilot's, stating that the planner decides the rest for the user under Decisions.
+Before publication, approved plans stay frozen under [plan-changes.md](../../rules/plan-changes.md). Run run-stack's revise step on the stopped plan and each plan above it that the answers change, where unapproved. Give it the stop's findings, the user's answers, and the main agent's choices from [Decisions](decisions.md) labeled as autopilot's, stating that the planner decides the rest for the user under Decisions.
 
 A revision ends a stop only as [plan-stops.md](../../rules/plan-stops.md) says. Then run [Deliver](SKILL.md#2-deliver)'s run-stack, which re-reviews, auto-approves, and publishes them.
 

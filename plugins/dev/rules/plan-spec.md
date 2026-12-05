@@ -32,7 +32,7 @@ Do not write facts that unrelated merges can falsify: line numbers, counts, "the
 - A Check tests structure, never a count: a definition with `grep -q`, or a forbidden use with `! grep -q`. The gate refuses a count of matches, such as `grep -c`, `rg -c`, or `wc -l`, and a Check that is not on the PC's own line.
 - A rule over a class of entities or states depends on finding every site that reads or writes that class: make that search a Check.
 
-A contract of a plan below this one follows [plan.md — Stacks](plan.md#stacks).
+A contract of a plan below this one follows [plan-stacks.md](plan-stacks.md).
 
 Before removing an existing guard or behavior, find out why it exists.
 
