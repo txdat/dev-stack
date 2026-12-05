@@ -4,13 +4,14 @@ Use `swarm` for same-harness delegation on Pi: it is this harness's subagent mec
 
 ## Models
 
-| Role | Model |
+| Roles | Model |
 | --- | --- |
-| `planner`, `executor` | `opencode-go/deepseek-v4.1-flash` |
-| `plan-reviewer`, `code-reviewer`, `inspector` | `opencode-go/glm-5.3-flash` |
-| `explorer` | `opencode-go/hy4-flash` |
+| `planner`, `executor`, and any other role or step that edits code or commits | `opencode-go/deepseek-v4.1-flash` |
+| `plan-reviewer`, `code-reviewer`, `inspector`, and any other role or step that reviews | `opencode-go/glm-5.3-flash` |
+| Every other role or step, such as `explorer` | `opencode-go/mimo-v2.6-flash` |
 
-- Pass the row's model as `model` in `swarm(action="add")`, unless the user names another entry from `swarm(action="models")`; a `name` with no row runs on your model.
+- Pass the row's model as `model` in `swarm(action="add")`, unless the user names another entry from `swarm(action="models")`.
+- A role or step claimed by two rows takes the earlier row.
 - When a spawn or a turn fails on that model, retry with `opencode-go/deepseek-v4.1-flash`, then `deepseek/deepseek-flash`, and report the model that ran.
 - Every worker must run at thinking level `high`. `swarm` takes no effort argument, so a worker resolves `defaultThinkingLevel` from `settings.json`, which must set it to `high`.
 
