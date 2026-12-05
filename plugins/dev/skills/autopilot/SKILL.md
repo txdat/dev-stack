@@ -20,7 +20,13 @@ Without subagents, run each step here, one at a time, and say so.
 
 ## Handoffs
 
-Each prompt names the agent's job, gives [CODING.md](../../rules/CODING.md), the row's inputs, delegated and off-limits actions, and expected return, says others share the codebase, and carries any `Failed fixes: <n>/<limit>`. The subagent runs on the model and effort in the frontmatter of the row's skill. A missing input is supplied before the subagent starts, never guessed; one no source has stops for the user. run-stack's phases take the inputs its step 2 and [artifact.md — Review](../../rules/artifact.md#review) list.
+Each prompt:
+
+- names the agent's job and gives [CODING.md](../../rules/CODING.md), the row's inputs, and its delegated and off-limits actions;
+- gives the expected return, with any wake mention the harness's delegation rule requires;
+- says others share the codebase, and carries any `Failed fixes: <n>/<limit>`.
+
+The subagent runs on the model and effort in the frontmatter of the row's skill. A missing input is supplied before the subagent starts, never guessed; one no source has stops for the user. run-stack's phases take the inputs its step 2 and [artifact.md — Review](../../rules/artifact.md#review) list.
 
 | Step | Agent, job; model of | Inputs | Delegated | Off-limits | Returns |
 |---|---|---|---|---|---|
