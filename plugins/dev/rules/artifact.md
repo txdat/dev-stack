@@ -43,3 +43,11 @@ Round 1 covers the whole artifact. A re-review is a delta review; it checks thes
 - in review-code, also the repair diff with the TC and affected tests at the new tip.
 
 A review has 3 rounds: round 1 and two re-reviews. For a plan, dev-stack.js counts them under [plan.md — Review rounds](plan.md#review-rounds). For an architecture document, a runbook, or a review-change target, the main agent counts them, and a NEEDS CHANGES verdict on the round at its limit goes to the user, who decides whether to grant three more rounds.
+
+## Code review
+
+review-code and review-change share these rules.
+
+Label each finding `ran`, `traced` (failure walked through cited code), `located` (cited `file:line`), or `asserted`; an `asserted` finding names the run that would settle it and never blocks. A step, DD, or TC departure visible in the plan or diff is `located`.
+
+Project rules pass: read the project's instruction files, such as AGENTS.md and CLAUDE.md, in each changed file's directory and its parents, for a PR at `headRefOid` as in [review-change.md — Target](../skills/review-change/SKILL.md#target); a file applies only to the files under its directory. Report each rule the change breaks, quoting the rule.

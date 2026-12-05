@@ -2,24 +2,6 @@
 
 The shared contract for application plans. Phase skills say how to do each phase; this file owns what they share. [artifact.md](artifact.md) owns artifact naming, prose language, and how every review runs.
 
-## Scope
-
-The workflow applies when the user invokes a phase — design-feature, review-feature, execute-feature, review-code, or create-pr — or [run-stack](../skills/run-stack/SKILL.md), which runs review-feature through create-pr, or [autopilot](../skills/autopilot/SKILL.md), for the changes it routes plan-backed. It covers application code and developer tooling other than this dev flow, with their tests, including refactors.
-
-Docs, declarative config, and this dev flow — its skills and its [scripts](../bin) with their tests — take the direct-edit path under [CORE.md — Work](CORE.md#work). Inside plan work, such a change of the plan's unit of work goes on the plan's Branch with its implementation, after its proof commit.
-
-The exception is a `Type: config` plan: a declarative config change that must merge as its own PR within a stack, such as a flag a plan above it reads.
-
-A mixed change follows the workflow for its code.
-
-A unit of work is a set of changes connected by chains of needs: change X needs change Y when X fails to build, fails its ACs or tests, or is unsafe to merge without Y. A change that needs no other change, and that no other change needs, is its own unit. Sharing files or an issue is not a need.
-
-Each unit takes its own plan-backed stack or direct edit, and its own PRs. A unit may span several plans of one stack, such as a refactor below the feature that needs it; no plan, stack, or PR holds two units.
-
-A change is contained when it stays in one module and changes no contract, data model, dependency, or rollout behavior. fix-bug recommends a contained change for a direct edit and any other change the workflow covers for plan-backed delivery; [autopilot.md — Triage](../skills/autopilot/SKILL.md#1-triage) owns autopilot's routing.
-
-A module is a package, a service, or, in a repository with neither, a top-level source directory. Every directory inside one module, such as `src/board/` and `src/extension/` of a single-package repository, is part of that module.
-
 ## Sequence
 
 **design-feature → review-feature → user sets `Status: approved` (or run-stack `--auto-approve` sets `auto-approved`) → execute-feature → review-code → create-pr**
@@ -34,7 +16,7 @@ A module is a package, a service, or, in a repository with neither, a top-level 
 | `reviewed` | the main agent, after a review-code pass that `dev-stack.js code-review` logged at the Branch tip, with `Tip:` set to that tip |
 | `published` | create-pr's `dev-publish.js publish` |
 
-A gate blocks each phase until its entry status holds, and blocks every gated phase on a stopped plan ([run-stack.md — Stops](../skills/run-stack/SKILL.md#stops)) or a frozen one ([Changes](#changes)). The create-pr gate also blocks a `reviewed` plan whose last logged review-code verdict is not a pass at its `Tip:`. No phase resumes or edits a published plan.
+A gate blocks each phase until its entry status holds, and blocks every gated phase on a stopped plan ([plan-stops.md](plan-stops.md)) or a frozen one ([Changes](#changes)). The create-pr gate also blocks a `reviewed` plan whose last logged review-code verdict is not a pass at its `Tip:`. No phase resumes or edits a published plan.
 
 ## Artifact
 
@@ -122,7 +104,7 @@ The gate catches mistakes and shortcuts, not an agent set on evading it:
 
 Edit a file that holds a stack-log write as text with an edit tool, never a shell command.
 
-Each case in the table below, including a failed PC, needs a decision and stops the work it affects until the decision is taken. The main agent brings the user options, tradeoffs, and a recommendation; under autopilot, [autopilot.md — Decisions](../skills/autopilot/SKILL.md#decisions) decides instead unless it stops. The next step depends on the plan:
+Each case in the table below, including a failed PC, needs a decision and stops the work it affects until the decision is taken. The main agent brings the user options, tradeoffs, and a recommendation; under autopilot, [autopilot — Decisions](../skills/autopilot/decisions.md) decides instead unless it stops. The next step depends on the plan:
 
 | Plan | Its spec cannot be met or followed as written, or it needs a contract from a plan below | New scope, a changed behavior, a different PR split, or a contract plans above it need |
 |---|---|---|
@@ -130,13 +112,13 @@ Each case in the table below, including a failed PC, needs a decision and stops 
 | approved by the user, or `auto-approved` outside autopilot | stop; the user decides whether to run `dev-stack.js reopen <plan>` | the plan continues, with no stop recorded on it; the change goes to an unapproved plan above it, a new plan stacked on it, or a new plan inserted above it where [Stacks](#stacks) allows |
 | whose approval is `auto-approved`, under autopilot | `dev-stack.js auto-reopen <plan>`, then revise and re-review | as for the user's approval |
 
-[run-stack.md — Stops](../skills/run-stack/SKILL.md#stops) owns what `reopen` and `auto-reopen` change and when `auto-reopen` refuses. Until a reopen, an approved plan's Branch takes only code and test fixes that meet its ACs, TCs, and Goal as written, and its worktree stays.
+[plan-stops.md](plan-stops.md) owns what `reopen` and `auto-reopen` change and when `auto-reopen` refuses. Until a reopen, an approved plan's Branch takes only code and test fixes that meet its ACs, TCs, and Goal as written, and its worktree stays.
 
 ## Stacks
 
 When a goal needs several PRs, each gets its own plan, and the plans form a stack in one directory that shares the issue. Every plan but the root, the lowest-numbered, stacks on one parent; a parent may carry several children. A plan's parent, the parent's parent, and so on are the plans below it.
 
-One issue may hold several stacks, one directory each, since each unit of work takes its own ([Scope](#scope)). Review enforces the unit rule; the gate reads no prose, so it cannot.
+One issue may hold several stacks, one directory each, since each unit of work takes its own ([scope.md](scope.md)). Review enforces the unit rule; the gate reads no prose, so it cannot.
 
 Two plans neither of which is below the other change disjoint files; when they cannot, stack one on the other. This applies only within one unit.
 
@@ -150,7 +132,7 @@ A child uses the parent's Base. Its review requires the parent `approved` or lat
 
 The stack publishes at once as the last step: when every plan in it is `reviewed`, create-pr runs once, on the root, and publishes every plan. A published plan never becomes a parent; work that needs a published plan waits for its stack to merge and starts a new stack directory on Base.
 
-The user, or autopilot, may split, merge, insert, or drop unapproved plans ([Changes](#changes)) whose Branch does not exist, that have no worktree, and that are not stopped. A plan executed once is revised instead, an approved plan stays as it is, and a stopped plan waits until its stop ends ([run-stack.md — Stops](../skills/run-stack/SKILL.md#stops)). A merge never combines a refactor plan with a feature or fix plan ([design-feature.md — Split PRs](../skills/design-feature/SKILL.md#5-split-prs)).
+The user, or autopilot, may split, merge, insert, or drop unapproved plans ([Changes](#changes)) whose Branch does not exist, that have no worktree, and that are not stopped. A plan executed once is revised instead, an approved plan stays as it is, and a stopped plan waits until its stop ends ([plan-stops.md](plan-stops.md)). A merge never combines a refactor plan with a feature or fix plan ([design-feature.md — Split PRs](../skills/design-feature/SKILL.md#5-split-prs)).
 
 The main agent runs `node $DEV_LIB/bin/dev-stack.js` `renumber` and `drop`; the planner writes or folds the plans. The main agent removes a plan only through `drop`, which relabels its log lines.
 
@@ -161,20 +143,16 @@ To split or insert, renumber the plans above the new one, write it, and stack th
 
 ## Worktree
 
-Each plan has its own worktree at `~/wt/<repo>-<issue>_<slug>-pr<N>`, found by that path, never recorded.
+Each plan has its own worktree at `~/wt/<repo>-<issue>_<slug>-pr<N>`, found by that path, never recorded. Create, use, and remove it under [worktree.md](worktree.md).
 
-- Create any worktree only with `node $DEV_LIB/bin/dev-worktree.js create <name> <branch> <target>`. A plan's is `create <issue>_<slug>-pr<N> <Branch> <target>`, where target is the PR target: `origin/<Base>` (local Base without one), or the parent plan's Branch for a stacked plan. On an existing Branch it reattaches that Branch as it is, so a worktree that went missing is recreated the same way.
 - One phase runs in a worktree at a time, on the plan's own Branch. The worktree stays until create-pr removes it after publishing the whole stack.
-- Remove any worktree `dev-worktree.js create` made, including a plan's, only with `node $DEV_LIB/bin/dev-worktree.js remove <worktree>`. It deletes a clean worktree, then its local branch only when `origin` has the same tip, and prints `deleted <branch>` or `kept <branch>`. When it lists ignored files, check them for unrelated work, then rerun it with `--ignored-checked`. Report each `kept <branch>` with its reason and each worktree it refuses, which stays; never discard its changes.
-- `link-deps <worktree>` links installed dependencies from the main root. Before any command that changes a linked dependency directory, run `isolate-dep <worktree> <name>`; installing through the symlink corrupts the main root.
-- Run code, tests, and branch Git operations in the worktree. Never stash, reset, or clean to get past unrelated changes in the worktree or the main root.
 - Fix a plan on its own Branch. Then the main agent merges it forward into each child whose Branch exists, then each changed child into its children, each in its own worktree once no phase runs there. It reruns each merged-into plan's local checks, TC tests, and affected tests, and sets each that was `reviewed` to `implemented`, so review-code runs again. Never rebase, reset, or force-push. `dev-stack.js next` names this merge `merge-forward`.
 
 ## Review rounds
 
 A verdict holds while the spec and the specs below it are unchanged: the spec hash ignores only the header's Status, Spec, and Tip lines, and [dev-stack.js](../bin/dev-stack.js) compares it with `Spec:`. The execute-feature, review-code, and create-pr gates require a current ready `Spec:`; create-pr requires one for every plan in the stack.
 
-The main agent records each review-feature verdict with `dev-stack.js review <plan> ready|needs-changes` and each review-code verdict with `code-review <plan> pass|needs-changes`; each prints the round as `<k>/<limit>`. The limit starts at 3. A needs-changes verdict at or past the limit is a held stop; the table in [run-stack.md — Stops](../skills/run-stack/SKILL.md#stops) owns how `resume`, `reopen`, and `auto-reopen` change the counts.
+The main agent records each review-feature verdict with `dev-stack.js review <plan> ready|needs-changes` and each review-code verdict with `code-review <plan> pass|needs-changes`; each prints the round as `<k>/<limit>`. The limit starts at 3. A needs-changes verdict at or past the limit is a held stop; the table in [plan-stops.md](plan-stops.md) owns how `resume`, `reopen`, and `auto-reopen` change the counts.
 
 A review-code pass ends its review phase, and the next one counts from 1 with limit 3. A ready verdict does not reset the count, so a plan ready at its limit, such as `3/3`, whose spec then changes is re-reviewed at `4/3`, where a needs-changes verdict stops it.
 
@@ -239,7 +217,3 @@ The plan is never committed, so execute-feature carries its reasons into what sh
 review-code reports a missing commit body as a note, never a block, since the Branch is never rewritten ([Worktree](#worktree)).
 
 Never cite this plan's IDs in code, tests, or commits; the plan is never committed, so restate the reason.
-
-## Git identity
-
-Use the configured Git identity and active `gh` account. Never invent authors, switch accounts, or inject tokens; missing identity or auth blocks the operation.

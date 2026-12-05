@@ -14,7 +14,7 @@ Settle an underspecified idea or design before planning or editing. Change no fi
 Before the first question, gather the relevant code, contracts, tests, and docs under [explore](../explore/SKILL.md).
 
 - Never ask what the codebase answers; cite what the code already does when framing a choice.
-- A fix or mechanism the request proposes is a hypothesis under [design-feature — Understand](../design-feature/SKILL.md#1-understand); ask for the outcome it protects.
+- A fix or mechanism the request proposes is a hypothesis under [design-principles.md — Understand](../../rules/design-principles.md#understand); ask for the outcome it protects.
 
 ## 2. Interview
 
@@ -41,4 +41,4 @@ Recommend the next step without starting it:
 - [design-infra](../design-infra/SKILL.md) for an infrastructure runbook.
 - [fix-bug](../fix-bug/SKILL.md) when the settled problem is a defect in existing behavior.
 - [design-feature](../design-feature/SKILL.md) for a feature, refactor, or fix whose cause is known.
-- A direct edit when [plan.md — Scope](../../rules/plan.md#scope) puts the settled change on the direct-edit path.
+- A direct edit when [scope.md](../../rules/scope.md) puts the settled change on the direct-edit path.

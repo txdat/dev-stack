@@ -432,7 +432,7 @@ class Stack {
   }
 
   /**
-   * dev-autopilot's reopen of its own approval (../skills/autopilot/SKILL.md#decisions): reopen,
+   * dev-autopilot's reopen of its own approval (../skills/autopilot/decisions.md): reopen,
    * for a plan approved or later whose approval, and that of every plan above it that it returns
    * to planning, is dev-stack approve's; once per plan, counting a reopen it caused above; never
    * past a held stop.
@@ -478,7 +478,7 @@ class Stack {
     const reason = this.stoppedWhy(plan);
     if (reason !== "")
       fail(
-        `${plan} is stopped: ${reason}. It is renumbered or dropped only after its stop ends (skills/run-stack/SKILL.md#stops).`,
+        `${plan} is stopped: ${reason}. It is renumbered or dropped only after its stop ends (rules/plan-stops.md).`,
       );
     const branch = this.lib.fieldOr(plan, "Branch");
     if (branch !== "" && this.lib.branchExists(branch))

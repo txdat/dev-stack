@@ -23,7 +23,7 @@ Before reading the plan's decisions, ACs, and TCs, derive from the Goal, the req
 - **Tests.** Resolve each fixture, derive its expected result from the contract yourself, and check that `Proves:` matches the TC's real purpose. Challenge the set with plausible wrong implementations. To propose a missing scenario, name the obligation it protects, why it is reachable, the wrong behavior current TCs would accept, and a distinguishing fixture with its expected result. Redundant TCs call for consolidation, not a block.
 - **Delivery.** Check step order against the contracts and invariants, step-to-TC mapping, and impacts under [CODING.md — Impact](../../rules/CODING.md#impact). Each PC meets design-feature's PC rules (sections 3 and 6); run the Checks yourself in one batch, `node $DEV_LIB/bin/dev-check.js pcs <plan> --cwd <checkout>`.
   - For a stacked plan, check its contract PCs against the specs below it under [plan.md — Stacks](../../rules/plan.md#stacks), and that it changes no file that a plan of its stack neither below nor above it changes.
-  - Check that the stack holds one unit of work under [plan.md — Scope](../../rules/plan.md#scope).
+  - Check that the stack holds one unit of work under [scope.md](../../rules/scope.md).
   - Check that no plan holds both a refactor and a feature or fix, and that each refactor plan sits below the feature or fix plan that needs it, under [design-feature.md — Split PRs](../design-feature/SKILL.md#5-split-prs).
   - Check that each plan is safe to merge after the plans below it alone, under design-feature.md — Split PRs.
   - How one unit is otherwise divided into PRs is the user's choice, or, under autopilot, the planner's; do not review it.

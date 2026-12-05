@@ -22,7 +22,7 @@ Run three passes over the change. With 10 or fewer changed files, untracked file
 
 1. **Diff bugs:** read only the diff. Report code that fails to build or parse, and logic that is wrong for every input the changed code can receive.
 2. **Context bugs:** read the changed code with its callers, callees, and the contracts it relies on under [CODING.md — Impact](../../rules/CODING.md#impact). Report security, data-integrity, concurrency, and failure-path defects, a wrong result or crash for a concrete input or state the changed code can receive, and unbounded or repeated work on a production path.
-3. **Project rules:** read the project's instruction files, such as AGENTS.md and CLAUDE.md, in each changed file's directory and its parents, for a PR at `headRefOid` as in Target; a file applies only to the files under its directory. Report each rule the change breaks, quoting the rule.
+3. **Project rules:** under [artifact.md — Code review](../../rules/artifact.md#code-review).
 
 When the change has more than 10 changed files, untracked files included, split each pass into groups instead of starting per-pass subagents:
 
@@ -34,7 +34,7 @@ Each pass, and each group, lists every changed file it was given as `reviewed`, 
 
 Before Verify, rerun each pass or group once on each file it left off its list, and add any findings to the candidates. List each file still left off as `unreviewed`.
 
-Also before Verify, the reviewer reads the whole changed-file list, the diff, the commit messages, and the author's intent once, never split into groups. It adds a candidate when the change holds more than one unit of work under [plan.md — Scope](../../rules/plan.md#scope).
+Also before Verify, the reviewer reads the whole changed-file list, the diff, the commit messages, and the author's intent once, never split into groups. It adds a candidate when the change holds more than one unit of work under [scope.md](../../rules/scope.md).
 
 Never report:
 
@@ -51,9 +51,9 @@ Merge candidates that name the same defect at the same `file:line` into one, kee
 
 1. Where you can start subagents, give each candidate to a fresh child subagent under [artifact.md — Review](../../rules/artifact.md#review) with the diff, the author's intent, and the candidate alone. Otherwise re-check it against the code, not against the reasoning that found it.
 2. Confirm that the cited code does what the finding says, and that the failure follows for a concrete input or state. For a project rule, confirm that the rule applies to the file and the change breaks it.
-   - For a Unit of work candidate, confirm from the code that no chain of needs under plan.md — Scope connects the two named changes, through the change's other changes or, for a PR, the PRs stacked on it. The finding cites one hunk of each change.
+   - For a Unit of work candidate, confirm from the code that no chain of needs under scope.md connects the two named changes, through the change's other changes or, for a PR, the PRs stacked on it. The finding cites one hunk of each change.
 3. Prove runtime behavior with a run where an existing command, such as an affected test with crafted inputs, shows it without changing a file or shared state. For a PR, run it only when the current checkout is at `headRefOid`; otherwise the finding is at most `traced`.
-4. Label each finding `ran`, `traced`, `located`, or `asserted` as [review-code.md — Behavior](../review-code/SKILL.md#behavior) defines them.
+4. Label each finding `ran`, `traced`, `located`, or `asserted` as [artifact.md — Code review](../../rules/artifact.md#code-review) defines them.
 
 Drop a candidate only when it falls under Never report, or when the check cites the `file:line`, instruction file, or run that refutes it. A candidate the check cannot settle is `asserted`.
 
@@ -66,7 +66,7 @@ A finding blocks when it has a location and evidence and is not `asserted`. Orde
 3. **Correctness:** a wrong result, a crash, or code that fails to build.
 4. **Cost:** unbounded or repeated work on a production path.
 5. **Project rule:** a rule from an applicable instruction file, quoted, that the change breaks, including a rule that governs style or wording.
-6. **Unit of work:** the change holds more than one unit under plan.md — Scope. The finding names two of the changes and cites why no chain of needs connects them.
+6. **Unit of work:** the change holds more than one unit under scope.md. The finding names two of the changes and cites why no chain of needs connects them.
 
 Every other finding is a note.
 

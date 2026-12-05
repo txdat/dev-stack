@@ -53,6 +53,8 @@ The dev plugin's helper CLIs live in `$DEV_LIB/bin/`; run them with the shell to
 
 Preserve unrelated work. The main agent owns Git mutations unless a task explicitly delegates them. Confirm a destructive action, such as discarding uncommitted changes, deleting a branch or files the user created, or dropping database data, only when it exceeds existing authorization. Never bypass required checks or discard unfamiliar files to get past an obstacle; fix the failure or report the blocker.
 
+Use the configured Git identity and active `gh` account. Never invent authors, switch accounts, or inject tokens; missing identity or auth blocks the operation.
+
 Base is the branch the task or its issue names, else the default branch. A plan records it as `Base:` ([plan.md — Schema](plan.md#schema)); a stacked plan takes its parent's Base under [plan.md — Stacks](plan.md#stacks).
 
 The protected branches are Base, `internal`, `main`, `master`, and every branch whose name starts with `release`, such as `release/1.2`, matched ignoring ASCII case, so `Main` is protected.

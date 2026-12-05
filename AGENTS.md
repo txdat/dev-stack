@@ -6,7 +6,7 @@ Guidance for AI agents working in this repository.
 
 The `dev` plugin for Claude Code, Pi, DeepSeek Harness (DSH), OpenCode, Antigravity, and Codex: rules, skills, agents, gates, and helper CLIs for plan-backed development. [README.md](README.md) gives the layout and install. [CORE.md](plugins/dev/rules/CORE.md) is the global rules file the plugin injects, so it is already in your context. Don't restate it here or in other files.
 
-Edits to this repository are direct edits, not plan-backed work. See [plan.md — Scope](plugins/dev/rules/plan.md#scope).
+Edits to this repository are direct edits, not plan-backed work. See [scope.md](plugins/dev/rules/scope.md).
 
 ## Writing rules
 

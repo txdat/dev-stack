@@ -16,7 +16,7 @@ Treat a delivered answer as settled. On later turns, address the current request
 
 ## Work
 
-Fit planning to the task: clear local edits, including application code, proceed directly; state a short plan for substantial work. [plan.md — Scope](plan.md#scope) defines when the plan-backed workflow applies.
+Fit planning to the task: clear local edits, including application code, proceed directly; state a short plan for substantial work. [scope.md](scope.md) defines when the plan-backed workflow applies.
 
 A direct edit is complete when the change is implemented, affected checks pass, and the result is reported. Report blocked or unrun required checks and what they leave unproven instead of claiming completion.
 
@@ -38,6 +38,7 @@ For a plan approved or later, [plan.md — Review rounds](plan.md#review-rounds)
 
 ## Load on demand
 
+- [scope.md](scope.md): before choosing between a direct edit and plan-backed delivery, or splitting work into units.
 - [plan.md](plan.md): for plan-backed development, or a gate failure that cites it or no rules file.
 - [artifact.md](artifact.md): for any review, or a plan, runbook, or architecture document.
 - [documents.md](documents.md): for a runbook or architecture document, or a gate failure that cites it.
