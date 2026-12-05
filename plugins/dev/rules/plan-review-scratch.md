@@ -2,7 +2,7 @@
 
 A review-code repair's verification runs the local checks and the plan's TC and affected tests at the repaired tip. When any blocking `ran` finding carries a repro, it also runs each such finding's command in one `scratch <issue>_<slug>-pr<N>-r<round>-fix <tip SHA> <repro> ...`. Whoever runs the verification creates that scratch and removes it with `scratch-remove` after the run; the main agent reruns that verification after a delegated repair.
 
-Each scratch name in this section is the output of `node $DEV_LIB/bin/dev-worktree.js scratch-name <plan> <round> [<kind>]`, where `<kind>` is the suffix after `-r<round>-`, such as `fix` or `v2`. Never build a name by hand.
+Each scratch name in this file is the output of `node $DEV_LIB/bin/dev-worktree.js scratch-name <plan> <round> [<kind>]`, where `<kind>` is the suffix after `-r<round>-`, such as `fix` or `v2`. Never build a name by hand.
 
 Outside a review-only request, each review-code round runs in a scratch the main agent creates from the plan's worktree with `node $DEV_LIB/bin/dev-worktree.js scratch <issue>_<slug>-pr<N>-r<round> <tip SHA> [<repro> ...]`, passing each open finding's saved repro. It gives the scratch's path to the reviewer, who runs every command there.
 

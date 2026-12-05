@@ -39,7 +39,7 @@ For a plan approved or later, [plan-review-rounds.md](plan-review-rounds.md) own
 ## Load on demand
 
 - [scope.md](scope.md): before choosing between a direct edit and plan-backed delivery, or splitting work into units.
-- [plan.md](plan.md): for plan-backed development, or a gate failure that cites no rules file. It lists the `plan-*.md` files each step reads; a gate failure that cites one needs that file.
+- [plan.md](plan.md): for plan-backed development, or a gate failure that cites it, a `plan-*.md` file it lists, or no rules file.
 - [artifact.md](artifact.md): for any review, or a plan, runbook, or architecture document.
 - [documents.md](documents.md): for a runbook or architecture document, or a gate failure that cites it.
 

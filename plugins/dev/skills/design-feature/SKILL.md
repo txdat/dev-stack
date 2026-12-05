@@ -7,7 +7,7 @@ effort: medium
 
 # /design-feature — Write a Plan
 
-Write a plan another agent can implement test-first without inventing behavior. Follow [plan.md](../../rules/plan.md) for the schema and shared rules. Use [design-system.md](../design-system/SKILL.md) when system boundaries change and [frontend-design.md](../../rules/frontend-design.md) for UI work.
+Write a plan another agent can implement test-first without inventing behavior. Follow [plan-schema.md](../../rules/plan-schema.md) for the schema and [plan.md](../../rules/plan.md) for the shared rules. Use [design-system.md](../design-system/SKILL.md) when system boundaries change and [frontend-design.md](../../rules/frontend-design.md) for UI work.
 
 ## 1. Understand
 
@@ -47,7 +47,7 @@ Keep the design to [design-principles.md — Keep it simple](../../rules/design-
 
 Split the work under [plan-spec.md — Split PRs](../../rules/plan-spec.md#split-prs).
 
-Propose the stack in the brief; beyond the unit and refactor splits, the user chooses the split, or you when the task says you decide for the user. Write its plans root first under [plan-stacks.md](../../rules/plan-stacks.md); a later split, merge, insert, or drop follows that section.
+Propose the stack in the brief; beyond the unit and refactor splits, the user chooses the split, or you when the task says you decide for the user. Write its plans root first under [plan-stacks.md](../../rules/plan-stacks.md); a later split, merge, insert, or drop follows [plan-reshape.md](../../rules/plan-reshape.md).
 
 ## 6. Finish
 

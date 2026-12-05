@@ -1,6 +1,6 @@
 # dev-stack
 
-`dev` is a plan-backed development workflow plugin for Claude Code, Pi, DeepSeek Harness (DSH), OpenCode, Antigravity (`agy`), and Codex: skills, subagents, phase gates, shared rules, and the `/dev-stack-*` commands. [plan.md](plugins/dev/rules/plan.md) owns the workflow; a gate blocks each phase until its entry status holds.
+`dev` is a plan-backed development workflow plugin for Claude Code, Pi, DeepSeek Harness (DSH), OpenCode, Antigravity (`agy`), and Codex: skills, subagents, phase gates, shared rules, and the `/dev-stack-*` commands. [plan.md](plugins/dev/rules/plan.md) and the files it lists own the workflow; a gate blocks each phase until its entry status holds.
 
 ## Install
 

@@ -7,7 +7,7 @@ effort: medium
 
 # /review-feature — Break the Plan
 
-Review a `planning` plan independently under [artifact.md — Review](../../rules/artifact.md#review), against the rules in [plan-spec.md](../../rules/plan-spec.md) and [design-principles.md](../../rules/design-principles.md). The goal is to find what would make a correct-looking plan deliver the wrong thing.
+Review a `planning` plan independently under [artifact.md — Review](../../rules/artifact.md#review), against the rules in [plan-schema.md](../../rules/plan-schema.md), [plan-spec.md](../../rules/plan-spec.md), and [design-principles.md](../../rules/design-principles.md). The goal is to find what would make a correct-looking plan deliver the wrong thing.
 
 ## 1. Derive first
 

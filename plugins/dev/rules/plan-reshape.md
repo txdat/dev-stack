@@ -1,6 +1,6 @@
 # Reshape
 
-The user, or autopilot, may split, merge, insert, or drop unapproved plans ([Changes](plan-changes.md)) whose Branch does not exist, that have no worktree, and that are not stopped. A plan executed once is revised instead, an approved plan stays as it is, and a stopped plan waits until its stop ends ([plan-stops.md](plan-stops.md)). A merge never combines a refactor plan with a feature or fix plan ([plan-spec.md — Split PRs](plan-spec.md#split-prs)).
+The user, or autopilot, may split, merge, insert, or drop unapproved plans ([plan-changes.md](plan-changes.md)) whose Branch does not exist, that have no worktree, and that are not stopped. A plan executed once is revised instead, an approved plan stays as it is, and a stopped plan waits until its stop ends ([plan-stops.md](plan-stops.md)). A merge never combines a refactor plan with a feature or fix plan ([plan-spec.md — Split PRs](plan-spec.md#split-prs)).
 
 The main agent runs `node $DEV_LIB/bin/dev-stack.js` `renumber` and `drop`; the planner writes or folds the plans. The main agent removes a plan only through `drop`, which relabels its log lines.
 

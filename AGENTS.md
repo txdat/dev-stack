@@ -94,7 +94,7 @@ All code is TypeScript; Node 24 runs the CLIs, the gate, the build, and the test
 - The gate fails closed on a phase it gates; the record guard and the serial-test check fail open. `bin/hook.ts` catches every error: on a phase-gate event it denies, on a guard or serial-check event it passes. An adapter that cannot run it at all (node missing, timeout, unreadable output) passes the call with a visible warning, as a failed Claude Code hook does.
 - Core writes byte strings (`core/bytes.ts`): files are read and written as latin1, and `git hash-object` gets bytes, never a UTF-8 re-encoding of them.
 
-The gate reads plan header fields and IDs, never prose. A change to the plan schema, statuses, or stack rules in [plan.md](plugins/dev/rules/plan.md) needs matching changes in `core/` and `test/`.
+The gate reads plan header fields and IDs, never prose. A change to the plan schema, statuses, or stack rules in [plan.md](plugins/dev/rules/plan.md) and the `plan-*.md` files it lists needs matching changes in `core/` and `test/`.
 
 Tests that need a repository build scratch Git repos under `/tmp`, whose `docs/plans` hold their plans, ignore those through each repo's `.git/info/exclude` with `GIT_CONFIG_GLOBAL=/dev/null`, and set `AI_WORKTREES_ROOT` so they never touch `~/wt`.
 

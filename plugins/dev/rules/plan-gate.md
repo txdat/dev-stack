@@ -1,5 +1,7 @@
 # Gate
 
+The gates and the stack log enforce [plan-changes.md](plan-changes.md).
+
 A claim is a log row that starts with `stack: autopilot`. `dev-stack.js autopilot <root>` writes `stack: autopilot`, and a second claim changes nothing. `dev-stack.js release <root>` removes every claim row, an older build's `stack: autopilot <owner>` included.
 
 [dev-stack.js](../bin/dev-stack.js) records each verdict, approval, stop, `resume`, `reopen`, `auto-reopen`, and autopilot claim in the stack directory's `log`, and `release` removes a claim. [dev-check.js](../bin/dev-check.js) records each `red` rerun there; only those two write the log. dev-stack.js binds each approval, the user's included, to the spec hash approved; `next` and `check` record the user's approval.
