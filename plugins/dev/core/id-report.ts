@@ -202,7 +202,7 @@ export const idReport = (text: string, opts: { fields?: boolean } = {}): string[
       }
 
     // A PC carries a Check, never a count of matches, which an unrelated merge can change
-    // (../skills/design-feature/SKILL.md#3-write-the-spec).
+    // (../rules/plan-spec.md#write-the-spec).
     if (decl.startsWith("PC-")) {
       const m = PC_CHECK.exec(line);
       if (!m) out.push(`${decl} has no "${EM} Check: <command>": ${trimSpace(line)}`);

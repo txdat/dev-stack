@@ -461,7 +461,7 @@ class Gate {
           .join("\n")}`,
       );
     block(
-      `The plan shape in ${this.plan} fails: its ID graph is not closed, an AC, TC, or DD lacks a schema field, or a PC lacks a Check or counts matches (rules/plan.md#schema, skills/design-feature/SKILL.md#3-write-the-spec):\n${report.join("\n")}\n\nThis is shape, not correctness: fixing these does not make an edge or a Check right.`,
+      `The plan shape in ${this.plan} fails: its ID graph is not closed, an AC, TC, or DD lacks a schema field, or a PC lacks a Check or counts matches (rules/plan.md#schema, rules/plan-spec.md#write-the-spec):\n${report.join("\n")}\n\nThis is shape, not correctness: fixing these does not make an edge or a Check right.`,
     );
   }
 

@@ -63,7 +63,7 @@ The subagent runs on the model and effort in the frontmatter of the row's skill.
 
 ## 2. Deliver
 
-**Plan-backed.** Run design-feature with the current unit's requirement, the issue, and for a bug `Type: fix` with the proposal and its regression patch. It decides its own questions under [Decisions](decisions.md) and returns one stack per unit of work it finds ([design-feature.md — Split PRs](../design-feature/SKILL.md#5-split-prs)); a question it returns is a stop under Decisions. Keep it for run-stack's revise steps.
+**Plan-backed.** Run design-feature with the current unit's requirement, the issue, and for a bug `Type: fix` with the proposal and its regression patch. It decides its own questions under [Decisions](decisions.md) and returns one stack per unit of work it finds ([plan-spec.md — Split PRs](../../rules/plan-spec.md#split-prs)); a question it returns is a stop under Decisions. Keep it for run-stack's revise steps.
 
 For each stack in the order design-feature returns them, run [run-stack](../run-stack/SKILL.md) `<root> --auto-approve`. It publishes that stack as draft PRs and removes its worktrees once every plan is `reviewed`. Each stack is its own unit of work, which triage did not split out; it keeps the current unit's `Triage` section and route and is not triaged again.
 
