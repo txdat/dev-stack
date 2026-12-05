@@ -29,43 +29,15 @@ Before creating the plan file, send one brief and wait for the answer:
   |---|--------|---------|-----------|----------------|
 - **Stack:** <per unit of work: its name, then prN — branch — parent — outcome, root first; omit the plan list for a one-PR unit>
 
-Decisions that affect behavior, scope, contracts, the data model, dependencies, or cost belong to the user. List each with one recommendation and its options, among them the narrowest variant that meets the whole requirement under [Keep it simple](../../rules/design-principles.md#keep-it-simple), even when you do not recommend it. Dropping or narrowing anything the user asked for also needs the user's decision.
+List each decision [plan-spec.md — Decisions](../../rules/plan-spec.md#decisions) gives the user with one recommendation and its options, among them the narrowest variant that meets the whole requirement under [Keep it simple](../../rules/design-principles.md#keep-it-simple), even when you do not recommend it.
 
-Other technical choices are yours; record the non-obvious ones as DDs with their rationale.
-
-When the task says you decide for the user under [autopilot — Decisions](../autopilot/decisions.md), send no brief and wait for no answer. In that case, decide each decision this step gives the user under that section, which never drops or narrows what the user asked for, and return each decision with its options.
+When the task says you decide for the user under [autopilot — Decisions](../autopilot/decisions.md), send no brief and wait for no answer. In that case, decide each decision [plan-spec.md — Decisions](../../rules/plan-spec.md#decisions) gives the user under autopilot — Decisions, which never drops or narrows what the user asked for, and return each decision with its options.
 
 Record every decision as a `DD-n` and cite it rather than repeating it.
 
 ## 3. Write the spec
 
-**ACs.** Write ACs before TCs. Each states one observable outcome, its source, and Success and Failure results decidable without reading a TC. Describe behavior, not mechanism, unless a mechanism is a stated constraint. Make subjective requirements decidable with a measure or a concrete scenario. Then ask: could every AC pass while the Goal still fails? Fix the gap before writing TCs.
-
-For each new boundary, stored state, or asynchronous result, cover each applicable item with an AC or list it as out in `Scope`:
-
-- **Boundary:** who may call it, and the result for a caller who may not.
-- **Asynchronous result:** where the client reads the result, and what it reads while the work is pending.
-- **Stored state:** how long it lives, and what happens after.
-- **Failure path:** what happens on failure, including partial work.
-
-**TCs.** Give each TC a concrete fixture, action, and expected result:
-
-- The fixture holds enough data to derive the expected result. Use exact values; express allowed variability as a set, tolerance, or invariant.
-- Compute the expected result from the contract, not from the planned implementation; show the calculation when it decides the outcome.
-- Cover a case only when a requirement demands it or a reachable input, state, or failure could violate an obligation. Do not invent capabilities, impossible states, or limits, and do not assume a guard exists — inspect it.
-- Keep the set focused: one scenario per materially different behavior or failure mechanism, no category matrix. Optional hardening is a follow-up suggestion, not an AC.
-- Challenge the set: name plausible wrong implementations, and make sure some TC fails each one.
-
-**Steps.** Order steps by dependency. For new state, record its invariant and initialization in the DD that introduces it. Turn performance, security, and other non-functional commitments into measurable ACs.
-
-Do not write facts that unrelated merges can falsify: line numbers, counts, "the only caller", current config values. When the design depends on a fact about current code, record it as a `PC-n` under the first step that relies on it, with a Check that fails when the fact is false:
-
-- A Check tests structure, never a count: a definition with `grep -q`, or a forbidden use with `! grep -q`. The gate refuses a count of matches, such as `grep -c`, `rg -c`, or `wc -l`, and a Check that is not on the PC's own line.
-- A rule over a class of entities or states depends on finding every site that reads or writes that class: make that search a Check.
-
-A contract of a plan below this one follows [plan.md — Stacks](../../rules/plan.md#stacks).
-
-Before removing an existing guard or behavior, find out why it exists.
+Write the spec under [plan-spec.md — Write the spec](../../rules/plan-spec.md#write-the-spec).
 
 ## 4. Keep it simple
 
@@ -73,11 +45,7 @@ Keep the design to [design-principles.md — Keep it simple](../../rules/design-
 
 ## 5. Split PRs
 
-A request holding several units of work under [scope.md](../../rules/scope.md) gets one stack per unit, each in its own directory; the brief names the units. Within one unit, use one plan and one PR unless review needs separable parts or the work holds both a refactor and a feature or fix; judge by distinct behaviors, contracts, and migration risks, not line count.
-
-A refactor is a restructuring of existing code that preserves behavior and could merge alone on Base. A refactor that a feature or fix needs stays in that unit, as its own `Type: refactor` plan below the feature or fix plan; never put both in one plan. A refactor nothing else needs is its own unit. Removing code that the feature or fix replaces or leaves unused belongs to the feature or fix plan.
-
-Each further PR is a plan stacked on the one it needs, correct and safe to merge after its parent alone, with incomplete behavior unexposed. The stack is dependency order and merge order.
+Split the work under [plan-spec.md — Split PRs](../../rules/plan-spec.md#split-prs).
 
 Propose the stack in the brief; beyond the unit and refactor splits, the user chooses the split, or you when the task says you decide for the user. Write its plans root first under [plan.md — Stacks](../../rules/plan.md#stacks); a later split, merge, insert, or drop follows that section.
 

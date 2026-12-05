@@ -22,7 +22,7 @@ Walk each unresolved branch of the design:
 
 - Ask one question per turn, upstream decisions before the ones that depend on them.
 - Offer concrete options, each with its tradeoff, your recommendation first and marked `(Recommended)`. Use the multiple-choice question tool where the harness has one, else plain text.
-- Let each answer shape the next question. Probe scope, observable behavior, compatibility, and what counts as done, plus each item [design-feature — Write the spec](../design-feature/SKILL.md#3-write-the-spec) requires for the change.
+- Let each answer shape the next question. Probe scope, observable behavior, compatibility, and what counts as done, plus each item [plan-spec.md — Write the spec](../../rules/plan-spec.md#write-the-spec) requires for the change.
 - When the user skips a question or defers it, record your recommendation, marked deferred, and move on.
 
 ## 3. Brief
