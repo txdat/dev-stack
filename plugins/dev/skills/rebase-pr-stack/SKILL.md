@@ -67,13 +67,13 @@ The planned diffstat is `git apply --stat <dir>/<pr>.patch` plus any approved ar
 
 - any per-PR artifact the project's rules require, such as a version bump, that trunk's progress invalidates, with its planned change;
 - each open PR whose base is a merged branch, with its retarget onto trunk or the open PR below;
-- each PR whose author is not the active `gh` user, since its new commit takes the configured identity ([plan.md — Git identity](../../rules/plan.md#git-identity)).
+- each PR whose author is not the active `gh` user, since its new commit takes the configured identity ([CODING.md — Ownership](../../rules/CODING.md#ownership)).
 
 Approval authorizes the listed force-pushes and retargets; any change to the proposal needs approval again.
 
 ## 5. Rebuild
 
-Back up each open branch with `git branch backup/<branch> <its headRefOid>`. When `backup/<branch>` exists, reuse it if it points at that `headRefOid`, else stop. Create the worktree with `node $DEV_LIB/bin/dev-worktree.js create 0_pr<bottom open PR>-rebase rebuild/<bottom branch> origin/<trunk>`. Link dependencies with `link-deps` under [plan.md — Worktree](../../rules/plan.md#worktree).
+Back up each open branch with `git branch backup/<branch> <its headRefOid>`. When `backup/<branch>` exists, reuse it if it points at that `headRefOid`, else stop. Create the worktree with `node $DEV_LIB/bin/dev-worktree.js create 0_pr<bottom open PR>-rebase rebuild/<bottom branch> origin/<trunk>`. Link dependencies with `link-deps` under [worktree.md](../../rules/worktree.md).
 
 For each open PR bottom to top, in the worktree:
 
@@ -120,6 +120,6 @@ Recheck each PR with `gh pr view <PR> --json baseRefName,mergeStateStatus,change
 
 ## 8. Clean up and report
 
-Remove the worktree under [plan.md — Worktree](../../rules/plan.md#worktree), then `git branch -D` each `rebuild/<branch>`, whose commit is now on `origin/<branch>`. Report each local branch of an open PR, whose old commits a plain `git pull` would merge back; `git branch -f <branch> origin/<branch>` fixes one that is not checked out and still points at its step-1 `headRefOid`. Never delete the `backup/<branch>` refs without the user's confirmation: they are the only named copy of the replaced commits.
+Remove the worktree under [worktree.md](../../rules/worktree.md), then `git branch -D` each `rebuild/<branch>`, whose commit is now on `origin/<branch>`. Report each local branch of an open PR, whose old commits a plain `git pull` would merge back; `git branch -f <branch> origin/<branch>` fixes one that is not checked out and still points at its step-1 `headRefOid`. Never delete the `backup/<branch>` refs without the user's confirmation: they are the only named copy of the replaced commits.
 
 Report the chain, each PR's diffstat before and after, the merge commits removed, the check results, the next-merge result, each replaced and new SHA, the backup refs, and CI as unverified unless results are known ([CORE.md — Work](../../rules/CORE.md#work)). After a later merge leaves the rest `DIRTY`, rerun /rebase-pr-stack.

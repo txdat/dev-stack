@@ -13,7 +13,7 @@ Check the recommendation against the Goal and constraints, simpler viable altern
 
 Trace every changed `CT-n` to a `DC-n` entry with an owning future plan, an observable obligation, and a verification route; producer and consumer responsibilities must agree, without dependency cycles or speculative work. Missing ownership or unverifiable obligations block; application plans need not exist yet.
 
-A `DC-n` that stacks on a `DC-n` of another unit of work under [plan.md — Scope](../../rules/plan.md#scope) blocks.
+A `DC-n` that stacks on a `DC-n` of another unit of work under [scope.md](../../rules/scope.md) blocks.
 
 Run the [render check](../../rules/diagrams.md#render-check) yourself. A document that breaks [diagrams.md](../../rules/diagrams.md) or [design-system.md — Format](../design-system/SKILL.md#format), lacks a required diagram, or omits a contract's failure paths blocks.
 

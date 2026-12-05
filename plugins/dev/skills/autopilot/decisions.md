@@ -1,0 +1,24 @@
+# Decisions
+
+The planner, or this session without subagents, applies this section to the questions its design-feature and revise steps raise; the main agent applies it to every other.
+
+On a question from triage, a subagent, or a review, or a stop under [plan.md — Changes](../../rules/plan.md#changes):
+
+- For a bug fix, take fix-bug's first fix option that includes every fix the user states as a constraint. When none does, stop under "no option meets the whole requirement".
+- For any other question, take the narrowest option that meets the whole requirement under [design-principles.md — Keep it simple](../../rules/design-principles.md#keep-it-simple), and the recommended one among equally narrow options.
+- A fix the requirement proposes follows [design-principles.md — Understand](../../rules/design-principles.md#understand).
+
+Never drop or narrow what the requirement asks for. Report each wider option as a follow-up, and record the choice as autopilot's: in a DD as `Choice: <option>, by autopilot` while the plan is unapproved ([plan.md — Changes](../../rules/plan.md#changes)), otherwise in the report.
+
+This covers behavior, scope, contracts, the data model, dependencies, cost, and the PR split, including splitting, merging, inserting, or dropping plans under [plan.md — Stacks](../../rules/plan.md#stacks). An approved plan follows the [plan.md — Changes](../../rules/plan.md#changes) table; after its `auto-reopen`, revise the plan under [Resume](resume.md)'s revise rules and rerun step 2's run-stack.
+
+Stop for the user only when:
+
+- a needs-changes verdict lands at or past a review's round limit, such as `3/3`, or fixes reach their limit, such as `Failed fixes: 3/3`;
+- no option meets the whole requirement;
+- the change needs a design-system document, whose approval is the user's;
+- a bug does not reproduce, its mechanism stays unsupported, no fix option removes the root cause, or ongoing impact puts containment first;
+- the requested change itself would write to a shared environment outside Git; a live operation that only remediates after the fix is a follow-up;
+- an input no source has is missing ([Handoffs](SKILL.md#handoffs));
+- review-change finds that a direct edit holds more than one unit of work, which no review-fixes chunk can split;
+- an approved plan's AC, TC, PC, or step cannot be met or followed as written, or it needs a contract from below, and `auto-reopen` refuses it.

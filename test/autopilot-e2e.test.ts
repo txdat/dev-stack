@@ -168,7 +168,7 @@ const scratch = (harness: string, lane: string): string => {
 // ── the lanes ─────────────────────────────────────────────────────────
 
 /**
- * Autopilot's direct-edit lane from [plan.md — Scope](../plugins/dev/rules/plan.md#scope): no
+ * Autopilot's direct-edit lane from [scope.md](../plugins/dev/rules/scope.md): no
  * plan, a worktree on a feature branch, a failing test, the change, a serial test run, and a draft
  * PR. The plan gates never fire, and the plan stack stays dev-stack's and the user's.
  */

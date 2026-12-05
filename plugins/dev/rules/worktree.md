@@ -1,0 +1,6 @@
+# Worktrees
+
+- Create any worktree only with `node $DEV_LIB/bin/dev-worktree.js create <name> <branch> <target>`. A plan's is `create <issue>_<slug>-pr<N> <Branch> <target>`, where target is the PR target: `origin/<Base>` (local Base without one), or the parent plan's Branch for a stacked plan. On an existing Branch it reattaches that Branch as it is, so a worktree that went missing is recreated the same way.
+- Remove any worktree `dev-worktree.js create` made, including a plan's, only with `node $DEV_LIB/bin/dev-worktree.js remove <worktree>`. It deletes a clean worktree, then its local branch only when `origin` has the same tip, and prints `deleted <branch>` or `kept <branch>`. When it lists ignored files, check them for unrelated work, then rerun it with `--ignored-checked`. Report each `kept <branch>` with its reason and each worktree it refuses, which stays; never discard its changes.
+- `link-deps <worktree>` links installed dependencies from the main root. Before any command that changes a linked dependency directory, run `isolate-dep <worktree> <name>`; installing through the symlink corrupts the main root.
+- Run code, tests, and branch Git operations in the worktree. Never stash, reset, or clean to get past unrelated changes in the worktree or the main root.

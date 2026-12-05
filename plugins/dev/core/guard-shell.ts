@@ -86,7 +86,7 @@ export const shellGuard = (input: HookInput, ctx: GateCtx): void => {
   if (user) {
     const verb = user[0].includes("reopen") ? "reopen" : "resume";
     block(
-      `dev-stack.js ${verb} is the user's alone: it clears a stop, grants more rounds or fix attempts, or reopens an approved plan. Report the stop and what the user would decide (skills/run-stack/SKILL.md#stops).`,
+      `dev-stack.js ${verb} is the user's alone: it clears a stop, grants more rounds or fix attempts, or reopens an approved plan. Report the stop and what the user would decide (rules/plan-stops.md).`,
     );
   }
   // Redirections to /dev/null or another descriptor write nothing.

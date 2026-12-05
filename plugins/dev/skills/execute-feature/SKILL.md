@@ -9,7 +9,7 @@ effort: medium
 
 Implement an `approved` or `auto-approved` plan test-first under [plan.md](../../rules/plan.md).
 
-1. Without the plan's worktree, create it under [plan.md — Worktree](../../rules/plan.md#worktree). With one, resume in it on the plan's Branch: finish the RED then implementation commits, or for `Type: config` the change, and rerun the checks. When the Branch already holds commits of an earlier revision of the plan, update its tests under the revised-plan rule in [plan.md — Verification](../../rules/plan.md#verification) before implementing.
+1. Without the plan's worktree, create it under [worktree.md](../../rules/worktree.md). With one, resume in it on the plan's Branch: finish the RED then implementation commits, or for `Type: config` the change, and rerun the checks. When the Branch already holds commits of an earlier revision of the plan, update its tests under the revised-plan rule in [plan.md — Verification](../../rules/plan.md#verification) before implementing.
 2. Before each step, run its PC Checks; a failure stops that step and everything depending on it under [plan.md — Changes](../../rules/plan.md#changes).
 3. Follow [plan.md — Verification](../../rules/plan.md#verification) and [plan.md — Rationale](../../rules/plan.md#rationale): RED commit, then implementation, or for `Type: config`, the change and its TC checks.
 

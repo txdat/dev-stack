@@ -9,7 +9,7 @@ effort: medium
 
 Diagnose a bug from runtime evidence, propose a fix, and route it. Diagnosis makes no lasting change: it writes only in its scratch and under `/tmp`.
 
-Establish expected behavior, actual behavior, and any tracking issue. A fix the report proposes is a hypothesis under [design-feature.md — Understand](../design-feature/SKILL.md#1-understand). For a comparison base without a plan, use `node $DEV_LIB/bin/dev-utils.js diagnostic-base`.
+Establish expected behavior, actual behavior, and any tracking issue. A fix the report proposes is a hypothesis under [design-principles.md — Understand](../../rules/design-principles.md#understand). For a comparison base without a plan, use `node $DEV_LIB/bin/dev-utils.js diagnostic-base`.
 
 ## Reproduce
 
@@ -33,15 +33,15 @@ Rank plausible causes and test the strongest with focused runtime evidence. If c
 ## Proposal
 
 - **Fix options:** up to three that remove the root cause and leave no way back in, or none when nothing does. Labeled mitigations follow them. Each names where it changes and why it ranks there; the first is the recommendation.
-  - Rank the fix options narrowest first under [design-feature.md — Keep it simple](../design-feature/SKILL.md#4-keep-it-simple), then by blast radius, rollout risk, and effort; a wider option ranks first only when that section's rule keeps it.
+  - Rank the fix options narrowest first under [design-principles.md — Keep it simple](../../rules/design-principles.md#keep-it-simple), then by blast radius, rollout risk, and effort; a wider option ranks first only when that section's rule keeps it.
   - An option that carries a cost, such as unbounded or repeated work on a production path, ranks below one without it.
 - **Regression test:** the reproduction as a test, with its level, its `scratch-diff` patch, and its failing output; below the reported surface it must still exercise the failure.
-- **Sibling defects:** other paths with the same faulty pattern. A sibling whose fix changes its own path's code is its own unit of work under [plan.md — Scope](../../rules/plan.md#scope), never in the bug's plan or PR:
+- **Sibling defects:** other paths with the same faulty pattern. A sibling whose fix changes its own path's code is its own unit of work under [scope.md](../../rules/scope.md), never in the bug's plan or PR:
   - When the request does not cover it, it is a follow-up.
   - When the request covers it, the main agent delivers it as its own unit after the bug's.
   - A root-cause fix in shared code that the sibling path also calls already covers the sibling, which stays with the bug's change.
 - **Remediation:** data, state, or user impact the fix will not repair, such as a backfill or cache purge. Live operations go in a separate [design-infra.md](../design-infra/SKILL.md) runbook.
-- **Route:** direct edit when [plan.md — Scope](../../rules/plan.md#scope) sends the change to the direct-edit path or calls it contained; plan-backed otherwise. Name the first option's edit points, each a file and symbol or, for a file or symbol the option creates, its path confirmed absent, and the Scope condition that decides the route.
+- **Route:** direct edit when [scope.md](../../rules/scope.md) sends the change to the direct-edit path or calls it contained; plan-backed otherwise. Name the first option's edit points, each a file and symbol or, for a file or symbol the option creates, its path confirmed absent, and the Scope condition that decides the route.
 
 With ongoing impact, containment comes first; remediation follows whatever stops new damage.
 

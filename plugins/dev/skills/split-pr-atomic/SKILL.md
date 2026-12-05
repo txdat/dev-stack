@@ -17,7 +17,7 @@ Run `gh pr view <PR> --json number,url,state,title,body,author,isCrossRepository
 
 ## 2. Rules
 
-Whatever the project's rules say, no slice holds two units of work under [plan.md — Scope](../../rules/plan.md#scope). A PR holding several units splits into one chain of slices per unit. The main agent stops when such a PR has PRs stacked on it, since a stacked PR cannot target two chains.
+Whatever the project's rules say, no slice holds two units of work under [scope.md](../../rules/scope.md). A PR holding several units splits into one chain of slices per unit. The main agent stops when such a PR has PRs stacked on it, since a stacked PR cannot target two chains.
 
 The project's atomic-PR rules, from its AGENTS.md, CLAUDE.md, or the docs they reference, decide what one PR of a unit holds. Without them:
 
@@ -48,7 +48,7 @@ Approval authorizes the pushes, the draft PRs, the listed merges and retargets, 
 
 ## 4. Build
 
-Create the worktree with `node $DEV_LIB/bin/dev-worktree.js create <issue>_<slug>-split <first unit's first slice branch> M`, taking `<issue>_<slug>` from the plan directory, else `0_pr<number>`. Link dependencies with `link-deps` under [plan.md — Worktree](../../rules/plan.md#worktree). Branch each later slice from the slice before it in its unit, and each other unit's first slice from `M`, with `git switch -c`.
+Create the worktree with `node $DEV_LIB/bin/dev-worktree.js create <issue>_<slug>-split <first unit's first slice branch> M`, taking `<issue>_<slug>` from the plan directory, else `0_pr<number>`. Link dependencies with `link-deps` under [worktree.md](../../rules/worktree.md). Branch each later slice from the slice before it in its unit, and each other unit's first slice from `M`, with `git switch -c`.
 
 Build each slice path by path:
 
@@ -81,12 +81,12 @@ Once every slice PR is open, for each stacked PR:
 
 1. Stop if its head is a protected branch ([CODING.md — Ownership](../../rules/CODING.md#ownership)), or a local branch of its head differs from `origin/<its head>`.
 2. In a worktree from `dev-worktree.js create <name> <its head> origin/<its head>`, merge the last slice, stopping on a conflict, and push.
-3. Remove the worktree under [plan.md — Worktree](../../rules/plan.md#worktree), and run `gh pr edit <PR> --base <last slice branch>`.
+3. Remove the worktree under [worktree.md](../../rules/worktree.md), and run `gh pr edit <PR> --base <last slice branch>`.
 
 Confirm `headRefOid` is still `H`, else stop, then run `gh pr close <original> --comment <each unit's chain in merge order>`, keeping its branch on origin.
 
 ## 7. Clean up and report
 
-Remove the worktree under [plan.md — Worktree](../../rules/plan.md#worktree), then delete each other local slice branch whose tip matches `origin`.
+Remove the worktree under [worktree.md](../../rules/worktree.md), then delete each other local slice branch whose tip matches `origin`.
 
 Report the PR URLs of each unit in merge order, the original's closure, and each slice's check results against the baseline, noting they ran on the base at `M`. Also report each PR's mergeable state, any glue and artifacts, and CI as unverified unless results are known ([CORE.md — Work](../../rules/CORE.md#work)).

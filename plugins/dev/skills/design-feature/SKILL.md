@@ -13,12 +13,7 @@ Write a plan another agent can implement test-first without inventing behavior. 
 
 Inspect the relevant code, contracts, and conventions; for work from an architecture document's `DC-n`, check the document first under [documents.md](../../rules/documents.md). Pick Base under [CODING.md — Ownership](../../rules/CODING.md#ownership). Name the plan's own Branch after the project's convention.
 
-Resolve what the requirement means before writing:
-
-- Define every term, value, and derivation the outcome depends on. "Rank by percentage" must say what is ranked and what the numerator and denominator are.
-- Existing code shows current behavior, not necessarily intended behavior.
-- Treat a fix or mechanism the request proposes as a hypothesis unless the user states it as a constraint; design for the outcome it protects.
-- Never write a plan around TBDs or assumptions. If ambiguity appears later, stop, resolve it, and revise everything it affects.
+Resolve what the requirement means under [design-principles.md — Understand](../../rules/design-principles.md#understand) before writing.
 
 ## 2. Brief the user
 
@@ -34,11 +29,11 @@ Before creating the plan file, send one brief and wait for the answer:
   |---|--------|---------|-----------|----------------|
 - **Stack:** <per unit of work: its name, then prN — branch — parent — outcome, root first; omit the plan list for a one-PR unit>
 
-Decisions that affect behavior, scope, contracts, the data model, dependencies, or cost belong to the user. List each with one recommendation and its options, among them the narrowest variant that meets the whole requirement under [Keep it simple](#4-keep-it-simple), even when you do not recommend it. Dropping or narrowing anything the user asked for also needs the user's decision.
+Decisions that affect behavior, scope, contracts, the data model, dependencies, or cost belong to the user. List each with one recommendation and its options, among them the narrowest variant that meets the whole requirement under [Keep it simple](../../rules/design-principles.md#keep-it-simple), even when you do not recommend it. Dropping or narrowing anything the user asked for also needs the user's decision.
 
 Other technical choices are yours; record the non-obvious ones as DDs with their rationale.
 
-When the task says you decide for the user under [autopilot.md — Decisions](../autopilot/SKILL.md#decisions), send no brief and wait for no answer. In that case, decide each decision this step gives the user under that section, which never drops or narrows what the user asked for, and return each decision with its options.
+When the task says you decide for the user under [autopilot — Decisions](../autopilot/decisions.md), send no brief and wait for no answer. In that case, decide each decision this step gives the user under that section, which never drops or narrows what the user asked for, and return each decision with its options.
 
 Record every decision as a `DD-n` and cite it rather than repeating it.
 
@@ -74,13 +69,11 @@ Before removing an existing guard or behavior, find out why it exists.
 
 ## 4. Keep it simple
 
-Reuse code that implements the same concept, per [CODING.md — Changes and evidence](../../rules/CODING.md#changes-and-evidence), and handle cases the contract treats alike through one path.
-
-For each decision that adds abstraction, a scan or unbounded read, state, a dependency, or coordination, its DD names the failure that would occur without it and why a narrower variant would not do; drop the decision otherwise. Of options that meet the same requirement, the narrowest adds the fewest of these, then changes the fewest files. Count every place that must separately enforce a new rule as a cost. Name the code the change deletes.
+Keep the design to [design-principles.md — Keep it simple](../../rules/design-principles.md#keep-it-simple).
 
 ## 5. Split PRs
 
-A request holding several units of work under [plan.md — Scope](../../rules/plan.md#scope) gets one stack per unit, each in its own directory; the brief names the units. Within one unit, use one plan and one PR unless review needs separable parts or the work holds both a refactor and a feature or fix; judge by distinct behaviors, contracts, and migration risks, not line count.
+A request holding several units of work under [scope.md](../../rules/scope.md) gets one stack per unit, each in its own directory; the brief names the units. Within one unit, use one plan and one PR unless review needs separable parts or the work holds both a refactor and a feature or fix; judge by distinct behaviors, contracts, and migration risks, not line count.
 
 A refactor is a restructuring of existing code that preserves behavior and could merge alone on Base. A refactor that a feature or fix needs stays in that unit, as its own `Type: refactor` plan below the feature or fix plan; never put both in one plan. A refactor nothing else needs is its own unit. Removing code that the feature or fix replaces or leaves unused belongs to the feature or fix plan.
 
@@ -104,6 +97,6 @@ Revise only an unapproved plan; an approved plan follows [plan.md — Changes](.
 2. Rerun the PC Checks the change touches with `dev-check.js pcs <plan> --cwd <checkout> PC-<n> ...`, and the stack check from step 6.
 3. Re-review under [artifact.md — Review](../../rules/artifact.md#review).
 
-A finding that needs a new or changed decision goes to the user with options as in [Brief the user](#2-brief-the-user). When the task says you decide for the user, decide it under [autopilot.md — Decisions](../autopilot/SKILL.md#decisions) and return it with its options.
+A finding that needs a new or changed decision goes to the user with options as in [Brief the user](#2-brief-the-user). When the task says you decide for the user, decide it under [autopilot — Decisions](../autopilot/decisions.md) and return it with its options.
 
 After a reopen, the revision takes the user's answers, or after `auto-reopen` the choices labeled autopilot's. On a plan executed before, execute-feature updates its tests ([execute-feature.md](../execute-feature/SKILL.md)).

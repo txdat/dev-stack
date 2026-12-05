@@ -345,7 +345,7 @@ class Gate {
       );
     if (reason !== "")
       block(
-        `${what}: ${reason}. Only the user clears it, with dev-stack.js resume (skills/run-stack/SKILL.md#stops).`,
+        `${what}: ${reason}. Only the user clears it, with dev-stack.js resume (rules/plan-stops.md).`,
       );
   }
 
@@ -354,7 +354,7 @@ class Gate {
     if (this.lib.worktreeOf(plan) !== "") return;
     const name = this.lib.worktreeName(plan);
     block(
-      `Plan ${plan} has no worktree at ${this.lib.worktreePath(name)}. Create it with dev-worktree.js create ${name} ${this.field(plan, "Branch")} <PR target>, which reattaches an existing Branch (rules/plan.md#worktree).`,
+      `Plan ${plan} has no worktree at ${this.lib.worktreePath(name)}. Create it with dev-worktree.js create ${name} ${this.field(plan, "Branch")} <PR target>, which reattaches an existing Branch (rules/worktree.md).`,
     );
   }
 
