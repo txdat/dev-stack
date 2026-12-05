@@ -24,8 +24,11 @@ Use `swarm` for same-harness delegation on Pi: it is this harness's subagent mec
 - Because a worker starts fresh without conversation history, the `brief` carries the whole handoff:
   - the agent file (`$DEV_LIB/agents/<role>.md`), the phase skill path (`$DEV_LIB/skills/<phase>/SKILL.md`), and [CODING.md](CODING.md), where the role has them;
   - the plan path, as `docs/plans/<issue>_<slug>/pr<N>.spec.md`: the gate reads the plan the latest message names, and the `brief` is that message;
-  - inputs, exclusive files, delegated commits, off-limits actions, and expected return.
-- Coordinate on the board, which is where a worker's result arrives: `post_message` to the coordinator, `read_board` to collect results, `swarm_wait` to park instead of ending a turn. Post `[done]` when the run ends.
+  - inputs, exclusive files, delegated commits, off-limits actions, and expected return;
+  - that the worker's result post must open with a mention of the member that spawned it: `@coordinator` for the main agent's workers.
+- Coordinate on the board, which is where a worker's result arrives: `post_message` to post, `read_board` to collect results, `swarm_wait` to park instead of ending a turn. The main agent, the board member `coordinator`, posts `[done]` when the run ends.
+- `swarm_wait` parks with `mentions_only: true` by default, which wakes a member only on a post that mentions it or `@all`. A result post without the mention wakes only a member parked with `mentions_only: false`.
+- While the main agent or a reviewer waits on the result of a worker it spawned, it parks with `swarm_wait({ since, mentions_only: false })`, so a result post that lacks the mention still wakes it. When the post that woke it is not the awaited result, it parks again from the latest post it read.
 - A worker that expects another round posts its result, then calls `swarm_wait` in the same turn and never ends the turn unparked: the park is the worker's own hand-over to the next mention.
 - A worker that ends its turn unparked leaves its next round to the runtime's post observer, which reaches only a live member. A reload re-parks it at the last post it could see, so a mention posted while its session was down never wakes it.
 - Keep `planner`, `plan-reviewer`, and `code-reviewer` workers alive across rounds by messaging them on the board, where a worker that parked in `swarm_wait` wakes on the mention; `kill` workers only after their work lands or the run ends.
