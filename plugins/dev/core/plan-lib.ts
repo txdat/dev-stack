@@ -545,7 +545,7 @@ export class PlanLib {
   }
 
   /**
-   * Where plan's Branch leaves its PR target (../rules/plan.md#verification): the merge-base with
+   * Where plan's Branch leaves its PR target (../rules/plan-verification.md): the merge-base with
    * origin/<Base> (or local Base without one), or the parent's tip, which the Branch contains;
    * undefined when a ref or the merge-base is missing.
    */
@@ -843,7 +843,7 @@ export class PlanLib {
   }
 
   /**
-   * Why plan breaks the approval ratchet (../rules/plan.md#changes); "" when it does not. `approved`
+   * Why plan breaks the approval ratchet (../rules/plan-changes.md); "" when it does not. `approved`
    * replaces the logged hash, so tree's read-only view can pass the approval it computed instead of
    * writing its line.
    */
@@ -853,13 +853,13 @@ export class PlanLib {
     const rank = statusRank(status);
     if (rank === 4) return "";
     if (rank === 0)
-      return `it was approved at ${approved}, but its Status is '${status}'; an approved plan never returns to planning. The user reverts the change, or reopens it with dev-stack.js reopen; where a change goes instead follows rules/plan.md#changes`;
+      return `it was approved at ${approved}, but its Status is '${status}'; an approved plan never returns to planning. The user reverts the change, or reopens it with dev-stack.js reopen; where a change goes instead follows rules/plan-changes.md`;
     const hash = this.planHash(plan);
     if (hash === undefined)
       return `it was approved at ${approved}, but a plan below it is missing or unreadable`;
     return hash === approved
       ? ""
-      : `its spec, or a spec below it, changed since its approval at ${approved}; an approved plan is frozen. The user reverts the change, or reopens it with dev-stack.js reopen (rules/plan.md#changes)`;
+      : `its spec, or a spec below it, changed since its approval at ${approved}; an approved plan is frozen. The user reverts the change, or reopens it with dev-stack.js reopen (rules/plan-changes.md)`;
   }
 }
 

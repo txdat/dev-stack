@@ -1,5 +1,5 @@
 // Mechanical checks for the dev phases: a test-first proof commit, a TC test's run at it, a diff's
-// artifacts, and a plan's PC Checks (../rules/plan.md#verification,
+// artifacts, and a plan's PC Checks (../rules/plan-verification.md,
 // ../skills/design-feature/SKILL.md#6-finish).
 
 import { spawnSync } from "node:child_process";
@@ -95,15 +95,15 @@ const proof = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 
     }
     if (!stubs.includes(path)) block(`proof touches non-test path: ${path}`);
     const added = hereLines(additions(cwd, env, commit, path));
-    // Throwing expression bodies are the permitted stub form (../rules/plan.md#verification).
+    // Throwing expression bodies are the permitted stub form (../rules/plan-verification.md).
     if (added.filter((l) => !THROWING.test(l)).some((l) => VALUE.test(l)))
       block(`stub contains value implementation: ${path}`);
     // A body-less stub returns no value, so the check above never sees it, but it still returns
-    // None/null/zero implicitly; plan.md#verification permits only a throwing stub.
+    // None/null/zero implicitly; plan-verification.md permits only a throwing stub.
     if (added.some((l) => BODYLESS.test(l)))
       block(
         b(
-          `stub has a body-less implementation (pass / ... / empty block / bare return): ${utf8(path)} — a stub must throw (rules/plan.md#verification)`,
+          `stub has a body-less implementation (pass / ... / empty block / bare return): ${utf8(path)} — a stub must throw (rules/plan-verification.md)`,
         ),
       );
   }
@@ -186,7 +186,7 @@ const RED_TIMEOUT = 600_000;
 
 /**
  * Runs a TC's test at its proof commit in a temporary detached worktree with the repository's
- * dependencies linked (../rules/plan.md#verification). A `test(red)` test must fail, and a refactor's
+ * dependencies linked (../rules/plan-verification.md). A `test(red)` test must fail, and a refactor's
  * `test: baseline` test must pass. Either way its output must name each --expect test, which
  * catches most runs that fail to load or select no test; a runner that echoes the name it selects
  * still passes, so review-code reads the output too. A PASS records the run in the stack log, which
@@ -240,7 +240,7 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
   const unknown = proved.filter((id) => !declared.includes(id));
   if (unknown.length > 0) block(`${plan} declares no ${unknown.join(", ")} under ## Test Cases`);
   // The mode must match how the plan proves itself: a refactor's baseline test passes, and a
-  // feature or fix plan's test must fail (../rules/plan.md#verification).
+  // feature or fix plan's test must fail (../rules/plan-verification.md).
   const type = lib.fieldOr(plan, "Type");
   if (/^config$/i.test(type))
     block(

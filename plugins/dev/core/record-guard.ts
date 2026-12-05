@@ -1,4 +1,4 @@
-// The record guard (../rules/plan.md#changes): resume and reopen are the user's, dev-stack and
+// The record guard (../rules/plan-gate.md): resume and reopen are the user's, dev-stack and
 // dev-check write the stack log, only the user sets `approved` and only dev-stack approve `auto-approved`
 // (no unapproved plan reaches a later Status otherwise), and an approved plan's Status never
 // returns to planning nor its spec changes; a runbook's or architecture document's Status and Spec
@@ -92,11 +92,11 @@ const editGuard = (tool: string, input: HookInput, ctx: GateCtx): void => {
   }
   if (!newRank)
     block(
-      `Plan ${real} is '${oldStatus}'; an approved plan's Status never returns to planning or to an unknown value. Leave it as it is: a change goes where rules/plan.md#changes says, or the user reopens it with dev-stack.js reopen.`,
+      `Plan ${real} is '${oldStatus}'; an approved plan's Status never returns to planning or to an unknown value. Leave it as it is: a change goes where rules/plan-changes.md says, or the user reopens it with dev-stack.js reopen.`,
     );
   if (lib.spec(NEW) !== lib.spec(old))
     block(
-      `Plan ${real} is '${oldStatus}' and frozen: after approval only its Status and Tip lines change. Leave it as it is: a change goes where rules/plan.md#changes says, or the user reopens it with dev-stack.js reopen.`,
+      `Plan ${real} is '${oldStatus}' and frozen: after approval only its Status and Tip lines change. Leave it as it is: a change goes where rules/plan-changes.md says, or the user reopens it with dev-stack.js reopen.`,
     );
 };
 

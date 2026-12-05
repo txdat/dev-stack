@@ -7,7 +7,7 @@ effort: medium
 
 # /run-stack — Drive a Stack to Publication
 
-Take a stack ([plan.md — Stacks](../../rules/plan.md#stacks)), or one plan, through review-feature, execute-feature, review-code, and create-pr, and stop where the user decides. Pass the root, then optionally `--auto-approve`. `node $DEV_LIB/bin/dev-stack.js next <root>` prints each plan's next action; a phase it names runnable has passed its gate. If `next` fails, report its error and stop.
+Take a stack ([plan-stacks.md](../../rules/plan-stacks.md)), or one plan, through review-feature, execute-feature, review-code, and create-pr, and stop where the user decides. Pass the root, then optionally `--auto-approve`. `node $DEV_LIB/bin/dev-stack.js next <root>` prints each plan's next action; a phase it names runnable has passed its gate. If `next` fails, report its error and stop.
 
 [plan-stops.md](../../rules/plan-stops.md) owns when a plan stops, how this session records the stop, and how it ends.
 
@@ -29,8 +29,8 @@ The user invoking or asking for run-stack authorizes create-pr's pushes and pull
      - A finding that needs a decision stops the plan, except under `--auto-approve`, where the planner takes it under autopilot — Decisions unless that section stops it.
      - For a reshape the planner returns, run its `renumber` or `drop`, resume the planner, then rerun `next`.
    - **execute-feature:** this session first creates the plan's worktree under [worktree.md](../../rules/worktree.md) when it has none. A subagent, [executor](../../agents/executor.md) where installed, on the model and effort in the skill's frontmatter, then invokes `execute-feature <plan>` in that worktree, with its Branch commits delegated, and returns without starting review-code.
-   - **review-code:** the plan's review-code reviewer under artifact.md — Review, with its review-code inputs and round scratch ([plan.md — Review rounds](../../rules/plan.md#review-rounds)). Finalize each round under [review-code.md — Finalize](../review-code/SKILL.md#finalize), which records the verdict.
-     - On a pass, end the round. Otherwise follow plan.md — Review rounds for the round's scratches, then repair in the plan's worktree, verify the repair under plan.md — Review rounds, and re-review.
+   - **review-code:** the plan's review-code reviewer under artifact.md — Review, with its review-code inputs and round scratch ([plan-review-scratch.md](../../rules/plan-review-scratch.md)). Finalize each round under [review-code.md — Finalize](../review-code/SKILL.md#finalize), which records the verdict.
+     - On a pass, end the round. Otherwise follow plan-review-scratch.md for the round's scratches, then repair in the plan's worktree, verify the repair under plan-review-scratch.md, and re-review.
      - Code repairs go to an executor chunk, with the plan's worktree's absolute path, the files they touch, each as its absolute path under it, that verification with its `-fix` scratch, and Branch commits delegated. A repair to the plan's tests stays here.
    - **merge-forward:** after a fix to a plan's Branch, and on each plan `next` names `merge-forward`, merge forward here under plan.md — Worktree.
    - **create-pr:** `next` names it on the root once every plan is `reviewed`. Invoke `create-pr <root>` here and follow [create-pr.md](../create-pr/SKILL.md) through its last step. CI follows [CORE.md — Work](../../rules/CORE.md#work).

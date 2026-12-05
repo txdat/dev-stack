@@ -7,7 +7,7 @@ effort: medium
 
 # /review-feature — Break the Plan
 
-Review a `planning` plan independently under [artifact.md — Review](../../rules/artifact.md#review), against the rules in [plan-spec.md](../../rules/plan-spec.md) and [design-principles.md](../../rules/design-principles.md). The goal is to find what would make a correct-looking plan deliver the wrong thing.
+Review a `planning` plan independently under [artifact.md — Review](../../rules/artifact.md#review), against the rules in [plan-schema.md](../../rules/plan-schema.md), [plan-spec.md](../../rules/plan-spec.md), and [design-principles.md](../../rules/design-principles.md). The goal is to find what would make a correct-looking plan deliver the wrong thing.
 
 ## 1. Derive first
 
@@ -22,7 +22,7 @@ Before reading the plan's decisions, ACs, and TCs, derive from the Goal, the req
 - **Decisions.** A choice that belongs to the user under [plan-spec.md — Decisions](../../rules/plan-spec.md#decisions) blocks without a DD, or with a DD whose `Choice:` does not name the user or autopilot as its chooser. Never relitigate a DD; check that the plan applies it consistently.
 - **Tests.** Resolve each fixture, derive its expected result from the contract yourself, and check that `Proves:` matches the TC's real purpose. Challenge the set with plausible wrong implementations. To propose a missing scenario, name the obligation it protects, why it is reachable, the wrong behavior current TCs would accept, and a distinguishing fixture with its expected result. Redundant TCs call for consolidation, not a block.
 - **Delivery.** Check step order against the contracts and invariants, step-to-TC mapping, and impacts under [CODING.md — Impact](../../rules/CODING.md#impact). Each PC meets the PC rules of [plan-spec.md — Write the spec](../../rules/plan-spec.md#write-the-spec) and design-feature step 6; run the Checks yourself in one batch, `node $DEV_LIB/bin/dev-check.js pcs <plan> --cwd <checkout>`.
-  - For a stacked plan, check its contract PCs against the specs below it under [plan.md — Stacks](../../rules/plan.md#stacks), and that it changes no file that a plan of its stack neither below nor above it changes.
+  - For a stacked plan, check its contract PCs against the specs below it under [plan-stacks.md](../../rules/plan-stacks.md), and that it changes no file that a plan of its stack neither below nor above it changes.
   - Check that the stack holds one unit of work under [scope.md](../../rules/scope.md).
   - Check that no plan holds both a refactor and a feature or fix, and that each refactor plan sits below the feature or fix plan that needs it, under [plan-spec.md — Split PRs](../../rules/plan-spec.md#split-prs).
   - Check that each plan is safe to merge after the plans below it alone, under plan-spec.md — Split PRs.

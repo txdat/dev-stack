@@ -16,7 +16,7 @@ Give the reviewer only:
 
 - [CODING.md](CODING.md), the review skill, and the files that skill links directly;
 - the artifact path, the user's request, and the worktree and refs it needs;
-- for review-code, execute-feature's per-TC report and, outside a review-only request, its round's scratch path ([plan.md — Review rounds](plan.md#review-rounds));
+- for review-code, execute-feature's per-TC report and, outside a review-only request, its round's scratch path ([plan-review-scratch.md](plan-review-scratch.md));
 - for a re-review, the prior findings and the diff of the repair.
 
 A stacked plan's reviewer also reads the plans below it.
@@ -42,7 +42,7 @@ Round 1 covers the whole artifact. A re-review is a delta review; it checks thes
 - the prior findings, the changed text, what cites or depends on it, and the PC Checks of changed PCs;
 - in review-code, also the repair diff with the TC and affected tests at the new tip.
 
-A review has 3 rounds: round 1 and two re-reviews. For a plan, dev-stack.js counts them under [plan.md — Review rounds](plan.md#review-rounds). For an architecture document, a runbook, or a review-change target, the main agent counts them, and a NEEDS CHANGES verdict on the round at its limit goes to the user, who decides whether to grant three more rounds.
+A review has 3 rounds: round 1 and two re-reviews. For a plan, dev-stack.js counts them under [plan-review-rounds.md](plan-review-rounds.md). For an architecture document, a runbook, or a review-change target, the main agent counts them, and a NEEDS CHANGES verdict on the round at its limit goes to the user, who decides whether to grant three more rounds.
 
 ## Code review
 

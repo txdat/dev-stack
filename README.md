@@ -1,6 +1,6 @@
 # dev-stack
 
-`dev` is a plan-backed development workflow plugin for Claude Code, Pi, DeepSeek Harness (DSH), OpenCode, Antigravity (`agy`), and Codex: skills, subagents, phase gates, shared rules, and the `/dev-stack-*` commands. [plan.md](plugins/dev/rules/plan.md) owns the workflow; a gate blocks each phase until its entry status holds.
+`dev` is a plan-backed development workflow plugin for Claude Code, Pi, DeepSeek Harness (DSH), OpenCode, Antigravity (`agy`), and Codex: skills, subagents, phase gates, shared rules, and the `/dev-stack-*` commands. [plan.md](plugins/dev/rules/plan.md) and the files it lists own the workflow; a gate blocks each phase until its entry status holds.
 
 ## Install
 
@@ -95,7 +95,7 @@ Where the plan comes from the message, enter a gated phase by asking the model t
 ```
 plugins/dev/          the plugin's sources; their build ships alone
   skills/, agents/    skills and subagents
-  rules/              CORE.md, CODING.md, scope.md, worktree.md, design-principles.md, plan.md, plan-spec.md, plan-stops.md, artifact.md, documents.md, diagrams.md, frontend-design.md, pi-swarm.md, agy-swarm.md, codex-agents.md
+  rules/              CORE.md, CODING.md, scope.md, worktree.md, design-principles.md, plan.md and the plan-*.md files it lists, artifact.md, documents.md, diagrams.md, frontend-design.md, pi-swarm.md, agy-swarm.md, codex-agents.md
   core/               workflow logic: plans, stacks, gates
   bin/                CLIs over core; hook.ts, agy-hook.ts, and codex-hook.ts are the gates
   hooks/              Claude Code plugin module (no Node)

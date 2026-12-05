@@ -7,12 +7,12 @@ effort: medium
 
 # /execute-feature — Implement an Approved or Auto-Approved Plan
 
-Implement an `approved` or `auto-approved` plan test-first under [plan.md](../../rules/plan.md).
+Implement an `approved` or `auto-approved` plan test-first under [plan-verification.md](../../rules/plan-verification.md), in the plan's worktree under [plan.md — Worktree](../../rules/plan.md#worktree), with plan paths under [plan.md — Artifact](../../rules/plan.md#artifact).
 
-1. Without the plan's worktree, create it under [worktree.md](../../rules/worktree.md). With one, resume in it on the plan's Branch: finish the RED then implementation commits, or for `Type: config` the change, and rerun the checks. When the Branch already holds commits of an earlier revision of the plan, update its tests under the revised-plan rule in [plan.md — Verification](../../rules/plan.md#verification) before implementing.
-2. Before each step, run its PC Checks; a failure stops that step and everything depending on it under [plan.md — Changes](../../rules/plan.md#changes).
-3. Follow [plan.md — Verification](../../rules/plan.md#verification) and [plan.md — Rationale](../../rules/plan.md#rationale): RED commit, then implementation, or for `Type: config`, the change and its TC checks.
+1. Without the plan's worktree, create it under [worktree.md](../../rules/worktree.md). With one, resume in it on the plan's Branch: finish the RED then implementation commits, or for `Type: config` the change, and rerun the checks. When the Branch already holds commits of an earlier revision of the plan, update its tests under the revised-plan rule in [plan-verification.md](../../rules/plan-verification.md) before implementing.
+2. Before each step, run its PC Checks; a failure stops that step and everything depending on it under [plan-changes.md](../../rules/plan-changes.md).
+3. Follow [plan-verification.md](../../rules/plan-verification.md) and [plan-verification.md — Rationale](../../rules/plan-verification.md#rationale): RED commit, then implementation, or for `Type: config`, the change and its TC checks.
 
 Only the main agent delegates chunks, using [executor](../../agents/executor.md) where installed; a subagent running this skill never starts further subagents. Whoever runs this skill owns the RED tests, their commit, and the plan; chunk workers never edit them. Give each chunk worker the DD invariants its files enforce.
 
-When the plan passes its checks, set `Status: implemented` and give the per-TC report under [plan.md — Verification](../../rules/plan.md#verification). Then hand off to [review-code.md](../review-code/SKILL.md).
+When the plan passes its checks, set `Status: implemented` and give the per-TC report under [plan-verification.md](../../rules/plan-verification.md). Then hand off to [review-code.md](../review-code/SKILL.md).

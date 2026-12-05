@@ -214,7 +214,7 @@ const verdict = (run: () => void): GateResult => {
 };
 
 const STACKS_ON_HELP =
-  "Write it as one plain header line, 'Stacks On: pr<K>', naming a plan in the same directory with a lower number, or delete it for the stack's root (rules/plan.md#stacks).";
+  "Write it as one plain header line, 'Stacks On: pr<K>', naming a plan in the same directory with a lower number, or delete it for the stack's root (rules/plan-stacks.md).";
 
 type Proof = { re: RegExp | undefined; what: string };
 
@@ -382,7 +382,7 @@ class Gate {
     else if (/^#[1-9]/.test(issue)) want = /^[0-9]+$/.test(issue.slice(1)) ? issue.slice(1) : "";
     if (want === "")
       block(
-        `Plan header has 'Issue: ${issue}'; write 'Issue: #<n>' or 'Issue: none' (rules/plan.md#schema).`,
+        `Plan header has 'Issue: ${issue}'; write 'Issue: #<n>' or 'Issue: none' (rules/plan-schema.md).`,
       );
     if (num !== want)
       block(
@@ -391,7 +391,7 @@ class Gate {
     const type = this.field(this.plan, "Type");
     if (!/^(feature|fix|refactor|config)$/i.test(type))
       block(
-        `Plan header has 'Type: ${type}'; write feature, fix, refactor, or config (rules/plan.md#schema).`,
+        `Plan header has 'Type: ${type}'; write feature, fix, refactor, or config (rules/plan-schema.md).`,
       );
   }
 
@@ -417,12 +417,12 @@ class Gate {
     const status = this.lib.status(parent);
     if (status === "published")
       block(
-        `Parent plan ${parent} is published, and a published plan never becomes a parent. Wait until its stack merges, then start a new stack in a new directory on Base (rules/plan.md#stacks).`,
+        `Parent plan ${parent} is published, and a published plan never becomes a parent. Wait until its stack merges, then start a new stack in a new directory on Base (rules/plan-stacks.md).`,
       );
     const rank = statusRank(status);
     if (rank === undefined || rank < need)
       block(
-        `Parent plan ${parent} is '${status}'; ${this.slug} needs it '${needName}' or later (rules/plan.md#stacks).`,
+        `Parent plan ${parent} is '${status}'; ${this.slug} needs it '${needName}' or later (rules/plan-stacks.md).`,
       );
   }
 
@@ -432,7 +432,7 @@ class Gate {
     // None is left to the checks of the plan's own Stacks On line and parent.
     if (n > 1)
       block(
-        `Plan directory ${dirname(this.plan)} holds ${n} plans without a 'Stacks On:' line; a directory holds one stack with one root. Stack the others on a plan in it, or move them to their own directory (rules/plan.md#stacks).`,
+        `Plan directory ${dirname(this.plan)} holds ${n} plans without a 'Stacks On:' line; a directory holds one stack with one root. Stack the others on a plan in it, or move them to their own directory (rules/plan-stacks.md).`,
       );
   }
 
@@ -441,7 +441,7 @@ class Gate {
     const dupes = this.lib.duplicateKeys(this.plan);
     if (dupes.length > 0)
       block(
-        `Plan ${this.plan} repeats header keys: ${dupes.join("; ")}. Each header key appears once; the gate reads only its first line. Delete the extra lines (rules/plan.md#schema).`,
+        `Plan ${this.plan} repeats header keys: ${dupes.join("; ")}. Each header key appears once; the gate reads only its first line. Delete the extra lines (rules/plan-schema.md).`,
       );
   }
 
@@ -451,17 +451,17 @@ class Gate {
     if (report.length === 0) return;
     if (report.some((l) => l.startsWith("!")))
       block(
-        `gate-check.js cannot read the IDs in ${this.plan}; fix them per rules/plan.md#schema and re-run. This is NOT a traceability verdict:\n${report.map((l) => l.replace(/^[!@]/, "")).join("\n")}`,
+        `gate-check.js cannot read the IDs in ${this.plan}; fix them per rules/plan-schema.md and re-run. This is NOT a traceability verdict:\n${report.map((l) => l.replace(/^[!@]/, "")).join("\n")}`,
       );
     if (report.some((l) => l.startsWith("@")))
       block(
-        `${this.plan} cites another artifact's IDs. A plan cites only its own IDs; refer to other artifacts by path and restate contract facts as PCs (rules/plan.md#schema):\n${report
+        `${this.plan} cites another artifact's IDs. A plan cites only its own IDs; refer to other artifacts by path and restate contract facts as PCs (rules/plan-schema.md):\n${report
           .filter((l) => l.startsWith("@"))
           .map((l) => l.slice(1))
           .join("\n")}`,
       );
     block(
-      `The plan shape in ${this.plan} fails: its ID graph is not closed, an AC, TC, or DD lacks a schema field, or a PC lacks a Check or counts matches (rules/plan.md#schema, rules/plan-spec.md#write-the-spec):\n${report.join("\n")}\n\nThis is shape, not correctness: fixing these does not make an edge or a Check right.`,
+      `The plan shape in ${this.plan} fails: its ID graph is not closed, an AC, TC, or DD lacks a schema field, or a PC lacks a Check or counts matches (rules/plan-schema.md, rules/plan-spec.md#write-the-spec):\n${report.join("\n")}\n\nThis is shape, not correctness: fixing these does not make an edge or a Check right.`,
     );
   }
 
@@ -481,7 +481,7 @@ class Gate {
         0
     )
       block(
-        `Plan header has 'Branch: ${branch}'; set it to the valid, new branch this plan's PR comes from (rules/plan.md#schema).`,
+        `Plan header has 'Branch: ${branch}'; set it to the valid, new branch this plan's PR comes from (rules/plan-schema.md).`,
       );
     if (asciiLower(branch) === asciiLower(base))
       block(`Plan's Branch is its Base, '${base}'; the plan's PR needs its own branch.`);
@@ -517,7 +517,7 @@ class Gate {
    * precede the first proof. Topological order, so a repair merged forward reads as one line of
    * history whatever its dates. A merge commit implements nothing, so it never completes the
    * proof; a test(update) commit, a revised plan's test change, is neither proof nor
-   * implementation (../rules/plan.md#verification). Returns "none" when base..tip holds no proof
+   * implementation (../rules/plan-verification.md). Returns "none" when base..tip holds no proof
    * commit and "order" when the proof is out of sequence.
    */
   proofSequence(base: string, re: RegExp | undefined, tip = "HEAD"): "ok" | "none" | "order" {
@@ -564,7 +564,7 @@ class Gate {
         : `${kind.what} commit followed by implementation`;
     if (base === "" || this.proofSequence(base, kind.re, green) !== "ok")
       block(
-        `Plan ${plan}'s reviewed SHA ${green} has no ${what} after ${base || "its PR target"}; run review-code on it (rules/plan.md#verification).`,
+        `Plan ${plan}'s reviewed SHA ${green} has no ${what} after ${base || "its PR target"}; run review-code on it (rules/plan-verification.md).`,
       );
   }
 
@@ -574,13 +574,13 @@ class Gate {
     const parentBase = this.field(parent, "Base");
     if (base !== parentBase)
       block(
-        `Plan ${plan} has 'Base: ${base}', but its parent plan ${parent} has 'Base: ${parentBase}'; a stacked plan uses its parent's Base (rules/plan.md#stacks).`,
+        `Plan ${plan} has 'Base: ${base}', but its parent plan ${parent} has 'Base: ${parentBase}'; a stacked plan uses its parent's Base (rules/plan-stacks.md).`,
       );
     const branch = this.field(plan, "Branch");
     const parentBranch = this.field(parent, "Branch");
     if (parentBranch === "" || branch === parentBranch)
       block(
-        `Plan ${plan} has 'Branch: ${branch}', but its PR targets its parent plan's branch, '${parentBranch || "none recorded"}'; each plan has its own branch (rules/plan.md#stacks).`,
+        `Plan ${plan} has 'Branch: ${branch}', but its PR targets its parent plan's branch, '${parentBranch || "none recorded"}'; each plan has its own branch (rules/plan-stacks.md).`,
       );
   }
 
@@ -593,7 +593,7 @@ class Gate {
       );
     if (state !== "ready")
       block(
-        `Plan ${plan} has no ready 'Spec:' hash for its current spec and the specs below it: it changed after review-feature, its verdict was needs-changes, or no verdict was recorded. An approved plan is frozen: the user reverts the change, or reopens it with dev-stack.js reopen (rules/plan.md#changes).`,
+        `Plan ${plan} has no ready 'Spec:' hash for its current spec and the specs below it: it changed after review-feature, its verdict was needs-changes, or no verdict was recorded. An approved plan is frozen: the user reverts the change, or reopens it with dev-stack.js reopen (rules/plan-changes.md).`,
       );
   }
 
@@ -682,11 +682,11 @@ class Gate {
     const proof = this.proofSequence(base, kind.re);
     if (proof === "none")
       block(
-        `Found no ${kind.what} commit between ${target} and ${branch} (rules/plan.md#verification).`,
+        `Found no ${kind.what} commit between ${target} and ${branch} (rules/plan-verification.md).`,
       );
     if (proof === "order")
       block(
-        `Proof is out of sequence: each ${kind.what} commit needs at least one implementation commit after it, and nothing may come before the first (rules/plan.md#verification).`,
+        `Proof is out of sequence: each ${kind.what} commit needs at least one implementation commit after it, and nothing may come before the first (rules/plan-verification.md).`,
       );
   }
 
@@ -703,7 +703,7 @@ class Gate {
     const own = this.stacksOn(this.plan);
     if (own !== "")
       block(
-        `Plan stacks on ${own}. create-pr runs once, on the stack's root ${this.lib.rootPlans(this.plan)[0] ?? ""}, and publishes every plan in the stack together (rules/plan.md#stacks).`,
+        `Plan stacks on ${own}. create-pr runs once, on the stack's root ${this.lib.rootPlans(this.plan)[0] ?? ""}, and publishes every plan in the stack together (rules/plan-stacks.md).`,
       );
     const baseName = this.field(this.plan, "Base");
     const target =
@@ -727,7 +727,7 @@ class Gate {
       const status = this.lib.status(plan);
       if (status !== "reviewed")
         block(
-          `Plan ${plan} stacks above this plan and is '${status}'. The stack publishes together: run create-pr on this root once every plan in it is reviewed (rules/plan.md#stacks).`,
+          `Plan ${plan} stacks above this plan and is '${status}'. The stack publishes together: run create-pr on this root once every plan in it is reviewed (rules/plan-stacks.md).`,
         );
       this.requireCurrentReview(plan);
       this.requireNotStopped(plan, `Plan ${plan} stacks above this plan and is stopped`);

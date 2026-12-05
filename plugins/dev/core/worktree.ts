@@ -59,7 +59,7 @@ const USAGE = [
 /** A plan's path as `<issue>_<slug>/pr<N>.spec.md`, however it is reached. */
 const PLAN_PATH = /(?:^|\/)([0-9]+_[a-z0-9-]+)\/pr([1-9][0-9]*)\.spec\.md$/;
 
-/** The scratch kinds of a review-code round (../rules/plan.md#review-rounds); "" is the round's own. */
+/** The scratch kinds of a review-code round (../rules/plan-review-scratch.md); "" is the round's own. */
 const SCRATCH_KIND = /^(|fix|v|v[1-9][0-9]*|f[1-9][0-9]*)$/;
 
 export const DEFAULT_DEPS = ["node_modules", "vendor", ".venv", "venv", "Pods"];
