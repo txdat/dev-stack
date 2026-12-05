@@ -29,7 +29,7 @@ The main agent keeps one reviewer for each of these and sends each next plan or 
 
 The main agent starts a fresh reviewer, given the same inputs, where the harness has no message or resume tool, the reviewer's context is full, or another review is still running in it.
 
-Preferences and style never block, except that in review-change and review-code a rule quoted from an applicable instruction file blocks ([Code review](#code-review)).
+Preferences and style never block, except that in review-change and review-code a rule quoted from an applicable instruction file blocks ([review-change.md — Blocking](../skills/review-change/SKILL.md#blocking)).
 
 The reviewer may read, run tests, and inspect Git. It edits files only in its review-code round's scratch and under `/tmp`, never inside a linked dependency, and never commits, touches refs, the stash, or status, or installs dependencies. Its one other write is the stack-log line a `dev-check.js red` run records ([review-code.md — Behavior](../skills/review-code/SKILL.md#behavior)).
 

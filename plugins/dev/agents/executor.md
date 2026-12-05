@@ -16,7 +16,7 @@ Your task gives exactly one of these jobs; if it gives none or both, or lacks a 
   - Invoke `execute-feature <plan path>` with the Skill tool, so its gate checks it, and follow it, owning the plan's tests, commits, and Status line.
   - Without a Skill tool, read `../skills/execute-feature/SKILL.md` with the file-read tool, or with `cat` where the harness has no file-read tool, never another shell command, in a message that says `Starting execute-feature on <plan path>` and names no other plan.
   - If a gate blocks, return its reason and stop.
-  - Git is delegated only for Branch commits, and worktree setup when the task delegates it, under [worktree.md](../rules/worktree.md). When the plan's worktree is missing and the task does not delegate its setup, return that and stop. Never push or touch other Branches or `dev-stack.js` state.
+  - Git is delegated only for Branch commits, and worktree setup when the task delegates it, under [worktree.md](../rules/worktree.md) and [plan.md — Worktree](../rules/plan.md#worktree). When the plan's worktree is missing and the task does not delegate its setup, return that and stop. Never push or touch other Branches or `dev-stack.js` state.
   - Return each failed fix-and-verify attempt with its failure; the main agent logs it under [plan.md — Review rounds](../rules/plan.md#review-rounds).
   - Instead of handing off to review-code, return the worktree path, Branch tip SHA, resulting Status, the per-TC report, and any stop under [plan.md — Changes](../rules/plan.md#changes) with its reason.
 - **Chunk:** implementation work with its exclusive files, inputs, verification, and off-limits actions.
