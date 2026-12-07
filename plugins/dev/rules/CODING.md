@@ -68,3 +68,12 @@ Work directly by default. Delegate only a substantial, independent chunk, when a
 Subagents run on the current harness only.
 
 Tell the subagent to read this file and the owning skill; give it exclusive files, inputs, verification, and off-limits actions, and remind it that others share the codebase. The main agent integrates the result and verifies it, unless the skill that delegates the chunk assigns the verification to the chunk. Review isolation follows [artifact.md — Review](artifact.md#review).
+
+## Pull requests
+
+A PR body follows the project template and [artifact.md — Naming and language](artifact.md#naming-and-language):
+
+- Open with one to three sentences, in the template's summary section where it has one, otherwise at the top. State the problem or request, what the PR does about it, and the expected result, in plain words a reader outside the codebase follows. Leave out code, file paths, and plan IDs.
+- Then detail the change, why, how it was verified, and limitations.
+- Add `Refs #N` when an issue is linked, never a closing keyword.
+- When the PR is part of a stack, list the PRs below it, in order.

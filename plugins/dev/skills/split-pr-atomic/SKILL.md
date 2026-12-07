@@ -75,7 +75,7 @@ To rebuild after approval:
 
 ## 6. Publish
 
-Parents first: `git push -u origin <branch>` (never force), then `gh pr create --base <target> --head <branch> --title <title> --body-file <file> --draft`, ready only when the user asks. On a rerun, skip `gh pr create` for a slice whose PR is already open on its target. Titles and bodies follow the project's rules and the PR body rules in [create-pr.md](../create-pr/SKILL.md), adding `Split from #<original>`.
+Parents first: `git push -u origin <branch>` (never force), then `gh pr create --base <target> --head <branch> --title <title> --body-file <file> --draft`, ready only when the user asks. On a rerun, skip `gh pr create` for a slice whose PR is already open on its target. Titles and bodies follow the project's rules and [CODING.md — Pull requests](../../rules/CODING.md#pull-requests), adding `Split from #<original>`.
 
 Once every slice PR is open, for each stacked PR:
 
