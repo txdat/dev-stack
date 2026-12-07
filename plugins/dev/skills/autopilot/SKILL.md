@@ -104,7 +104,7 @@ Then send the diff of the repair to the same reviewer for a re-review, and repea
 
 When nothing blocks, check the branch tip:
 
-- When the tip, with no uncommitted or untracked changes, is the head SHA the passing round named, push with `git push -u origin <branch>`. Open `gh pr create --draft --base <Base>` with a body under the PR body rules in [create-pr.md](../create-pr/SKILL.md).
+- When the tip, with no uncommitted or untracked changes, is the head SHA the passing round named, push with `git push -u origin <branch>`. Open `gh pr create --draft --base <Base>` with a body under [CODING.md — Pull requests](../../rules/CODING.md#pull-requests).
 - Otherwise send the diff since that SHA, with any uncommitted or untracked changes, to the same reviewer for a re-review.
 
 ## 3. Finish

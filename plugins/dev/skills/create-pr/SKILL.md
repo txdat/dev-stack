@@ -19,6 +19,6 @@ The user merges the PRs, parents first, once every PR in the stack is open; agen
 4. Once every plan verifies, `dev-publish.js publish <plan>`, children before parents, which sets `Status: published`. If it stops partway, rerun it on the unpublished plans.
 5. Once every plan is `published`, remove each plan's worktree under [worktree.md](../../rules/worktree.md), after `git -C <worktree> branch --show-current` shows the plan's Branch; report a worktree on another branch, which stays. When the run stops before every worktree is removed, rerun this step on each plan worktree `git worktree list` still shows; it runs outside any phase, since no phase resumes a published plan.
 
-PR bodies follow the project template and [artifact.md — Naming and language](../../rules/artifact.md#naming-and-language): the change, why, how it was verified, and limitations. Add `Refs #N` when an issue is linked, never a closing keyword. List the PRs below this one in the stack, in order. The plan stays out of the PR; the body carries what a reader needs.
+PR bodies follow [CODING.md — Pull requests](../../rules/CODING.md#pull-requests). The plan stays out of the PR; the body carries what a reader needs.
 
 Return the PR URLs, and each kept branch and each worktree kept, with its reason.
