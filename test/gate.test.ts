@@ -1367,13 +1367,21 @@ test("review-code", () => {
   wtCommit(wt, "refactor: split", "src/gate.py");
   blocks(
     runGate(repo, "dev-review-code", P),
-    "Found no 'test: baseline' commit",
+    "Found no 'test(baseline):' commit",
     "a refactor proves with a baseline",
   );
   git(wt, "reset", "-q", "--hard", "main");
-  wtCommit(wt, "test: baseline gate", "tests/gate_test.py");
+  wtCommit(wt, "test(baseline): gate", "tests/gate_test.py");
   wtCommit(wt, "refactor: split", "src/gate.py");
   passes(runGate(repo, "dev-review-code", P), "baseline then refactor enters review");
+  git(wt, "reset", "-q", "--hard", "main");
+  wtCommit(wt, "test: baseline gate", "tests/gate_test.py");
+  wtCommit(wt, "refactor: split", "src/gate.py");
+  blocks(
+    runGate(repo, "dev-review-code", P),
+    "Found no 'test(baseline):' commit",
+    "the old 'test: baseline' subject is not a baseline",
+  );
 });
 
 test("review-code: a stacked plan's proof starts at its parent plan's branch", () => {

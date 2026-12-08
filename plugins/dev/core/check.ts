@@ -187,7 +187,7 @@ const RED_TIMEOUT = 600_000;
 /**
  * Runs a TC's test at its proof commit in a temporary detached worktree with the repository's
  * dependencies linked (../rules/plan-verification.md). A `test(red)` test must fail, and a refactor's
- * `test: baseline` test must pass. Either way its output must name each --expect test, which
+ * `test(baseline)` test must pass. Either way its output must name each --expect test, which
  * catches most runs that fail to load or select no test; a runner that echoes the name it selects
  * still passes, so review-code reads the output too. A PASS records the run in the stack log, which
  * dev-stack code-review requires before it records a pass (stack.ts codeReview).

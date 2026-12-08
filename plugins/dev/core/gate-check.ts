@@ -507,7 +507,7 @@ class Gate {
   proofKind(plan: string): Proof {
     const type = this.field(plan, "Type");
     if (/^refactor$/i.test(type))
-      return { re: /^test:[ \t\n\v\f\r]*baseline/, what: "'test: baseline'" };
+      return { re: /^test\(baseline\):/, what: "'test(baseline):'" };
     if (/^config$/i.test(type)) return { re: undefined, what: "implementation" };
     return { re: /^test\(red\):/, what: "'test(red):'" };
   }
