@@ -558,3 +558,51 @@ test("red --type: a direct edit's test or check runs without a plan", () => {
   );
   assert.match(bad("red", base, "--type", "config", "--", "false").all, /fails at HEAD/);
 });
+
+test("red: a config plan's TC check fails at the review base and passes at the Branch tip", () => {
+  const { ok, bad, commit, dir } = setup();
+  const base = git(dir, "rev-parse", "HEAD");
+  git(dir, "switch", "-q", "-c", "feat/conf");
+  commit("config: enable the cache", { "config.json": '{"cache":true}\n' });
+  const tip = git(dir, "rev-parse", "HEAD");
+  const plan = `${dir}/docs/plans/12_conf/pr1.spec.md`;
+  write(
+    plan,
+    [
+      "# Config",
+      "Status: implemented",
+      "Spec: -",
+      "Tip: -",
+      "Type: config",
+      "Base: main",
+      "Branch: feat/conf",
+      "Issue: #12",
+      "",
+      "## Test Cases",
+      "TC-1 — enables the cache",
+      "  Proves: AC-1",
+      "  Fixture: f",
+      "  Action: a",
+      "  Expected: e",
+      "",
+    ].join("\n"),
+  );
+  const log = `${dir}/docs/plans/12_conf/log`;
+  const recorded = () => (fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "");
+  const check = ["--", "grep", "-q", "cache", "config.json"];
+  // It runs only at the review base, and the check must tell the change apart.
+  assert.match(bad("red", tip, "--plan", plan, "--tc", "TC-1", ...check).all, /review base/);
+  assert.match(
+    bad("red", base, "--plan", plan, "--tc", "TC-1", "--", "true").all,
+    /passes at the review base/,
+  );
+  assert.match(
+    bad("red", base, "--plan", plan, "--tc", "TC-1", "--", "false").all,
+    /fails at the Branch tip/,
+  );
+  bad("red", base, "--refactor", "--plan", plan, "--tc", "TC-1", ...check);
+  assert.equal(recorded(), "", "a BLOCK recorded a run");
+  // The record names the tip, inside the review range code-review reads.
+  ok("red", base, "--plan", plan, "--tc", "TC-1", ...check);
+  assert.equal(recorded(), `pr1: red pass ${tip} TC-1 -- grep -q cache config.json\n`);
+});

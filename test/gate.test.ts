@@ -1847,6 +1847,13 @@ test("Type: config", () => {
     runGate(repo, "dev-review-code", P),
     "a config plan enters review-code without a proof commit",
   );
+  wtCommit(wt, "chore: and code", "src/strings.ts");
+  blocks(
+    runGate(repo, "dev-review-code", P),
+    "changes only config files, but",
+    "a config plan that changes code is not config",
+  );
+  git(wt, "reset", "-q", "--hard", "HEAD~1");
   writePlan(P, `reviewed ${sha("feat/gate")}`, VALID, "config");
   passes(
     runGate(repo, "dev-create-pr", P),

@@ -434,7 +434,7 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
     if (planArg !== "" || tcs.length > 0 || refactor) usage();
     return redDirect(cwd, env, commit, directType, expect, argv.slice(sep + 1), o);
   }
-  if (expect.length === 0 || planArg === "" || tcs.length === 0) usage();
+  if (planArg === "" || tcs.length === 0) usage();
   const proved = [...new Set(tcs)];
   const command = argv.slice(sep + 1);
   const recorded = command.join(" ");
@@ -465,10 +465,11 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
   // The mode must match how the plan proves itself: a refactor's baseline test passes, and a
   // feature or fix plan's test must fail (../rules/plan-verification.md).
   const type = lib.fieldOr(plan, "Type");
-  if (/^config$/i.test(type))
-    block(
-      `${plan} is Type: config; its TCs are checks of the config at the tip, so red proves no TC test`,
-    );
+  if (/^config$/i.test(type)) {
+    if (refactor) usage();
+    return redConfig(cwd, env, root, lib, plan, sha, proved, command, o);
+  }
+  if (expect.length === 0) usage();
   const isRefactor = /^refactor$/i.test(type);
   if (refactor !== isRefactor)
     block(
@@ -493,6 +494,44 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
   );
   try {
     appendLog(plan, `red pass ${sha} ${proved.join(",")} -- ${recorded}`);
+  } catch (e) {
+    block(`cannot write ${stackLog(plan)}: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  return { code: 0 };
+};
+
+/**
+ * red for a Type: config plan's TC check (../rules/plan-verification.md): commit is the plan's
+ * review base, where the check must fail, and it must pass at the Branch tip. The record names the
+ * tip, which lies in the review range that dev-stack code-review reads.
+ */
+const redConfig = (
+  cwd: string,
+  env: Env,
+  root: string,
+  lib: PlanLib,
+  plan: string,
+  at: string,
+  proved: readonly string[],
+  command: readonly string[],
+  o: Output,
+): Out2 => {
+  const base = lib.reviewBase(plan);
+  if (base === undefined)
+    block(`${plan}'s review base does not resolve from its Base, Branch, and PR target`);
+  if (at !== base)
+    block(`a config TC check runs at ${plan}'s review base, ${base}, not at ${at}; rerun it there`);
+  const branch = lib.fieldOr(plan, "Branch");
+  const tip = lib.commitOf(`refs/heads/${branch}`);
+  if (tip === undefined || tip === base)
+    block(`${plan}'s Branch '${branch}' holds no commit after its review base`);
+  if (runAt(cwd, env, root, base, command, o).code === 0)
+    block(`the check passes at the review base ${base}; it must fail there and pass at the tip`);
+  if (runAt(cwd, env, root, tip, command, o).code !== 0)
+    block(`the check fails at the Branch tip ${tip}; it must pass there`);
+  o.out(`PASS the check fails at ${base} and passes at ${tip}\n`);
+  try {
+    appendLog(plan, `red pass ${tip} ${proved.join(",")} -- ${command.join(" ")}`);
   } catch (e) {
     block(`cannot write ${stackLog(plan)}: ${e instanceof Error ? e.message : String(e)}`);
   }

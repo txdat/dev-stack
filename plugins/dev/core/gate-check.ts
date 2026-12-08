@@ -20,6 +20,7 @@
 import { GATED_PHASES } from "../hooks/commands.ts";
 import { asciiLower, b, rowsOf, stripNewlines, utf8 } from "./bytes.ts";
 import { Exit } from "./cli.ts";
+import { configPath } from "./config-path.ts";
 import {
   Block,
   block,
@@ -671,6 +672,14 @@ class Gate {
       block(
         `Proof is out of sequence: each ${kind.what} commit needs at least one implementation commit after it, and nothing may come before the first (rules/plan-verification.md).`,
       );
+    if (kind.re === undefined) {
+      const r = git(["diff", "--name-only", base, "HEAD"], { cwd: this.tree, env: this.lib.env });
+      const other = rowsOf(r.stdout).filter((p) => p !== "" && !configPath(p));
+      if (other.length > 0)
+        block(
+          `A Type: config plan changes only config files, but ${branch} changes ${other.join(", ")}; give the plan its code Type (rules/plan-verification.md).`,
+        );
+    }
   }
 
   createPr(): void {
