@@ -1843,6 +1843,7 @@ test("Type: config", () => {
     "a config plan needs a commit",
   );
   wtCommit(wt, "chore(i18n): add strings", "locales/en.json");
+  wtCommit(wt, "docs: name the strings", "README.md");
   passes(
     runGate(repo, "dev-review-code", P),
     "a config plan enters review-code without a proof commit",
@@ -1850,7 +1851,7 @@ test("Type: config", () => {
   wtCommit(wt, "chore: and code", "src/strings.ts");
   blocks(
     runGate(repo, "dev-review-code", P),
-    "changes only config files, but",
+    "changes only config and docs files, but",
     "a config plan that changes code is not config",
   );
   git(wt, "reset", "-q", "--hard", "HEAD~1");

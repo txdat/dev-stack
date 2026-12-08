@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { configPath } from "../plugins/dev/core/config-path.ts";
+import { configChangePath, configPath } from "../plugins/dev/core/config-path.ts";
 
 test("configPath: config files of common ecosystems count, code and lockfiles do not", () => {
   const config = [
@@ -94,4 +94,18 @@ test("configPath: config files of common ecosystems count, code and lockfiles do
   ];
   for (const p of config) assert.ok(configPath(p), `${p} is config`);
   for (const p of notConfig) assert.ok(!configPath(p), `${p} is not config`);
+});
+
+test("configChangePath: a config change may carry docs, but not code or lockfiles", () => {
+  for (const p of [
+    "config/app.json",
+    "Dockerfile",
+    "README.md",
+    "docs/setup.mdx",
+    "docs/index.rst",
+    "docs/guide.adoc",
+  ])
+    assert.ok(configChangePath(p), `${p} may change with config`);
+  for (const p of ["src/cache.ts", "yarn.lock", "requirements.txt", "notes.txt", "Makefile"])
+    assert.ok(!configChangePath(p), `${p} may not change with config`);
 });

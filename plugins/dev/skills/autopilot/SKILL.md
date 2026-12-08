@@ -87,7 +87,7 @@ The chunk builds the change by its Type, with the commit subjects of [plan-verif
 
 1. `fix` or `feature`: a `test(red): <scope>` commit holding only tests (for a bug, the regression patch) and throwing stubs where a new API needs them; its tests fail for the missing behavior. The change follows in commits that change no test file. A change to an existing test goes in the `test(red)` commit or a later `test(update): <scope>` commit.
 2. `refactor`: a `test(baseline): <scope>` commit holding only tests, which pass before the change, then the change. A later test change goes in a `test(update): <scope>` commit that leaves the baseline's files alone.
-3. `config`: the change, with a check that fails before it and passes after it, such as a lookup of the changed key.
+3. `config`: the change, with a check that fails before it and passes after it, written under [plan-verification.md](../../rules/plan-verification.md), such as a lookup of the changed key.
 4. A docs change, such as this dev flow's skills ([scope.md](../../rules/scope.md)), is the change alone.
 
 A file the change creates must keep its tests under a test path ([test-path.js](../../core/test-path.js)), since `dev-check.js` accepts in-source tests only in a file that exists before the proof commit.
@@ -107,6 +107,7 @@ The main agent checks the chunk's return:
 
 - When the chunk returns a change unfixed because it needs a file outside its exclusive files, or, when Route row 5 decided it, is not contained, the main agent looks for a narrower change. That change must fit the exclusive files and meet the whole requirement. The main agent returns it to the chunk as a fix attempt; when none exists, it stops under [Decisions](decisions.md).
 - When a check the chunk reports or the main agent runs fails, the main agent returns a change within its exclusive files to the chunk as a fix attempt. So does a report that lacks a proof commit's test command and names or a `config` check, or a proof commit that holds implementation.
+- When `sequence --type config` blocks a file that is neither config nor docs, the main agent stops under [Decisions](decisions.md) instead of a fix attempt: triage gave a code change `config`.
 
 Otherwise, when the project's instructions require a review of the change, the main agent runs it in a fresh subagent and returns its blocking findings to the chunk. The chunk repairs them as a review-fixes chunk does, and the main agent reruns that review on the repair, counting rounds under [artifact.md — Review](../../rules/artifact.md#review). Blocking findings at the round limit stop under [Decisions](decisions.md).
 

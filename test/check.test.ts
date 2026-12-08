@@ -530,11 +530,23 @@ test("sequence: a direct edit's commits prove its Type test-first", () => {
   reset(base);
 
   // Config: no proof commit, only config files.
-  commit("config: enable the cache", { "config.json": '{"cache":true}\n', Dockerfile: "FROM x\n" });
+  commit("config: enable the cache", {
+    "config.json": '{"cache":true}\n',
+    Dockerfile: "FROM x\n",
+    "README.md": "cache: on\n",
+  });
   ok(...seq("config"));
   commit("config: and code", { "src/cache.ts": "export const c = 1;\n" });
-  assert.match(bad(...seq("config")).all, /not config: src\/cache\.ts/);
+  assert.match(bad(...seq("config")).all, /neither config nor docs: src\/cache\.ts/);
   reset("HEAD~1");
+  // A rename lists its old path too, so code moved into a docs path still blocks.
+  commit("lib", { "src/x.ts": "export const x = 1;\n" });
+  const lib = git(dir, "rev-parse", "HEAD");
+  fs.mkdirSync(`${dir}/docs`, { recursive: true });
+  git(dir, "mv", "src/x.ts", "docs/x.md");
+  git(dir, "commit", "-qm", "config: move code into docs");
+  assert.match(bad("sequence", lib, "--type", "config").all, /neither config nor docs: src\/x\.ts/);
+  reset("HEAD~2");
   commit("test(red): a config test", { "tests/c_test.sh": "x\n" });
   assert.match(bad(...seq("config")).all, /has no proof commit/);
   bad("sequence", base, "--type", "docs");

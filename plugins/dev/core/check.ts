@@ -7,7 +7,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import { b, rowsOf, stripNewlines, utf8 } from "./bytes.ts";
 import { type Command, Exit, Output } from "./cli.ts";
-import { configPath } from "./config-path.ts";
+import { configChangePath } from "./config-path.ts";
 import { appendLog, PlanLib, stackLog } from "./plan-lib.ts";
 import { proofOrder, UPDATE_SUBJECT } from "./proof.ts";
 import {
@@ -264,12 +264,12 @@ const sequence = (cwd: string, env: Env, argv: readonly string[], o: Output): Ou
       block(
         `a config change has no proof commit, but ${proofs[0]?.sha} is '${proofs[0]?.subject}'; its proof is a check that fails at ${base} and passes at HEAD (dev-check.js red --type config)`,
       );
-    const changed = git(["diff", "--name-only", fork, "HEAD"], { cwd, env })
+    const changed = git(["diff", "--name-only", "--no-renames", fork, "HEAD"], { cwd, env })
       .stdout.split("\n")
-      .filter((p) => p !== "" && !configPath(p));
+      .filter((p) => p !== "" && !configChangePath(p));
     if (changed.length > 0)
       block(
-        `a config change touches files that are not config: ${changed.join(", ")}; give it its code Type`,
+        `a config change touches files that are neither config nor docs: ${changed.join(", ")}; give it its code Type`,
       );
     o.out(`PASS config sequence ${range}\n`);
     return { code: 0 };

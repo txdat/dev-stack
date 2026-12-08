@@ -1,4 +1,4 @@
-// Which repository paths hold config, so a Type: config change touches nothing else
+// Which repository paths hold config, so a Type: config change touches nothing but config and docs
 // (../rules/plan-verification.md). An allowlist: a path it does not name blocks, and a config file
 // it misses takes its code Type. Config written in code, such as vite.config.ts, build.gradle.kts,
 // or a Makefile, is code; so are lockfiles, since a dependency change takes its code Type. It imports
@@ -26,6 +26,12 @@ const CONFIG_NAME = new RegExp(
     .join("|"),
 );
 
+/** Docs a config change may carry with it, such as a README line naming the new setting. */
+const DOCS_EXT = /\.(md|mdx|markdown|rst|adoc)$/i;
+
 /** Whether a repository path is a config file by its extension or name. */
 export const configPath = (path: string): boolean =>
   CONFIG_EXT.test(path) || CONFIG_NAME.test(path.slice(path.lastIndexOf("/") + 1));
+
+/** Whether a Type: config change may touch a path: a config file or docs. */
+export const configChangePath = (path: string): boolean => configPath(path) || DOCS_EXT.test(path);

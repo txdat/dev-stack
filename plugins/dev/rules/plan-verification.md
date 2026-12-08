@@ -22,7 +22,8 @@ Rules:
   - Every other test change, including deleting the tests of removed TCs, goes in a `test(update)` commit.
   - A `Type: config` plan changes its config and reruns its TC checks.
 - A `Type: config` plan skips RED and its commit. Its TCs are checks of the config, such as a lookup of each key, and each must fail at the review base and pass at the Branch tip. A check that passes at both is a local check, not a TC; schema validation is one.
-- The gate requires a `Type: config` plan's commits to change only config files, known by extension or name, such as `.json`, `.yaml`, or `Dockerfile`; a change to any other file takes its code Type.
+- A config check must read the config the way the application does, through its loader or the tool that consumes the file. Without either, it must parse the file and look up the key, such as with `jq` or `yq`; a line match proves no more than the diff.
+- The gate requires a `Type: config` plan's commits to change only config files, known by extension or name, such as `.json`, `.yaml`, or `Dockerfile`, and docs, known by extension. A change to any other file takes its code Type.
 - A dependency change, such as a version bump in a manifest or lockfile, takes its code Type, even where the gate cannot tell it from config.
 
 ## Rationale
