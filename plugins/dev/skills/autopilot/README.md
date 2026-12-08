@@ -7,9 +7,9 @@ flowchart TD
   IN([issue or requirement]) --> T1
 
   subgraph TRIAGE["Step 1: Triage"]
-    T1[read input] --> T2{bug or feature?}
+    T1[read input] --> T2{bug or non-bug?}
     T2 -- bug --> FB["fix-bug: reproduce, Proposal"]
-    T2 -- feature --> LOC
+    T2 -- non-bug --> LOC
     FB --> LOC[locate edit points and test files]
     LOC --> RT{route}
     RT --> ISS["create-issue, or the input issue"]
@@ -37,20 +37,21 @@ flowchart TD
   end
 
   subgraph DIRECT["Step 2: Deliver, direct edit"]
-    WT["worktree and branch per unit from origin/Base, whatever the checkout"] --> EX["direct-edit chunk: code, failing test then change; docs or config, change alone; checks at its tip; for code, the test fails without the change"]
-    EX --> PRV["main agent: any review the project's instructions require, in a fresh subagent"]
+    WT["worktree and branch per unit from origin/Base, whatever the checkout"] --> EX["direct-edit chunk by Type: fix or feature, test(red) then change; refactor, test(baseline) then change; config, change and a check; docs, change alone; checks at its tip"]
+    EX --> MCK["main agent: dev-check.js sequence, and red on each proof or the config check"]
+    MCK --> PRV["main agent: any review the project's instructions require, in a fresh subagent"]
     PRV --> RCH["review-change on the branch"]
-    RCH -- "NEEDS CHANGES" --> FIX["review-fixes chunk: for code-behavior findings, failing test, then fix; checks at its tip; each new test fails without its fix"]
+    RCH -- "NEEDS CHANGES" --> FIX["review-fixes chunk: test(red) then fix for code-behavior findings, test(update) for test-only ones; checks at its tip"]
     FIX --> RRE["review-change re-review: prior findings and the diff of the repair"]
     RRE -- "NEEDS CHANGES below the round limit" --> FIX
-    EX -- "reported check failure or missing proof: fix attempt" --> EX
+    MCK -- "check failure or missing proof: fix attempt" --> EX
     PRV -- "blocking findings below the round limit: repair, then re-review" --> EX
     PRV -- "blocking findings at the round limit" --> STOP2
     FIX -- "reported check failure or missing proof: fix attempt" --> FIX
     FIX -- "returns options: decided under Decisions" --> FIX
     EX -- "needs a file outside its exclusive files: narrower change" --> EX
     RCH -- PASS --> PUB
-    RRE -- PASS --> PUB["git push -u, gh pr create --draft"]
+    RRE -- PASS --> PUB["main agent's checks pass again, then git push -u, gh pr create --draft"]
   end
 
   RF -- "round limit" --> STOP2[[stop for the user]]

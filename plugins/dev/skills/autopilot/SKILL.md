@@ -31,23 +31,23 @@ The subagent runs on the model and effort in the frontmatter of the row's skill.
 | Step | Agent, job; model of | Inputs | Delegated | Off-limits | Returns |
 |---|---|---|---|---|---|
 | fix-bug | [inspector](../../agents/inspector.md); fix-bug | report or issue, expected and actual behavior, where it was seen; that autopilot decides for the user under [Decisions](decisions.md), so none needs confirming | fix-bug's scratch, `/tmp` | applying a fix, commits, refs, plan worktrees, shared-environment writes | whether it reproduced, mechanism support, the Proposal, regression patch path, with its other `/tmp` files removed |
-| design-feature | [planner](../../agents/planner.md), Design; design-feature | requirement, `#N`, the triage type, for a bug `Type: fix` with the Proposal and patch path, the user's answers labeled as the user's, any branch names passed as taken, which the plan's `Branch:` must differ from, that it decides for the user under [Decisions](decisions.md) | plan files at their [plan.md — Artifact](../../rules/plan.md#artifact) path | code, tests, Git mutations, worktrees, `dev-stack.js` writes, `approved` or `auto-approved` | each stack's root and plan paths with Status, check results, each decision it took with its options and follow-ups, any `renumber` or `drop` a reshape needs, each question Decisions stops on with options and a recommendation |
-| direct edit | [executor](../../agents/executor.md), Chunk; execute-feature | the change and chosen option; exclusive files: the edit points and test files from triage's Locate step, each as its absolute path under the worktree; the Route row that decided it; the worktree's absolute path and branch; for a bug, the regression patch; each other decision taken for it under [Decisions](decisions.md); the verification in step 2 | commits on that branch, in that worktree; the revert-and-restore in step 2 | push, PRs, other branches, creating or removing worktrees; in the main root, any edit, command, or Git operation | files changed, commit SHAs, each check with its result, anything unresolved; for a direct edit only: for a code change, its revert-and-restore run, and any change that needs a file outside its exclusive files or, when Route row 5 decided it, is not contained under [scope.md](../../rules/scope.md), unfixed |
+| design-feature | [planner](../../agents/planner.md), Design; design-feature | requirement, `#N`, the triage kind, for a bug `Type: fix` with the Proposal and patch path, the user's answers labeled as the user's, any branch names passed as taken, which the plan's `Branch:` must differ from, that it decides for the user under [Decisions](decisions.md) | plan files at their [plan.md — Artifact](../../rules/plan.md#artifact) path | code, tests, Git mutations, worktrees, `dev-stack.js` writes, `approved` or `auto-approved` | each stack's root and plan paths with Status, check results, each decision it took with its options and follow-ups, any `renumber` or `drop` a reshape needs, each question Decisions stops on with options and a recommendation |
+| direct edit | [executor](../../agents/executor.md), Chunk; execute-feature | the change and chosen option; exclusive files: the edit points and test files from triage's Locate step, each as its absolute path under the worktree; the Route row that decided it; its Type; the worktree's absolute path and branch; for a bug, the regression patch; each other decision taken for it under [Decisions](decisions.md); the verification in step 2 | commits on that branch, in that worktree | push, PRs, other branches, creating or removing worktrees; in the main root, any edit, command, or Git operation | files changed, commit SHAs, each check with its result, anything unresolved; for a direct edit only: each proof commit with its test command and test names, or for `config` its check, and any change that needs a file outside its exclusive files or, when Route row 5 decided it, is not contained under [scope.md](../../rules/scope.md), unfixed |
 | code repairs | executor, Chunk; execute-feature | each blocking review-code finding with any repro, exclusive files, each as its absolute path under the worktree, the worktree's absolute path, Branch, and round; verification under [plan-review-scratch.md](../../rules/plan-review-scratch.md) | commits on that Branch, the verification's `-fix` scratch | the plan and its tests, push, merges, creating or removing worktrees other than the `-fix` scratch; in the main root, any edit, command, or Git operation | as for direct edit, with each finding's rerun result |
-| review fixes | executor, Chunk; execute-feature | the direct edit's blocking review-change findings with their evidence; exclusive files: the direct edit's exclusive files plus each finding's cited files, each as its absolute path under the worktree; the worktree's absolute path and branch; each decision passed to the direct edit or to an earlier review-fixes chunk; the verification in step 2 | commits on that branch in that worktree, including its test files named among the exclusive files; the revert-and-restore in step 2 | push, merges, other branches, creating or removing worktrees; in the main root, any edit, command, or Git operation | as for direct edit, with each finding's rerun result and, for a finding about code behavior, its revert-and-restore run; a finding whose fix needs a behavior, contract, or scope choice, unfixed, with options as in [design-feature.md — Brief the user](../design-feature/SKILL.md#2-brief-the-user) |
+| review fixes | executor, Chunk; execute-feature | the direct edit's blocking review-change findings with their evidence; exclusive files: the direct edit's exclusive files plus each finding's cited files, each as its absolute path under the worktree; the worktree's absolute path and branch; each decision passed to the direct edit or to an earlier review-fixes chunk; the verification in step 2 | commits on that branch in that worktree, including its test files named among the exclusive files | push, merges, other branches, creating or removing worktrees; in the main root, any edit, command, or Git operation | as for direct edit, with each finding's rerun result and, for a finding about code behavior, its `test(red)` commit with test command and test names; a finding whose fix needs a behavior, contract, or scope choice, unfixed, with options as in [design-feature.md — Brief the user](../design-feature/SKILL.md#2-brief-the-user) |
 | review-change | [code-reviewer](../../agents/code-reviewer.md); review-change | worktree, branch, and Base; the requirement and `#N`; for a re-review, the prior findings and the diff of the repair | nothing | any edit, commits, refs, posting | the report [review-change.md](../review-change/SKILL.md) specifies |
 
 ## 1. Triage
 
 1. **Input.** Read an issue (`#N` or URL) with `gh issue view`; anything else is the requirement as written.
-2. **Bug or feature.** A bug is existing behavior that departs from expected, documented, or earlier behavior; anything else is a feature.
-   - For a request that reads either way, check the docs, tests, and Git history for the expected behavior. When they establish it and current behavior departs from it, the request is a bug; otherwise, including when the evidence conflicts, it is a feature. The evidence, or its absence, is the type's reason.
+2. **Kind.** The kind is `bug` when existing behavior departs from expected, documented, or earlier behavior; anything else is `non-bug`.
+   - For a request that reads either way, check the docs, tests, and Git history for the expected behavior. When they establish it and current behavior departs from it, the request is a bug; otherwise, including when the evidence conflicts, it is a non-bug. The evidence, or its absence, is the kind's reason.
    - An input holding several units of work under [scope.md](../../rules/scope.md) is split: triage and deliver each unit in turn, bugs first, then in input order. Every unit keeps the input issue, or the one create-issue makes.
-3. **Bug.** Run fix-bug. Stop if the bug does not reproduce, its mechanism stays unsupported, no fix option removes the root cause, or ongoing impact puts containment first under [fix-bug.md — Proposal](../fix-bug/SKILL.md#proposal); otherwise take the option [Decisions](decisions.md) selects. When that option needs behavior no source establishes, the input is a feature from Locate on, and every input and Locate source this file gives for a bug still applies to it except `Type: fix`; design-feature picks the plan's Type.
+3. **Bug.** Run fix-bug. Stop if the bug does not reproduce, its mechanism stays unsupported, no fix option removes the root cause, or ongoing impact puts containment first under [fix-bug.md — Proposal](../fix-bug/SKILL.md#proposal); otherwise take the option [Decisions](decisions.md) selects. When that option needs behavior no source establishes, the input is a non-bug from Locate on, and every input and Locate source this file gives for a bug still applies to it except `Type: fix`; design-feature picks the plan's Type.
    - A sibling defect the request covers and that option does not fix becomes its own unit, directly after the bug's unit, under [fix-bug.md — Proposal](../fix-bug/SKILL.md#proposal). Its requirement goes in the report with its `Triage` section, never in the issue.
 4. **Locate.** Before routing, name every edit point as a file and symbol, or, for a file or symbol the change creates, its path confirmed absent. For a bug whose first fix option is taken, the edit points come from fix-bug's Proposal; otherwise, the main agent reads the code under [explore.md](../explore/SKILL.md). A question reading cannot settle goes to [Decisions](decisions.md).
    - For a code change, also name its test files: for a bug, the regression patch's; otherwise, the file its failing test goes in.
-5. **Route.** The first row that matches decides, for a bug and a feature alike, before any planning or coding; nothing later changes the route except the user's answer on resume.
+5. **Route.** The first row that matches decides, for a bug and a non-bug alike, before any planning or coding; nothing later changes the route except the user's answer on resume.
 
    | Row | Condition | Route |
    |---|---|---|
@@ -57,8 +57,10 @@ The subagent runs on the model and effort in the frontmatter of the row's skill.
    | 4 | The change is not contained under [scope.md](../../rules/scope.md) | plan-backed |
    | 5 | Otherwise | direct edit |
 
+   A direct edit gets a Type, which decides its proof under [Deliver](#2-deliver). A bug is `fix`. A non-bug is `feature` for new or changed behavior, `refactor` for a code change that keeps behavior, or `config` for a change only to config files. A docs change has no Type.
+
 6. **Issue.** Without an input issue, run create-issue once, at the first unit, with each of the input's units: its requirement, or for a bug its problem and expected outcome, as the input states them. Add the first unit's `Triage` section and, for a bug, its diagnosis evidence, and use its `#N` from here on. Give every other `Triage` section, with a later bug's diagnosis evidence, in the report. With an input issue, give every `Triage` section in the report.
-   - The `Triage` section gives the type with its reason, the route with the row that decided it, and the edit points.
+   - The `Triage` section gives the kind with its reason, the route with the row that decided it, a direct edit's Type, and the edit points.
    - For a bug, it also lists fix-bug's sibling defects the request does not cover and fix-bug's remediation as follow-ups.
 
 ## 2. Deliver
@@ -81,36 +83,40 @@ The main agent names its branch as a new branch under [worktree.md](../../rules/
 
 The run never commits to the checkout's branch or carries its uncommitted changes; a user who wants the change on that branch names it as Base.
 
-The chunk builds the change:
+The chunk builds the change by its Type, with the commit subjects of [plan-verification.md](../../rules/plan-verification.md):
 
-1. A code change starts with a failing test (for a bug, from the regression patch), shown failing and committed, then the change, shown passing. A docs or declarative config change, such as this dev flow's skills ([scope.md](../../rules/scope.md)), is the change alone.
-2. Before returning, with every change committed, the chunk reruns any original reproduction and the project's local checks and affected tests at its final tip, which must pass.
-3. For a code change, before returning, the chunk also runs the revert-and-restore, below.
+1. `fix` or `feature`: a `test(red): <scope>` commit holding only tests (for a bug, the regression patch), which fail for the missing behavior, then the change in commits that change no test file.
+2. `refactor`: a `test(baseline): <scope>` commit holding only tests, which pass before the change, then the change. A later test change goes in a `test(update): <scope>` commit that leaves the baseline's files alone.
+3. `config`: the change, with a check that fails before it and passes after it, such as a lookup of the changed key.
+4. A docs change, such as this dev flow's skills ([scope.md](../../rules/scope.md)), is the change alone.
 
-The revert-and-restore runs with every change committed: `node $DEV_LIB/bin/dev-worktree.js revert-check <worktree> <test SHA> -- <test command>`. It reverts each non-test file changed since the test commit, runs the tests, and restores those files, leaving `git status` clean. It exits 0 only when the tests fail; report its output.
+Before returning, with every change committed, the chunk reruns any original reproduction and the project's local checks and affected tests at its final tip, which must pass.
 
-- Pass each test file whose path has no test directory or test name, such as `_test.` or `.spec.`, with `--keep <path>`, so it stays.
-- Never revert by hand, stash, or reset.
+The main agent runs these checks in the worktree, after each chunk returns and before the push:
+
+- `node $DEV_LIB/bin/dev-check.js sequence origin/<Base> --type <Type>`, adding `--test <path>` for each file holding in-source tests outside a test path.
+- For each proof commit, `node $DEV_LIB/bin/dev-check.js red <commit> --type <Type> --expect <test name> -- <test command>`, with the chunk's test command and names.
+- For `config`, `node $DEV_LIB/bin/dev-check.js red origin/<Base> --type config -- <check>`.
 
 The main agent checks the chunk's return:
 
 - When the chunk returns a change unfixed because it needs a file outside its exclusive files, or, when Route row 5 decided it, is not contained, the main agent looks for a narrower change. That change must fit the exclusive files and meet the whole requirement. The main agent returns it to the chunk as a fix attempt; when none exists, it stops under [Decisions](decisions.md).
-- When a check the chunk reports fails, or a code change's report lacks the revert-and-restore run, the main agent returns a change within its exclusive files to the chunk as a fix attempt.
+- When a check the chunk reports or the main agent runs fails, or a report lacks a proof commit's test command and names, the main agent returns a change within its exclusive files to the chunk as a fix attempt.
 
 Otherwise, when the project's instructions require a review of the change, the main agent runs it in a fresh subagent and returns its blocking findings to the chunk. The chunk repairs them as a review-fixes chunk does, and the main agent reruns that review on the repair, counting rounds under [artifact.md — Review](../../rules/artifact.md#review). Blocking findings at the round limit stop under [Decisions](decisions.md).
 
 Then run [review-change](../review-change/SKILL.md) on the branch in a reviewer under [artifact.md — Review](../../rules/artifact.md#review). Delegate its blocking findings, except a Unit of work finding, which stops under [Decisions](decisions.md), to a review-fixes chunk:
 
-- For each finding about code behavior, the chunk commits a test that fails without the fix, then the fix in its own commit on the branch, with the finding's evidence rerun and the local checks and affected tests passing.
-- Before returning, the chunk reruns the checks at its final tip and runs the revert-and-restore for each such finding, with that finding's test commit as `<test SHA>` and `--to <fix SHA>`, so only that fix's files revert.
+- For each finding about code behavior, the chunk commits a test that fails without the fix as `test(red): <scope>`, then the fix in its own commit on the branch. A finding only about a test is fixed in a `test(update): <scope>` commit.
+- Before returning, the chunk reruns each finding's evidence and the local checks and affected tests at its final tip, which must pass.
 
-The main agent decides a finding the chunk returns with options under [Decisions](decisions.md), records the choice in the report, and returns the finding to the chunk. It returns a check failure the chunk reports, or a revert-and-restore run its report lacks, to the chunk as a fix attempt.
+The main agent decides a finding the chunk returns with options under [Decisions](decisions.md), records the choice in the report, and returns the finding to the chunk. It returns a check failure the chunk reports or the main agent's checks find, or a proof commit's test command and names its report lacks, to the chunk as a fix attempt.
 
 Then send the diff of the repair to the same reviewer for a re-review, and repeat until `PASS`. The main agent counts rounds under [artifact.md — Review](../../rules/artifact.md#review), and a `NEEDS CHANGES` at the round limit stops under [Decisions](decisions.md). Notes are reported, not applied.
 
 When nothing blocks, check the branch tip:
 
-- When the tip, with no uncommitted or untracked changes, is the head SHA the passing round named, push with `git push -u origin <branch>`. Open `gh pr create --draft --base <Base>` with a body under [CODING.md — Pull requests](../../rules/CODING.md#pull-requests).
+- When the tip, with no uncommitted or untracked changes, is the head SHA the passing round named and the main agent's checks pass there, push with `git push -u origin <branch>`. Open `gh pr create --draft --base <Base>` with a body under [CODING.md — Pull requests](../../rules/CODING.md#pull-requests).
 - Otherwise send the diff since that SHA, with any uncommitted or untracked changes, to the same reviewer for a re-review.
 
 ## 3. Finish
@@ -119,10 +125,10 @@ When every step the run includes completes, remove, under [worktree.md](../../ru
 
 Any other outcome is a stop and ends the run with its worktrees kept. That covers a stop under [Decisions](decisions.md), fixes reaching their limit under [CORE.md — Work](../../rules/CORE.md#work), a resume's failed `remove` or `git branch -m`, or run-stack ending with a plan not `published`.
 
-On a stop, write a [handoff](../handoff/SKILL.md) recording the input, the options, the type and route with their reasons, the step that stopped, and any `Failed fixes: <n>/<limit>`. Also record:
+On a stop, write a [handoff](../handoff/SKILL.md) recording the input, the options, the kind and route with their reasons, the step that stopped, and any `Failed fixes: <n>/<limit>`. Also record:
 
 - for a plan-backed run, each stack's root plan path, marking the roots run-stack has not run on, or, before any plan is saved, the planner's open questions with their options;
-- for a direct edit, its edit points and test files, worktree, branch, any PR, its review-change round, and its open blocking findings with their evidence;
+- for a direct edit, its Type, edit points and test files, proof commits with their test commands, worktree, branch, any PR, its review-change round, and its open blocking findings with their evidence;
 - for a resume's failed `remove` or `git branch -m`, that step, whether `remove` succeeded, and the route as plan-backed by the user's answer;
 - for a split input, the issue's `#N`, the undelivered units, and each delivered unit's worktrees, branches, and PRs;
 - after a route switch on resume, any kept `<branch>-direct` branch and any draft PR the direct edit opened.

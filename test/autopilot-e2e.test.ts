@@ -195,11 +195,12 @@ const directEdit = async (dir: string, h: Harness): Promise<void> => {
     dir,
   );
   const wt = created.out.trim();
+  // The test is a shell script, so dev-check.js red can run it here without a test runner.
   await writes(
     "the failing test is written",
     h,
     path.join(wt, "test/cache.test.ts"),
-    "export const cache = 2;\n",
+    'echo "test: the cache is configurable"; grep -q "cache = 2" src/cache.ts\n',
     wt,
   );
   await runs(
@@ -208,6 +209,7 @@ const directEdit = async (dir: string, h: Harness): Promise<void> => {
     "git add -A && git commit -qm 'test(red): the cache is configurable'",
     wt,
   );
+  const proof = git(wt, "rev-parse", "HEAD");
   await refused(
     "a parallel test run is refused",
     h.bash("npx jest test/cache.test.ts", wt),
@@ -227,6 +229,19 @@ const directEdit = async (dir: string, h: Harness): Promise<void> => {
     "the implementation commit",
     h,
     "git add -A && git commit -qm 'feat: configurable cache'",
+    wt,
+  );
+  // Before the push, the main agent checks the commits and reruns the proof, with no plan.
+  await runs(
+    "the main agent checks the commit sequence",
+    h,
+    `${RUN} ${CHECK} sequence main --type feature`,
+    wt,
+  );
+  await runs(
+    "the main agent reruns the proof's test",
+    h,
+    `${RUN} ${CHECK} red ${proof} --type feature --expect 'the cache is configurable' -- sh test/cache.test.ts`,
     wt,
   );
   // The push and the PR are judged, not run: there is no remote and no GitHub here.
