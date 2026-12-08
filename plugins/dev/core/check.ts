@@ -37,8 +37,10 @@ const usage = (): never => block(USAGE);
 /** rg's [[:space:]] inside a line. */
 const S = "[ \\t\\v\\f\\r]";
 
+// In-source test openers, such as Vitest's `if (import.meta.vitest)`, Zig's `test "name" {`, and D's
+// `unittest {`, count too, so code a test block opens with sits inside the tests (proof --test).
 const TEST_DECL = new RegExp(
-  `#\\[(test|cfg\\(test\\))|\\bmod tests\\b|\\bdef test|\\bclass Test|\\bfunc (Test|Benchmark|Fuzz)|@(Test|ParameterizedTest|Nested)\\b|\\[(Test|Fact|Theory)\\]|\\b(it|test|describe)(\\.(each|only|skip))?${S}*\\(|\\bTEST(_F|_P|_CASE)?${S}*\\(|\\bfunction test`,
+  `#\\[(test|cfg\\(test\\))|\\bmod tests\\b|\\bdef test|\\bclass Test|\\bfunc (Test|Benchmark|Fuzz)|@(Test|ParameterizedTest|Nested)\\b|\\[(Test|Fact|Theory)\\]|\\b(it|test|describe)(\\.(each|only|skip))?${S}*\\(|\\bTEST(_F|_P|_CASE)?${S}*\\(|\\bfunction test|import\\.meta\\.vitest|^${S}*test${S}*("|\\{)|\\bunittest${S}*\\{`,
 );
 const THROWING = new RegExp(
   `(=>|return)${S}*(throw\\b|panic!|todo!|unimplemented!|unreachable!|raise\\b)`,

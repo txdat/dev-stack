@@ -83,6 +83,33 @@ test("proof: test-first commits, test paths, inline tests, and stubs", () => {
   });
   ok("proof", "HEAD", "--test", "src/lib.rs");
 
+  // In-source test blocks that open before their first test call count from their opener.
+  const inline: [string, string, string][] = [
+    [
+      "src/sum.ts",
+      "export const sum = (a: number, b: number) => a + b;\n",
+      'if (import.meta.vitest) {\n  const { it, expect } = import.meta.vitest;\n  it("adds", () => expect(sum(1, 2)).toBe(3));\n}\n',
+    ],
+    [
+      "src/sum.zig",
+      "pub fn sum(a: i32, b: i32) i32 { return a + b; }\n",
+      'test "adds" {\n    try expect(sum(1, 2) == 3);\n}\n',
+    ],
+    [
+      "src/sum.d",
+      "int sum(int a, int b) { return a + b; }\n",
+      "unittest {\n    assert(sum(1, 2) == 3);\n}\n",
+    ],
+  ];
+  for (const [file, code, tests] of inline) {
+    reset(seeded);
+    commit("code", { [file]: code });
+    commit("test(red): in-source tests", { [file]: code + tests });
+    ok("proof", "HEAD", "--test", file);
+    commit("test(red): code above them", { [file]: `export const more = 1;\n${code}${tests}` });
+    bad("proof", "HEAD", "--test", file);
+  }
+
   reset(seeded);
   commit("test(red): inline rust test again", {
     "src/lib.rs": "fn lib() {}\n#[test]\nfn behavior() {}\n",
