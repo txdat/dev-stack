@@ -42,24 +42,83 @@ test("proof: test-first commits, test paths, inline tests, and stubs", () => {
   bad("proof", "HEAD", "--stub", "src/unit.py");
   reset("HEAD~1");
 
-  commit("test(red): inline rust test", { "src/lib.rs": "#[test]\nfn behavior() {}\n" });
+  // In-source tests go in a file that exists before the proof commit.
+  commit("lib", { "src/lib.rs": "fn lib() {}\n" });
+  const seeded = git(dir, "rev-parse", "HEAD");
+  commit("test(red): inline rust test", {
+    "src/lib.rs": "fn lib() {}\n#[test]\nfn behavior() {}\n",
+  });
   ok("proof", "HEAD", "--test", "src/lib.rs");
 
   // --test is the only way past the non-test-path block, so it must be backed by test code:
   // declaring a plain implementation file as a test cannot launder it.
-  reset("HEAD~1");
+  reset(seeded);
   commit("test(red): smuggled impl", { "src/impl.py": "def f():\n    return 42\n" });
   bad("proof", "HEAD", "--test", "src/impl.py");
   bad("proof", "HEAD", "--stub", "src/impl.py");
   bad("proof", "HEAD");
 
-  reset("HEAD~1");
-  commit("test(red): inline rust test again", { "src/lib.rs": "#[test]\nfn behavior() {}\n" });
+  // A new file is never in-source test code, even with a test declaration in it.
+  reset(seeded);
+  commit("test(red): new mixed file", {
+    "src/cache.ts": 'export const cache = () => 42;\ntest("x", () => {});\n',
+  });
+  assert.match(bad("proof", "HEAD", "--test", "src/cache.ts").all, /new in the commit/);
+
+  // Implementation added above an existing file's tests is not test code.
+  reset(seeded);
+  commit("tests", { "src/lib.rs": "fn lib() {}\n#[cfg(test)]\nmod tests {\n}\n" });
+  commit("test(red): impl above the tests", {
+    "src/lib.rs": "fn lib() {}\npub fn cache() -> i32 { 42 }\n#[cfg(test)]\nmod tests {\n}\n",
+  });
+  assert.match(
+    bad("proof", "HEAD", "--test", "src/lib.rs").all,
+    /above its first test declaration/,
+  );
+
+  // The first in-source tests a file gets pass when appended below its code.
+  reset(seeded);
+  commit("test(red): first inline tests", {
+    "src/lib.rs": "fn lib() {}\n#[cfg(test)]\nmod tests {\n#[test]\nfn behavior() {}\n}\n",
+  });
+  ok("proof", "HEAD", "--test", "src/lib.rs");
+
+  // In-source test blocks that open before their first test call count from their opener.
+  const inline: [string, string, string][] = [
+    [
+      "src/sum.ts",
+      "export const sum = (a: number, b: number) => a + b;\n",
+      'if (import.meta.vitest) {\n  const { it, expect } = import.meta.vitest;\n  it("adds", () => expect(sum(1, 2)).toBe(3));\n}\n',
+    ],
+    [
+      "src/sum.zig",
+      "pub fn sum(a: i32, b: i32) i32 { return a + b; }\n",
+      'test "adds" {\n    try expect(sum(1, 2) == 3);\n}\n',
+    ],
+    [
+      "src/sum.d",
+      "int sum(int a, int b) { return a + b; }\n",
+      "unittest {\n    assert(sum(1, 2) == 3);\n}\n",
+    ],
+  ];
+  for (const [file, code, tests] of inline) {
+    reset(seeded);
+    commit("code", { [file]: code });
+    commit("test(red): in-source tests", { [file]: code + tests });
+    ok("proof", "HEAD", "--test", file);
+    commit("test(red): code above them", { [file]: `export const more = 1;\n${code}${tests}` });
+    bad("proof", "HEAD", "--test", file);
+  }
+
+  reset(seeded);
+  commit("test(red): inline rust test again", {
+    "src/lib.rs": "fn lib() {}\n#[test]\nfn behavior() {}\n",
+  });
   ok("proof", "HEAD", "--test", "src/lib.rs");
 
   // A revised plan's test(update) edits or deletes existing in-source test code.
   commit("test(update): change an inline rust test", {
-    "src/lib.rs": "#[test]\nfn behavior() { assert_eq!(1, 2); }\n",
+    "src/lib.rs": "fn lib() {}\n#[test]\nfn behavior() { assert_eq!(1, 2); }\n",
   });
   ok("proof", "HEAD", "--test", "src/lib.rs");
   commit("test(update): delete an inline rust test", { "src/lib.rs": "fn lib() {}\n" });
@@ -69,13 +128,15 @@ test("proof: test-first commits, test paths, inline tests, and stubs", () => {
   // Files past the pipe buffer.
   let big = "#[cfg(test)]\nmod tests {\n#[test]\nfn behavior() {}\n}\n";
   for (let i = 1; i <= 2000; i++) big += `// padding line ${i} for a file past the pipe buffer\n`;
+  commit("big", { "src/big.rs": "fn big() {}\n" });
+  big = `fn big() {}\n${big}`;
   commit("test(red): large inline rust test", { "src/big.rs": big });
   ok("proof", "HEAD", "--test", "src/big.rs");
   commit("test(update): edit a large inline rust test", {
     "src/big.rs": `${big}// edited at the end\n`,
   });
   ok("proof", "HEAD", "--test", "src/big.rs");
-  reset("HEAD~2");
+  reset("HEAD~3");
 
   commit("test(red): throwing stubs", {
     "src/stub.rs": 'fn stub() -> u32 { match 0 { _ => todo!("later") } }\n',
@@ -417,4 +478,170 @@ test("red: a TC test reruns at its proof commit", () => {
     bad("red", "nope", "--plan", plan, "--tc", "TC-1", "--expect", "x", "--", "true").all,
     /unknown proof commit/,
   );
+});
+
+test("sequence: a direct edit's commits prove its Type test-first", () => {
+  const { ok, bad, commit, reset, dir } = setup();
+  const base = git(dir, "rev-parse", "HEAD");
+  const seq = (type: string, ...extra: string[]) => ["sequence", base, "--type", type, ...extra];
+
+  bad(...seq("feature"));
+  commit("test(red): adds", { "tests/a_test.sh": "test a\n" });
+  assert.match(bad(...seq("feature")).all, /out of sequence/);
+  commit("feat: adds", { "src/a.txt": "a\n" });
+  assert.match(ok(...seq("feature")).out, /PASS feature sequence/);
+  // A refactor opens with a baseline, so a test(red) first is not one.
+  assert.match(bad(...seq("refactor")).all, /opens with a 'test\(baseline\):'/);
+
+  // Implementation commits change no test file; a test change goes in test(update).
+  commit("feat: more", { "src/a.txt": "b\n", "tests/a_test.sh": "test b\n" });
+  assert.match(bad(...seq("fix")).all, /changes test files: tests\/a_test\.sh/);
+  reset("HEAD~1");
+  commit("test(update): sharpen", { "tests/a_test.sh": "test b\n" });
+  ok(...seq("fix"));
+  // A proof or test(update) commit passes the proof check.
+  commit("test(update): smuggle", { "src/a.txt": "c\n" });
+  assert.match(bad(...seq("fix")).all, /non-test path: src\/a\.txt/);
+  reset(base);
+
+  // Refactor: baseline, the change, then a test(red) proving a review fix.
+  commit("test(baseline): keeps", { "tests/b_test.sh": "keep b\n" });
+  commit("refactor: split", { "src/b.txt": "b\n" });
+  commit("test(red): review fix", { "tests/c_test.sh": "fix c\n" });
+  commit("fix: review fix", { "src/b.txt": "c\n" });
+  ok(...seq("refactor"));
+  assert.match(bad(...seq("feature")).all, /no 'test\(red\):'|out of sequence/);
+  // test(update) never changes a baseline test file.
+  commit("test(update): edit the baseline", { "tests/b_test.sh": "keep b changed\n" });
+  assert.match(bad(...seq("refactor")).all, /changes a baseline test file/);
+  reset(base);
+
+  // A baseline's in-source test lines stay at HEAD.
+  commit("lib", { "src/lib.rs": "fn lib() {}\n" });
+  const libBase = git(dir, "rev-parse", "HEAD");
+  commit("test(baseline): inline", { "src/lib.rs": "fn lib() {}\n#[test]\nfn keeps() {}\n" });
+  commit("refactor: rename", { "src/lib.rs": "fn lib2() {}\n#[test]\nfn keeps() {}\n" });
+  ok("sequence", libBase, "--type", "refactor", "--test", "src/lib.rs");
+  commit("refactor: drop", { "src/lib.rs": "fn lib2() {}\n#[test]\nfn changed() {}\n" });
+  assert.match(
+    bad("sequence", libBase, "--type", "refactor", "--test", "src/lib.rs").all,
+    /changes test files: src\/lib\.rs/,
+  );
+  reset(base);
+
+  // Config: no proof commit, only config files.
+  commit("config: enable the cache", {
+    "config.json": '{"cache":true}\n',
+    Dockerfile: "FROM x\n",
+    "README.md": "cache: on\n",
+  });
+  ok(...seq("config"));
+  commit("config: and code", { "src/cache.ts": "export const c = 1;\n" });
+  assert.match(bad(...seq("config")).all, /neither config nor docs: src\/cache\.ts/);
+  reset("HEAD~1");
+  // A rename lists its old path too, so code moved into a docs path still blocks.
+  commit("lib", { "src/x.ts": "export const x = 1;\n" });
+  const lib = git(dir, "rev-parse", "HEAD");
+  fs.mkdirSync(`${dir}/docs`, { recursive: true });
+  git(dir, "mv", "src/x.ts", "docs/x.md");
+  git(dir, "commit", "-qm", "config: move code into docs");
+  assert.match(bad("sequence", lib, "--type", "config").all, /neither config nor docs: src\/x\.ts/);
+  reset("HEAD~2");
+  commit("test(red): a config test", { "tests/c_test.sh": "x\n" });
+  assert.match(bad(...seq("config")).all, /has no proof commit/);
+  bad("sequence", base, "--type", "docs");
+});
+
+test("red --type: a direct edit's test or check runs without a plan", () => {
+  const { ok, bad, commit, dir } = setup();
+  const base = git(dir, "rev-parse", "HEAD");
+  const runner = 'echo "test: adds"; grep -q add src/a.txt\n';
+  commit("test(red): adds", { "tests/a_test.sh": runner });
+  const red = git(dir, "rev-parse", "HEAD");
+  const cmd = ["--", "sh", "tests/a_test.sh"];
+  assert.match(
+    ok("red", red, "--type", "feature", "--expect", "test: adds", ...cmd).out,
+    /PASS .*fails/,
+  );
+  // The output must name the test, and a test(red) test must fail at its commit.
+  assert.match(
+    bad("red", red, "--type", "fix", "--expect", "other", ...cmd).all,
+    /never names other/,
+  );
+  commit("feat: adds", { "src/a.txt": "add\n" });
+  assert.match(
+    bad("red", "HEAD", "--type", "feature", "--expect", "test: adds", ...cmd).all,
+    /not a test\(red\) commit/,
+  );
+  // A feature never proves with a baseline; a refactor's baseline must pass at its commit.
+  commit("test(baseline): keeps", {
+    "tests/b_test.sh": 'echo "test: keeps"; grep -q add src/a.txt\n',
+  });
+  const keep = ["--", "sh", "tests/b_test.sh"];
+  bad("red", "HEAD", "--type", "feature", "--expect", "test: keeps", ...keep);
+  assert.match(
+    ok("red", "HEAD", "--type", "refactor", "--expect", "test: keeps", ...keep).out,
+    /baseline test passes/,
+  );
+  // Without a plan, red writes no stack log.
+  assert.ok(!fs.existsSync(`${dir}/docs/plans`));
+  bad("red", red, "--type", "feature", ...cmd);
+  bad("red", red, "--type", "feature", "--plan", "x", "--expect", "test: adds", ...cmd);
+
+  // Config: the check fails where the branch leaves base and passes at HEAD.
+  const check = ["--", "grep", "-q", "add", "src/a.txt"];
+  assert.match(ok("red", base, "--type", "config", ...check).out, /fails at .* and passes at/);
+  assert.match(
+    bad("red", red, "--type", "config", "--", "true").all,
+    /passes at .* before the change/,
+  );
+  assert.match(bad("red", base, "--type", "config", "--", "false").all, /fails at HEAD/);
+});
+
+test("red: a config plan's TC check fails at the review base and passes at the Branch tip", () => {
+  const { ok, bad, commit, dir } = setup();
+  const base = git(dir, "rev-parse", "HEAD");
+  git(dir, "switch", "-q", "-c", "feat/conf");
+  commit("config: enable the cache", { "config.json": '{"cache":true}\n' });
+  const tip = git(dir, "rev-parse", "HEAD");
+  const plan = `${dir}/docs/plans/12_conf/pr1.spec.md`;
+  write(
+    plan,
+    [
+      "# Config",
+      "Status: implemented",
+      "Spec: -",
+      "Tip: -",
+      "Type: config",
+      "Base: main",
+      "Branch: feat/conf",
+      "Issue: #12",
+      "",
+      "## Test Cases",
+      "TC-1 — enables the cache",
+      "  Proves: AC-1",
+      "  Fixture: f",
+      "  Action: a",
+      "  Expected: e",
+      "",
+    ].join("\n"),
+  );
+  const log = `${dir}/docs/plans/12_conf/log`;
+  const recorded = () => (fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "");
+  const check = ["--", "grep", "-q", "cache", "config.json"];
+  // It runs only at the review base, and the check must tell the change apart.
+  assert.match(bad("red", tip, "--plan", plan, "--tc", "TC-1", ...check).all, /review base/);
+  assert.match(
+    bad("red", base, "--plan", plan, "--tc", "TC-1", "--", "true").all,
+    /passes at the review base/,
+  );
+  assert.match(
+    bad("red", base, "--plan", plan, "--tc", "TC-1", "--", "false").all,
+    /fails at the Branch tip/,
+  );
+  bad("red", base, "--refactor", "--plan", plan, "--tc", "TC-1", ...check);
+  assert.equal(recorded(), "", "a BLOCK recorded a run");
+  // The record names the tip, inside the review range code-review reads.
+  ok("red", base, "--plan", plan, "--tc", "TC-1", ...check);
+  assert.equal(recorded(), `pr1: red pass ${tip} TC-1 -- grep -q cache config.json\n`);
 });

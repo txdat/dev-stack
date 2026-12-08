@@ -5,7 +5,7 @@ The review base is where the Branch leaves its PR target: for Base, the merge-ba
 Test-first:
 
 1. **RED.** Turn each TC's fixture, action, and expected result into a test. Run it at the review base: it must fail for the intended missing behavior — fixture, import, and syntax failures do not count. A refactor instead gives each TC a test, new or edited from an existing one, that passes at the review base.
-2. Commit only the tests, plus throwing stubs where a new API needs them, as `test(red): <scope>`, or `test: baseline <scope>` for a refactor. The gate counts these subjects. Run `node $DEV_LIB/bin/dev-check.js proof <commit> [--test <path>] [--stub <path>]` and read the diff.
+2. Commit only the tests, plus throwing stubs where a new API needs them, as `test(red): <scope>`, or `test(baseline): <scope>` for a refactor. The gate counts these subjects. Run `node $DEV_LIB/bin/dev-check.js proof <commit> [--test <path>] [--stub <path>]` and read the diff.
 3. **GREEN.** Implement, run the tests, and commit the implementation separately. When it is unclear whether an assertion really depends on the behavior, break the behavior briefly and confirm the test fails.
 
 Rules:
@@ -14,14 +14,17 @@ Rules:
 - Restructuring test code must keep each scenario's distinguishing conditions and expected result.
 - Assertions must tell the required result from a plausible wrong one. Snapshots, mock-call checks, and mocked adapters standing in for queries or transactions are weak evidence.
 - At the plan's tip, run the project's local checks (such as lint, build, and the checks CI runs), its TC tests, and affected tests, selected under [CODING.md — Tests](CODING.md#tests).
-- execute-feature's per-TC report gives each TC's test file and name, the proof or `test(update)` commit holding it, and its result at the Branch tip. Where step 1 or the revised-plan rule below runs the test, the report adds the command and failing output (a refactor's passing). For a `Type: config` plan, it gives each TC check's command and result at the tip.
+- execute-feature's per-TC report gives each TC's test file and name, the proof or `test(update)` commit holding it, and its result at the Branch tip. Where step 1 or the revised-plan rule below runs the test, the report adds the command and failing output (a refactor's passing). For a `Type: config` plan, it gives each TC check's command and its results at the review base and the tip.
 - Except for a `Type: config` plan, each TC's report entry also gives a command that runs only that test from the repository root; its output must name the test. review-code reruns it with `dev-check.js red` at the commit that holds the test ([review-code.md — Behavior](../skills/review-code/SKILL.md#behavior)).
 - A revised plan re-executed on a Branch that already holds commits of an earlier revision proves only its new and changed TCs. Here an implementation commit is any commit other than a proof commit, a merge, or a `test(update): <scope>` commit; for a feature, fix, or refactor plan, the gate counts `test(update)` as neither proof nor implementation.
   - When the Branch's latest proof commit has no implementation commit after it, the new and changed TCs' tests go in a `test(update)` commit, with any throwing stubs step 2 allows. Those tests must fail (a refactor's pass) at that proof commit's parent.
   - Otherwise, the tests of TCs the Branch tip does not meet go in a new proof commit, failing there for the intended missing behavior, and the implementation follows. A refactor whose revision changes its implementation instead puts its new and changed TCs' tests in a new baseline commit, passing at the Branch tip, before that change.
   - Every other test change, including deleting the tests of removed TCs, goes in a `test(update)` commit.
   - A `Type: config` plan changes its config and reruns its TC checks.
-- A `Type: config` plan skips RED and its commit: its TCs are checks of the config, such as schema validation or a lookup of each key, run at the tip. The gate requires only a commit of its own.
+- A `Type: config` plan skips RED and its commit. Its TCs are checks of the config, such as a lookup of each key, and each must fail at the review base and pass at the Branch tip. A check that passes at both is a local check, not a TC; schema validation is one.
+- A config check must read the config the way the application does, through its loader or the tool that consumes the file. Without either, it must parse the file and look up the key, such as with `jq` or `yq`; a line match proves no more than the diff.
+- The gate requires a `Type: config` plan's commits to change only config files, known by extension or name, such as `.json`, `.yaml`, or `Dockerfile`, and docs, known by extension. A change to any other file takes its code Type.
+- A dependency change, such as a version bump in a manifest or lockfile, takes its code Type, even where the gate cannot tell it from config.
 
 ## Rationale
 

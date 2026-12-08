@@ -7,7 +7,9 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import { b, rowsOf, stripNewlines, utf8 } from "./bytes.ts";
 import { type Command, Exit, Output } from "./cli.ts";
+import { configChangePath } from "./config-path.ts";
 import { appendLog, PlanLib, stackLog } from "./plan-lib.ts";
+import { proofOrder, UPDATE_SUBJECT } from "./proof.ts";
 import {
   type Env,
   exitCode,
@@ -25,7 +27,7 @@ import { mainRoot } from "./utils.ts";
 import { DEFAULT_DEPS } from "./worktree.ts";
 
 const USAGE =
-  "usage: dev-check.js proof <commit> [--test path] [--stub path] | red <proof commit> --plan <plan> --tc TC-<n> ... [--refactor] --expect <test name> ... -- <command> [arg ...] | artifacts <base> [head] | pcs <plan> [--cwd dir] [PC-<n> ...]";
+  "usage: dev-check.js proof <commit> [--test path] [--stub path] | sequence <base> --type feature|fix|refactor|config [--test path] [--stub path] | red <proof commit> --plan <plan> --tc TC-<n> ... [--refactor] --expect <test name> ... -- <command> [arg ...] | red <proof commit, or base for config> --type <type> [--expect <test name> ...] -- <command> [arg ...] | artifacts <base> [head] | pcs <plan> [--cwd dir] [PC-<n> ...]";
 
 const block: (text: string) => never = (text) => {
   throw new Exit(1, `BLOCK ${text}\n`);
@@ -35,8 +37,10 @@ const usage = (): never => block(USAGE);
 /** rg's [[:space:]] inside a line. */
 const S = "[ \\t\\v\\f\\r]";
 
+// In-source test openers, such as Vitest's `if (import.meta.vitest)`, Zig's `test "name" {`, and D's
+// `unittest {`, count too, so code a test block opens with sits inside the tests (proof --test).
 const TEST_DECL = new RegExp(
-  `#\\[(test|cfg\\(test\\))|\\bmod tests\\b|\\bdef test|\\bclass Test|\\bfunc (Test|Benchmark|Fuzz)|@(Test|ParameterizedTest|Nested)\\b|\\[(Test|Fact|Theory)\\]|\\b(it|test|describe)(\\.(each|only|skip))?${S}*\\(|\\bTEST(_F|_P|_CASE)?${S}*\\(|\\bfunction test`,
+  `#\\[(test|cfg\\(test\\))|\\bmod tests\\b|\\bdef test|\\bclass Test|\\bfunc (Test|Benchmark|Fuzz)|@(Test|ParameterizedTest|Nested)\\b|\\[(Test|Fact|Theory)\\]|\\b(it|test|describe)(\\.(each|only|skip))?${S}*\\(|\\bTEST(_F|_P|_CASE)?${S}*\\(|\\bfunction test|import\\.meta\\.vitest|^${S}*test${S}*("|\\{)|\\bunittest${S}*\\{`,
 );
 const THROWING = new RegExp(
   `(=>|return)${S}*(throw\\b|panic!|todo!|unimplemented!|unreachable!|raise\\b)`,
@@ -59,6 +63,83 @@ const additions = (cwd: string, env: Env, commit: string, path: string): string 
       .join(""),
   );
 
+/**
+ * Line numbers of the lines a commit changes in path: removed ones in the parent's version, added
+ * ones in the commit's.
+ */
+const changedLines = (
+  cwd: string,
+  env: Env,
+  commit: string,
+  path: string,
+): { removed: number[]; added: number[] } => {
+  const removed: number[] = [];
+  const added: number[] = [];
+  const diff = git(["show", "--format=", "--unified=0", commit, "--", path], { cwd, env });
+  const span = (start: string, count: string | undefined, into: number[]) => {
+    for (let i = 0; i < (count === undefined ? 1 : Number(count)); i++)
+      into.push(Number(start) + i);
+  };
+  for (const l of diff.stdout.split("\n")) {
+    const m = /^@@ -([0-9]+)(?:,([0-9]+))? \+([0-9]+)(?:,([0-9]+))? @@/.exec(l);
+    if (!m) continue;
+    span(m[1] as string, m[2], removed);
+    span(m[3] as string, m[4], added);
+  }
+  return { removed, added };
+};
+
+const addedLineNumbers = (cwd: string, env: Env, commit: string, path: string): number[] =>
+  changedLines(cwd, env, commit, path).added;
+
+/** The 1-based line of the first test declaration in path at ref, or 0 without one. */
+const firstTestLine = (cwd: string, env: Env, ref: string, path: string): number => {
+  const r = git(["show", `${ref}:${path}`], { cwd, env });
+  return r.code === 0 ? r.stdout.split("\n").findIndex((l) => TEST_DECL.test(l)) + 1 : 0;
+};
+
+/** Whether commit changes the in-source tests of path: lines at or below its first test declaration. */
+const changesInlineTests = (cwd: string, env: Env, commit: string, path: string): boolean => {
+  const { removed, added } = changedLines(cwd, env, commit, path);
+  const before = firstTestLine(cwd, env, `${commit}^`, path);
+  const after = firstTestLine(cwd, env, commit, path);
+  return (
+    (before > 0 && removed.some((n) => n >= before)) || (after > 0 && added.some((n) => n >= after))
+  );
+};
+
+/**
+ * --test exempts a path that does not look like a test, so it is the one way past the non-test-path
+ * block. The claim must be backed by in-source test code: the file existed before the commit, and
+ * every line the commit adds sits at or after the file's first test declaration, so implementation
+ * added above the tests, or a new file mixing both, cannot pass as a test.
+ *
+ * Lines added below the first test declaration pass unchecked, so implementation after or inside a
+ * test block slips through. That is deliberate: finding where a test block ends needs a parser per
+ * language, and a heuristic would block valid test helpers. red still blocks implementation that
+ * makes the test pass, and the reviewer and autopilot's main agent read each --test path's diff.
+ */
+const inlineTest = (cwd: string, env: Env, commit: string, path: string): void => {
+  if (git(["cat-file", "-e", `${commit}^:${path}`], { cwd, env }).code !== 0)
+    block(
+      `--test path is new in the commit: ${path} (put a new test file under a test path, such as tests/ or a _test. name)`,
+    );
+  const added = addedLineNumbers(cwd, env, commit, path);
+  if (added.length === 0) return;
+  const after = git(["show", `${commit}:${path}`], { cwd, env });
+  const first =
+    after.code === 0 ? after.stdout.split("\n").findIndex((l) => TEST_DECL.test(l)) : -1;
+  if (first < 0)
+    block(
+      `--test path holds no test declaration: ${path} (declare a real stub with --stub, or commit the test)`,
+    );
+  const above = added.filter((n) => n < first + 1);
+  if (above.length > 0)
+    block(
+      `--test path adds lines above its first test declaration (line ${first + 1}): ${path}:${above.join(",")}; only test code may change in a proof commit`,
+    );
+};
+
 const proof = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 => {
   if (argv.length < 2) usage();
   const commit = argv[1] as string;
@@ -74,23 +155,32 @@ const proof = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 
     else if (kind === "--stub") stubs.push(value as string);
     else usage();
   }
+  proofCommit(cwd, env, commit, tests, stubs);
+  o.out(`PASS proof commit ${commit}\n`);
+  return { code: 0 };
+};
+
+/** Paths a commit changes, as diff-tree lists them. */
+const changedPaths = (cwd: string, env: Env, commit: string): string[] =>
+  git(["diff-tree", "--no-commit-id", "--name-only", "-r", commit], { cwd, env })
+    .stdout.split("\n")
+    .filter((p) => p !== "");
+
+/** Blocks unless commit holds only tests, in-source tests under --test, and throwing --stub stubs. */
+const proofCommit = (
+  cwd: string,
+  env: Env,
+  commit: string,
+  tests: readonly string[],
+  stubs: readonly string[],
+): void => {
   let found = false;
-  const tree = git(["diff-tree", "--no-commit-id", "--name-only", "-r", commit], { cwd, env });
-  for (const path of tree.stdout.split("\n")) {
+  for (const path of changedPaths(cwd, env, commit)) {
     if (path === "") continue;
     found = true;
     if (testPath(path)) continue;
     if (tests.includes(path)) {
-      // --test exempts a path that does not look like a test, so it is the one way past the
-      // non-test-path block below. Require the claim to be backed by test code: the commit adds a
-      // test declaration, or the file held one before the commit.
-      const added = hereLines(additions(cwd, env, commit, path));
-      const before = git(["show", `${commit}^:${path}`], { cwd, env });
-      const beforeLines = before.code === 0 ? before.stdout.split("\n") : [];
-      if (!added.some((l) => TEST_DECL.test(l)) && !beforeLines.some((l) => TEST_DECL.test(l)))
-        block(
-          `--test path adds no test code: ${path} (declare a real stub with --stub, or commit the test)`,
-        );
+      inlineTest(cwd, env, commit, path);
       continue;
     }
     if (!stubs.includes(path)) block(`proof touches non-test path: ${path}`);
@@ -108,7 +198,140 @@ const proof = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 
       );
   }
   if (!found) block(`proof commit is empty: ${commit}`);
-  o.out(`PASS proof commit ${commit}\n`);
+};
+
+const TYPES = ["feature", "fix", "refactor", "config"];
+const RED_SUBJECT = /^test\(red\):/;
+const BASELINE_SUBJECT = /^test\(baseline\):/;
+
+/** Resolves ref to a commit SHA, or blocks. */
+const sha = (cwd: string, env: Env, ref: string): string => {
+  const r = git(["rev-parse", "--verify", "--quiet", "--end-of-options", `${ref}^{commit}`], {
+    cwd,
+    env,
+  });
+  if (r.code !== 0) block(`invalid ref: ${ref}`);
+  return stripNewlines(r.stdout);
+};
+
+/** Where a direct edit's branch leaves base: their merge-base with HEAD, or a block. */
+const forkPoint = (cwd: string, env: Env, base: string): string => {
+  sha(cwd, env, base);
+  const r = git(["merge-base", base, "HEAD"], { cwd, env });
+  if (r.code !== 0) block(`no merge-base between ${base} and HEAD`);
+  return stripNewlines(r.stdout);
+};
+
+/** A commit's subject line. */
+const subject = (cwd: string, env: Env, commit: string): string =>
+  stripNewlines(git(["log", "-1", "--format=%s", commit], { cwd, env }).stdout);
+
+/**
+ * A direct edit's commits from where its branch leaves base to HEAD, checked for its Type
+ * (../skills/autopilot/SKILL.md#2-deliver), with no plan and no stack log:
+ * - feature or fix: test(red) proof commits, each followed by implementation; implementation
+ *   commits change no test file;
+ * - refactor: the same, opening with a test(baseline) commit; a later test(red) proves a fix to
+ *   it. A test(update) commit leaves every file a baseline commit changed alone, and each line a
+ *   baseline commit added is still in its file at HEAD;
+ * - config: no proof commit, and only config files changed (config-path.ts).
+ * Proof and test(update) commits pass the proof check, with --test and --stub as it takes them.
+ */
+const sequence = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 => {
+  if (argv.length < 4) usage();
+  const base = argv[1] as string;
+  let type = "";
+  const tests: string[] = [];
+  const stubs: string[] = [];
+  for (let i = 2; i < argv.length; i += 2) {
+    const kind = argv[i];
+    const value = argv[i + 1];
+    if (value === undefined) usage();
+    if (kind === "--type") type = value as string;
+    else if (kind === "--test") tests.push(value as string);
+    else if (kind === "--stub") stubs.push(value as string);
+    else usage();
+  }
+  if (!TYPES.includes(type)) usage();
+  const fork = forkPoint(cwd, env, base);
+  const log = git(
+    ["log", "--format=%H %s", "--topo-order", "--no-merges", "--reverse", `${fork}..HEAD`],
+    { cwd, env },
+  );
+  const commits = rowsOf(log.stdout)
+    .filter((r) => r !== "")
+    .map((r) => ({ sha: r.slice(0, r.indexOf(" ")), subject: r.slice(r.indexOf(" ") + 1) }));
+  if (commits.length === 0) block(`no commit between ${base} and HEAD`);
+  const range = `${fork.slice(0, 12)}..HEAD`;
+  if (type === "config") {
+    const proofs = commits.filter((c) => /^test\((red|baseline|update)\):/.test(c.subject));
+    if (proofs.length > 0)
+      block(
+        `a config change has no proof commit, but ${proofs[0]?.sha} is '${proofs[0]?.subject}'; its proof is a check that fails at ${base} and passes at HEAD (dev-check.js red --type config)`,
+      );
+    const changed = git(["diff", "--name-only", "--no-renames", fork, "HEAD"], { cwd, env })
+      .stdout.split("\n")
+      .filter((p) => p !== "" && !configChangePath(p));
+    if (changed.length > 0)
+      block(
+        `a config change touches files that are neither config nor docs: ${changed.join(", ")}; give it its code Type`,
+      );
+    o.out(`PASS config sequence ${range}\n`);
+    return { code: 0 };
+  }
+  const re = type === "refactor" ? /^test\((baseline|red)\):/ : RED_SUBJECT;
+  const what = type === "refactor" ? "'test(baseline):'" : "'test(red):'";
+  const order = proofOrder(
+    commits.map((c) => c.subject),
+    re,
+  );
+  if (order === "none") block(`found no ${what} commit in ${range}`);
+  if (order === "order")
+    block(
+      `proof is out of sequence in ${range}: each proof commit needs at least one implementation commit after it, and nothing may come before the first`,
+    );
+  if (type === "refactor") {
+    const first = commits.find((c) => re.test(c.subject));
+    if (first !== undefined && !BASELINE_SUBJECT.test(first.subject))
+      block(
+        `a refactor opens with a 'test(baseline):' commit that passes before the change, but its first proof is '${first.subject}'`,
+      );
+  }
+  const baselines = commits.filter((c) => BASELINE_SUBJECT.test(c.subject));
+  const frozen = new Set(baselines.flatMap((c) => changedPaths(cwd, env, c.sha)));
+  for (const c of commits) {
+    if (re.test(c.subject) || UPDATE_SUBJECT.test(c.subject)) {
+      proofCommit(cwd, env, c.sha, tests, stubs);
+      if (UPDATE_SUBJECT.test(c.subject)) {
+        const touched = changedPaths(cwd, env, c.sha).filter((p) => frozen.has(p));
+        if (touched.length > 0)
+          block(
+            `test(update) ${c.sha} changes a baseline test file: ${touched.join(", ")}; a refactor's baseline tests stay as they passed before the change`,
+          );
+      }
+      continue;
+    }
+    const touched = changedPaths(cwd, env, c.sha).filter((p) =>
+      testPath(p) ? true : tests.includes(p) && changesInlineTests(cwd, env, c.sha, p),
+    );
+    if (touched.length > 0)
+      block(
+        `implementation commit ${c.sha} changes test files: ${touched.join(", ")}; test changes go in a test(red) or test(update) commit`,
+      );
+  }
+  for (const c of baselines)
+    for (const path of changedPaths(cwd, env, c.sha)) {
+      const at = git(["show", `HEAD:${path}`], { cwd, env });
+      const lines = new Set(at.code === 0 ? at.stdout.split("\n") : []);
+      const lost = hereLines(additions(cwd, env, c.sha, path)).filter(
+        (l) => l.trim() !== "" && !lines.has(l),
+      );
+      if (lost.length > 0)
+        block(
+          `baseline lines from ${c.sha} are gone at HEAD in ${path}: ${lost[0]}; a refactor's baseline tests stay as they passed before the change`,
+        );
+    }
+  o.out(`PASS ${type} sequence ${range}\n`);
   return { code: 0 };
 };
 
@@ -187,7 +410,7 @@ const RED_TIMEOUT = 600_000;
 /**
  * Runs a TC's test at its proof commit in a temporary detached worktree with the repository's
  * dependencies linked (../rules/plan-verification.md). A `test(red)` test must fail, and a refactor's
- * `test: baseline` test must pass. Either way its output must name each --expect test, which
+ * `test(baseline)` test must pass. Either way its output must name each --expect test, which
  * catches most runs that fail to load or select no test; a runner that echoes the name it selects
  * still passes, so review-code reads the output too. A PASS records the run in the stack log, which
  * dev-stack code-review requires before it records a pass (stack.ts codeReview).
@@ -199,10 +422,12 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
   const expect: string[] = [];
   const tcs: string[] = [];
   let planArg = "";
+  let directType = "";
   let refactor = false;
   for (let i = 2; i < sep; i++) {
     const arg = argv[i] as string;
     if (arg === "--refactor") refactor = true;
+    else if (arg === "--type" && i + 1 < sep) directType = argv[++i] as string;
     else if (arg === "--expect" && i + 1 < sep) expect.push(argv[++i] as string);
     else if (arg === "--tc" && i + 1 < sep) {
       const id = argv[++i] as string;
@@ -211,7 +436,12 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
     } else if (arg === "--plan" && i + 1 < sep) planArg = argv[++i] as string;
     else usage();
   }
-  if (expect.length === 0 || expect.includes("") || planArg === "" || tcs.length === 0) usage();
+  if (expect.includes("")) usage();
+  if (directType !== "") {
+    if (planArg !== "" || tcs.length > 0 || refactor) usage();
+    return redDirect(cwd, env, commit, directType, expect, argv.slice(sep + 1), o);
+  }
+  if (planArg === "" || tcs.length === 0) usage();
   const proved = [...new Set(tcs)];
   const command = argv.slice(sep + 1);
   const recorded = command.join(" ");
@@ -242,10 +472,11 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
   // The mode must match how the plan proves itself: a refactor's baseline test passes, and a
   // feature or fix plan's test must fail (../rules/plan-verification.md).
   const type = lib.fieldOr(plan, "Type");
-  if (/^config$/i.test(type))
-    block(
-      `${plan} is Type: config; its TCs are checks of the config at the tip, so red proves no TC test`,
-    );
+  if (/^config$/i.test(type)) {
+    if (refactor) usage();
+    return redConfig(cwd, env, root, lib, plan, sha, proved, command, o);
+  }
+  if (expect.length === 0) usage();
   const isRefactor = /^refactor$/i.test(type);
   if (refactor !== isRefactor)
     block(
@@ -253,28 +484,8 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
         ? `${plan} is Type: ${type}; --refactor proves a refactor's baseline test passes, so rerun its TC without --refactor`
         : `${plan} is Type: ${type}; a refactor's baseline test passes, so rerun it with --refactor`,
     );
-  const dir = fs.mkdtempSync(`${os.tmpdir()}/dev-red-`);
-  const wt = `${b(dir)}/wt`;
-  let ran: ReturnType<typeof run>;
-  try {
-    const add = git(["worktree", "add", "--detach", "--quiet", wt, sha], { cwd, env });
-    if (add.code !== 0) block(`cannot create a worktree at ${sha}: ${stripNewlines(add.stderr)}`);
-    for (const d of DEFAULT_DEPS)
-      if (isDir(`${root}/${d}`) && !fs.existsSync(P(`${wt}/${d}`)))
-        fs.symlinkSync(P(`${root}/${d}`), P(`${wt}/${d}`));
-    ran = run(command, { cwd: wt, env, timeout: RED_TIMEOUT });
-  } finally {
-    git(["worktree", "remove", "--force", wt], { cwd, env });
-    fs.rmSync(dir, { recursive: true, force: true });
-    git(["worktree", "prune"], { cwd, env });
-  }
-  const out = stripNewlines(`${ran.stdout}${ran.stderr}`);
-  o.out(`ran at ${sha}, exit ${ran.code}: ${command.join(" ")}\n`);
-  if (out !== "") for (const l of out.split("\n").slice(-RED_TAIL)) o.out(`  ${l}\n`);
-  if (ran.code === 124)
-    block(`the command timed out after ${RED_TIMEOUT / 1000} s at ${sha}; run only that test`);
-  if (ran.code === 126 || ran.code === 127)
-    block(`the command could not run at ${sha} (exit ${ran.code}); fix the command`);
+  const { code, out } = runAt(cwd, env, root, sha, command, o);
+  const ran = { code };
   const missing = expect.filter((name) => !out.includes(name));
   if (refactor) {
     if (ran.code !== 0) block(`a refactor's baseline test fails at ${sha}; it must pass there`);
@@ -293,6 +504,136 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
   } catch (e) {
     block(`cannot write ${stackLog(plan)}: ${e instanceof Error ? e.message : String(e)}`);
   }
+  return { code: 0 };
+};
+
+/**
+ * red for a Type: config plan's TC check (../rules/plan-verification.md): commit is the plan's
+ * review base, where the check must fail, and it must pass at the Branch tip. The record names the
+ * tip, which lies in the review range that dev-stack code-review reads.
+ */
+const redConfig = (
+  cwd: string,
+  env: Env,
+  root: string,
+  lib: PlanLib,
+  plan: string,
+  at: string,
+  proved: readonly string[],
+  command: readonly string[],
+  o: Output,
+): Out2 => {
+  const base = lib.reviewBase(plan);
+  if (base === undefined)
+    block(`${plan}'s review base does not resolve from its Base, Branch, and PR target`);
+  if (at !== base)
+    block(`a config TC check runs at ${plan}'s review base, ${base}, not at ${at}; rerun it there`);
+  const branch = lib.fieldOr(plan, "Branch");
+  const tip = lib.commitOf(`refs/heads/${branch}`);
+  if (tip === undefined || tip === base)
+    block(`${plan}'s Branch '${branch}' holds no commit after its review base`);
+  if (runAt(cwd, env, root, base, command, o).code === 0)
+    block(`the check passes at the review base ${base}; it must fail there and pass at the tip`);
+  if (runAt(cwd, env, root, tip, command, o).code !== 0)
+    block(`the check fails at the Branch tip ${tip}; it must pass there`);
+  o.out(`PASS the check fails at ${base} and passes at ${tip}\n`);
+  try {
+    appendLog(plan, `red pass ${tip} ${proved.join(",")} -- ${command.join(" ")}`);
+  } catch (e) {
+    block(`cannot write ${stackLog(plan)}: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  return { code: 0 };
+};
+
+/**
+ * Runs command at sha in a temporary detached worktree with the repository's dependencies linked,
+ * prints its exit and output tail, and blocks when it times out or cannot run.
+ */
+const runAt = (
+  cwd: string,
+  env: Env,
+  root: string,
+  sha: string,
+  command: readonly string[],
+  o: Output,
+): { code: number; out: string } => {
+  const dir = fs.mkdtempSync(`${os.tmpdir()}/dev-red-`);
+  const wt = `${b(dir)}/wt`;
+  let ran: ReturnType<typeof run>;
+  try {
+    const add = git(["worktree", "add", "--detach", "--quiet", wt, sha], { cwd, env });
+    if (add.code !== 0) block(`cannot create a worktree at ${sha}: ${stripNewlines(add.stderr)}`);
+    for (const d of DEFAULT_DEPS)
+      if (isDir(`${root}/${d}`) && !fs.existsSync(P(`${wt}/${d}`)))
+        fs.symlinkSync(P(`${root}/${d}`), P(`${wt}/${d}`));
+    ran = run([...command], { cwd: wt, env, timeout: RED_TIMEOUT });
+  } finally {
+    git(["worktree", "remove", "--force", wt], { cwd, env });
+    fs.rmSync(dir, { recursive: true, force: true });
+    git(["worktree", "prune"], { cwd, env });
+  }
+  const out = stripNewlines(`${ran.stdout}${ran.stderr}`);
+  o.out(`ran at ${sha}, exit ${ran.code}: ${command.join(" ")}\n`);
+  if (out !== "") for (const l of out.split("\n").slice(-RED_TAIL)) o.out(`  ${l}\n`);
+  if (ran.code === 124)
+    block(`the command timed out after ${RED_TIMEOUT / 1000} s at ${sha}; run only that test`);
+  if (ran.code === 126 || ran.code === 127)
+    block(`the command could not run at ${sha} (exit ${ran.code}); fix the command`);
+  return { code: ran.code, out };
+};
+
+/**
+ * red for a direct edit, which has no plan and no stack log (../skills/autopilot/SKILL.md#2-deliver).
+ * For a code Type, commit is a proof commit: a test(red) test must fail there and a refactor's
+ * test(baseline) test must pass, and the output must name each --expect test. For config, commit
+ * is the base: the check must fail where the branch leaves it and pass at HEAD.
+ */
+const redDirect = (
+  cwd: string,
+  env: Env,
+  commit: string,
+  type: string,
+  expect: readonly string[],
+  command: readonly string[],
+  o: Output,
+): Out2 => {
+  if (!TYPES.includes(type)) usage();
+  const top = git(["rev-parse", "--show-toplevel"], { cwd, env });
+  if (top.code !== 0) block(`not a Git repository: ${cwd}`);
+  const root = stripNewlines(top.stdout);
+  if (type === "config") {
+    const fork = forkPoint(cwd, env, commit);
+    const tip = sha(cwd, env, "HEAD");
+    if (fork === tip) block(`HEAD is ${commit}'s merge-base; commit the config change first`);
+    if (runAt(cwd, env, root, fork, command, o).code === 0)
+      block(`the check passes at ${fork} before the change; it must fail there and pass at HEAD`);
+    if (runAt(cwd, env, root, tip, command, o).code !== 0)
+      block(`the check fails at HEAD ${tip}; it must pass there`);
+    o.out(`PASS the check fails at ${fork} and passes at ${tip}\n`);
+    return { code: 0 };
+  }
+  if (expect.length === 0) usage();
+  const at = sha(cwd, env, commit);
+  const s = subject(cwd, env, at);
+  const failing = RED_SUBJECT.test(s);
+  if (!failing && !(type === "refactor" && BASELINE_SUBJECT.test(s)))
+    block(
+      `${at} is '${s}', not a ${type === "refactor" ? "test(baseline) or test(red)" : "test(red)"} commit; run red at the commit that holds the test`,
+    );
+  const { code, out } = runAt(cwd, env, root, at, command, o);
+  if (failing && code === 0) block(`the test passes at ${at}; a test(red) test must fail there`);
+  if (!failing && code !== 0)
+    block(`a refactor's baseline test fails at ${at}; it must pass there`);
+  const missing = expect.filter((name) => !out.includes(name));
+  if (missing.length > 0)
+    block(
+      `the output never names ${missing.join(", ")}: the run did not reach the test, such as a load, import, or syntax failure, or a command that selects no test`,
+    );
+  o.out(
+    failing
+      ? `PASS ${at}: the test fails; read the output above to confirm it fails for the missing behavior\n`
+      : `PASS ${at}: the baseline test passes\n`,
+  );
   return { code: 0 };
 };
 
@@ -379,13 +720,15 @@ export const devCheck: Command = (ctx) => {
     const r =
       sub === "proof"
         ? proof(ctx.cwd, ctx.env, ctx.argv, o)
-        : sub === "red"
-          ? red(ctx.cwd, ctx.env, ctx.argv, o)
-          : sub === "artifacts"
-            ? artifacts(ctx.cwd, ctx.env, ctx.argv, o)
-            : sub === "pcs"
-              ? pcs(ctx.cwd, ctx.env, ctx.argv, o)
-              : usage();
+        : sub === "sequence"
+          ? sequence(ctx.cwd, ctx.env, ctx.argv, o)
+          : sub === "red"
+            ? red(ctx.cwd, ctx.env, ctx.argv, o)
+            : sub === "artifacts"
+              ? artifacts(ctx.cwd, ctx.env, ctx.argv, o)
+              : sub === "pcs"
+                ? pcs(ctx.cwd, ctx.env, ctx.argv, o)
+                : usage();
     return o.done(r.code);
   } catch (e) {
     if (e instanceof Exit) {

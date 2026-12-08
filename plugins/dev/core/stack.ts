@@ -77,7 +77,7 @@ const USAGE = [
   "review sets Status to the review-feature verdict, ready or needs-changes,",
   "and Spec to its hash of the current spec, and logs the round <k>/<limit>;",
   "code-review logs a review-code verdict the same way; a pass needs a dev-check.js red",
-  "record for each TC of a plan other than Type: config, at a commit between the review",
+  "record for each TC, at a commit between the review",
   "base and the Branch tip. A needs-changes verdict",
   "at or past the limit stops the plan. The limit starts at 3; resume at or past the limit sets it to the current round plus 3.",
   "autopilot records in the stack's log that run-stack --auto-approve drives the",
@@ -363,11 +363,9 @@ class Stack {
   /**
    * Fails unless every TC of plan has a `red pass` record between the review base and the Branch
    * tip (../skills/review-code/SKILL.md#behavior), as dev-check.js red wrote it. A Type: config
-   * plan's TCs are checks of the config, not RED tests (../rules/plan-verification.md).
+   * plan's record names the tip its check passed at (../rules/plan-verification.md).
    */
   requireRed(plan: string, tip: string): void {
-    // The gates read Type case-insensitively, so the exemption does too (gate-check.ts type).
-    if (/^config$/i.test(this.lib.fieldOr(plan, "Type"))) return;
     const tcs = this.lib.tcs(plan);
     if (tcs.length === 0)
       fail(
@@ -384,8 +382,11 @@ class Stack {
       base === undefined
         ? "its review base and the Branch tip; the review base does not resolve from its Base, Branch, and PR target"
         : `${base} and ${tip}`;
+    const how = /^config$/i.test(this.lib.fieldOr(plan, "Type"))
+      ? `rerun each TC's check with dev-check.js red <review base> --plan ${plan} --tc ${missing[0]} -- <its check>`
+      : `rerun each TC's test with dev-check.js red <commit> --plan ${plan} --tc ${missing[0]} --expect <test name> -- <its command>`;
     fail(
-      `${plan} has no red pass record for ${missing.join(", ")} between ${where}; rerun each TC's test with dev-check.js red <commit> --plan ${plan} --tc ${missing[0]} --expect <test name> -- <its command> (skills/review-code/SKILL.md#behavior).`,
+      `${plan} has no red pass record for ${missing.join(", ")} between ${where}; ${how} (skills/review-code/SKILL.md#behavior).`,
     );
   }
 

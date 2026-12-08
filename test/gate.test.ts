@@ -1367,13 +1367,21 @@ test("review-code", () => {
   wtCommit(wt, "refactor: split", "src/gate.py");
   blocks(
     runGate(repo, "dev-review-code", P),
-    "Found no 'test: baseline' commit",
+    "Found no 'test(baseline):' commit",
     "a refactor proves with a baseline",
   );
   git(wt, "reset", "-q", "--hard", "main");
-  wtCommit(wt, "test: baseline gate", "tests/gate_test.py");
+  wtCommit(wt, "test(baseline): gate", "tests/gate_test.py");
   wtCommit(wt, "refactor: split", "src/gate.py");
   passes(runGate(repo, "dev-review-code", P), "baseline then refactor enters review");
+  git(wt, "reset", "-q", "--hard", "main");
+  wtCommit(wt, "test: baseline gate", "tests/gate_test.py");
+  wtCommit(wt, "refactor: split", "src/gate.py");
+  blocks(
+    runGate(repo, "dev-review-code", P),
+    "Found no 'test(baseline):' commit",
+    "the old 'test: baseline' subject is not a baseline",
+  );
 });
 
 test("review-code: a stacked plan's proof starts at its parent plan's branch", () => {
@@ -1835,10 +1843,18 @@ test("Type: config", () => {
     "a config plan needs a commit",
   );
   wtCommit(wt, "chore(i18n): add strings", "locales/en.json");
+  wtCommit(wt, "docs: name the strings", "README.md");
   passes(
     runGate(repo, "dev-review-code", P),
     "a config plan enters review-code without a proof commit",
   );
+  wtCommit(wt, "chore: and code", "src/strings.ts");
+  blocks(
+    runGate(repo, "dev-review-code", P),
+    "changes only config and docs files, but",
+    "a config plan that changes code is not config",
+  );
+  git(wt, "reset", "-q", "--hard", "HEAD~1");
   writePlan(P, `reviewed ${sha("feat/gate")}`, VALID, "config");
   passes(
     runGate(repo, "dev-create-pr", P),

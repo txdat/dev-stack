@@ -1,5 +1,4 @@
-// Which repository paths count as tests, for dev-check proof and dev-worktree revert-check. It
-// imports nothing, so both modules can share it.
+// Which repository paths count as tests, for dev-check proof and sequence. It imports nothing.
 
 const TEST_DIRS =
   /^(test|tests|spec|specs|__tests__|fixtures|testdata)\/|\/(test|tests|spec|specs|__tests__|fixtures|testdata)\//i;

@@ -34,4 +34,4 @@ Return, in order:
 3. **Open:** `PH-n, SC-n, or RS-n | Blocker or remaining work | User's next action`. Each unfinished phase, phase with a `MISMATCH` or `UNVERIFIED` gate, failed or `UNVERIFIED` criterion, and residue gets a row.
 4. **`EX-n` entry**, in plain text for the `log`: phases run, gate outcomes, divergence, residue, remaining work, and whether every criterion holds with no work remaining. Label it `draft` when [documents.md — Runbook](../../rules/documents.md#runbook) bars appending it.
 
-Each `PH-n` appears in at least one table; a partial phase appears in both. When authorized, the main agent appends the entry to the `log` and sets `Status: executed` under [documents.md — Runbook](../../rules/documents.md#runbook), the latter only when every criterion holds and no work remains. This audit never executes or remediates.
+Each `PH-n` appears in at least one table; a partial phase appears in both. When authorized, the main agent appends the entry to the `log` and sets `Status: executed` under [documents.md — Runbook](../../rules/documents.md#runbook). This audit never executes or remediates.

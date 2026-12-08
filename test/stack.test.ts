@@ -452,7 +452,7 @@ test("runnable actions are the gate's", () => {
 
 test("run stops", () => {
   writePlan(S, "planning", "feat/sib", "pr1");
-  // A review-code pass resets the count and its limit; a config plan needs no red record.
+  // A review-code pass resets the count and its limit.
   replaceLine(S, /^Type: .*$/m, "Type: config");
   const reason = () => rowOf(R, S);
   const stopped = () => reason().startsWith("stopped");
@@ -519,6 +519,9 @@ test("run stops", () => {
   // A resume below the limit grants nothing.
   ok("resume", S);
   assert.match(ok("fix-failed", S, "c"), /^Failed fixes: 7\/9 — c/);
+  // The pass needs the config check's red record at a tip that holds the parent's.
+  git(WT, "merge", "-q", "--no-edit", "feat/root");
+  fs.appendFileSync(`${DIR}/log`, `pr3: red pass ${git(WT, "rev-parse", "HEAD")} TC-1 -- check\n`);
   ok("code-review", S, "pass");
   assert.match(ok("fix-failed", S, "after a pass"), /^Failed fixes: 1\/3 — after a pass/);
   setStatus(S, "planning");
@@ -666,9 +669,11 @@ test("code-review pass needs a red record for every TC in range", () => {
   // A record before the last reopen does not count.
   fs.appendFileSync(log, "pr1: reopened\n");
   fails("no red pass record for TC-1, TC-2", "code-review", P, "pass");
-  // A Type: config plan's TCs are config checks, so it needs no red record.
+  // A Type: config plan's TC checks need their red record too, at the tip they passed at.
   writePlan(P, "implemented", "feat/redreview");
   replaceLine(P, /^Type: .*$/m, "Type: config");
+  fails("rerun each TC's check with dev-check.js red <review base>", "code-review", P, "pass");
+  red(tip, "TC-1");
   ok("code-review", P, "pass");
 });
 
@@ -679,11 +684,11 @@ test("code-review pass reads TC declarations the way the ID parser does", () => 
   fails("no red pass record for TC-1", "code-review", H, "pass");
 });
 
-test("code-review pass exempts a config plan whatever its Type's case", () => {
+test("code-review pass reads a config plan's Type whatever its case", () => {
   const C = `${REPO}/docs/plans/12_redcase/pr1.spec.md`;
   writePlan(C, "implemented", "feat/redcase");
   replaceLine(C, /^Type: .*$/m, "Type: Config");
-  ok("code-review", C, "pass");
+  fails("rerun each TC's check with dev-check.js red <review base>", "code-review", C, "pass");
 });
 
 test("a red record in the review range survives a merge forward", () => {

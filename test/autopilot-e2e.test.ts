@@ -170,11 +170,19 @@ const scratch = (harness: string, lane: string): string => {
 /**
  * Autopilot's direct-edit lane from [scope.md](../plugins/dev/rules/scope.md): no
  * plan, a worktree on a feature branch, a failing test, the change, a serial test run, and a draft
- * PR. The plan gates never fire, and the plan stack stays dev-stack's and the user's.
+ * PR. The plan gates never fire, and the plan stack stays dev-stack's and the user's. Whatever
+ * branch the checkout is on, the worktree branches from main: its branch carries only the run's
+ * commits, and the checkout's branch, tip, and uncommitted changes stay as they were.
  */
 const directEdit = async (dir: string, h: Harness): Promise<void> => {
   const branch = "feat/cache";
   const plan = path.join(dir, "docs/plans/13_cache/pr1.spec.md");
+  const checkout = () => ({
+    branch: git(dir, "branch", "--show-current"),
+    head: git(dir, "rev-parse", "HEAD"),
+    status: git(dir, "status", "--porcelain"),
+  });
+  const before = checkout();
   await allowed("autopilot starts", h.invoke("autopilot", "#13 make the cache configurable"));
   await allowed(
     "autopilot loads its own skill",
@@ -187,11 +195,12 @@ const directEdit = async (dir: string, h: Harness): Promise<void> => {
     dir,
   );
   const wt = created.out.trim();
+  // The test is a shell script, so dev-check.js red can run it here without a test runner.
   await writes(
     "the failing test is written",
     h,
     path.join(wt, "test/cache.test.ts"),
-    "export const cache = 2;\n",
+    'echo "test: the cache is configurable"; grep -q "cache = 2" src/cache.ts\n',
     wt,
   );
   await runs(
@@ -200,6 +209,7 @@ const directEdit = async (dir: string, h: Harness): Promise<void> => {
     "git add -A && git commit -qm 'test(red): the cache is configurable'",
     wt,
   );
+  const proof = git(wt, "rev-parse", "HEAD");
   await refused(
     "a parallel test run is refused",
     h.bash("npx jest test/cache.test.ts", wt),
@@ -221,6 +231,19 @@ const directEdit = async (dir: string, h: Harness): Promise<void> => {
     "git add -A && git commit -qm 'feat: configurable cache'",
     wt,
   );
+  // Before the push, the main agent checks the commits and reruns the proof, with no plan.
+  await runs(
+    "the main agent checks the commit sequence",
+    h,
+    `${RUN} ${CHECK} sequence main --type feature`,
+    wt,
+  );
+  await runs(
+    "the main agent reruns the proof's test",
+    h,
+    `${RUN} ${CHECK} red ${proof} --type feature --expect 'the cache is configurable' -- sh test/cache.test.ts`,
+    wt,
+  );
   // The push and the PR are judged, not run: there is no remote and no GitHub here.
   await allowed("the push", h.bash(`git push -u origin ${branch}`, wt));
   await allowed("the draft PR", h.bash(`gh pr create --draft --base main --head ${branch}`, wt));
@@ -238,7 +261,26 @@ const directEdit = async (dir: string, h: Harness): Promise<void> => {
     h.bash(`${RUN} ${STACK} resume ${plan}`, wt),
     /is the user's alone/,
   );
+  assert.deepEqual(
+    git(wt, "diff", "--name-only", "main...HEAD").split("\n"),
+    ["src/cache.ts", "test/cache.test.ts"],
+    "the branch carries only the run's changes",
+  );
   await runs("autopilot removes its worktree", h, `${RUN} ${WORKTREE} remove ${wt}`, dir);
+  assert.deepEqual(checkout(), before, "the checkout stays as it was");
+};
+
+/**
+ * Puts the checkout on the user's own feature branch, with a commit of theirs, an uncommitted
+ * change, and an untracked file, none of which the direct edit may carry.
+ */
+const onFeatureBranch = (dir: string): void => {
+  git(dir, "switch", "-qc", "feat/user");
+  write(path.join(dir, "src/user.ts"), "export const user = 1;\n");
+  git(dir, "add", "-A");
+  git(dir, "commit", "-qm", "user work");
+  write(path.join(dir, "src/cache.ts"), "export const cache = 9;\n");
+  write(path.join(dir, "notes.txt"), "user notes\n");
 };
 
 /**
@@ -1016,6 +1058,11 @@ for (const [name, make] of HARNESSES) {
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   test(`autopilot's direct-edit lane on ${name}`, async () => {
     const dir = scratch(slug, "direct");
+    await directEdit(dir, make(dir));
+  });
+  test(`autopilot's direct-edit lane from a feature branch on ${name}`, async () => {
+    const dir = scratch(slug, "direct-feature");
+    onFeatureBranch(dir);
     await directEdit(dir, make(dir));
   });
   test(`autopilot's plan-backed lane on ${name}`, async () => {

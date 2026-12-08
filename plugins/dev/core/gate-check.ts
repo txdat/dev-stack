@@ -20,6 +20,7 @@
 import { GATED_PHASES } from "../hooks/commands.ts";
 import { asciiLower, b, rowsOf, stripNewlines, utf8 } from "./bytes.ts";
 import { Exit } from "./cli.ts";
+import { configChangePath } from "./config-path.ts";
 import {
   Block,
   block,
@@ -37,6 +38,7 @@ import {
   planMentions,
   statusRank,
 } from "./plan-lib.ts";
+import { proofOrder } from "./proof.ts";
 import { bashPostCheck, recordGuard } from "./record-guard.ts";
 import { basename, dirname, git, isFile, isLink, readBytes } from "./sys.ts";
 import { mainRoot } from "./utils.ts";
@@ -506,8 +508,7 @@ class Gate {
    */
   proofKind(plan: string): Proof {
     const type = this.field(plan, "Type");
-    if (/^refactor$/i.test(type))
-      return { re: /^test:[ \t\n\v\f\r]*baseline/, what: "'test: baseline'" };
+    if (/^refactor$/i.test(type)) return { re: /^test\(baseline\):/, what: "'test(baseline):'" };
     if (/^config$/i.test(type)) return { re: undefined, what: "implementation" };
     return { re: /^test\(red\):/, what: "'test(red):'" };
   }
@@ -534,24 +535,7 @@ class Gate {
       { cwd: this.tree, env: this.lib.env },
     );
     if (r.code !== 0) return "none";
-    const subjects = rowsOf(r.stdout);
-    let proofs = 0;
-    let waiting = false;
-    let seen = false;
-    let bad = false;
-    for (const s of subjects) {
-      if (/^test\(update\):/.test(s)) continue;
-      if (re.test(s)) {
-        if (waiting) bad = true;
-        proofs++;
-        waiting = true;
-        seen = true;
-        continue;
-      }
-      if (!seen) bad = true;
-      waiting = false;
-    }
-    return proofs < 1 ? "none" : waiting || bad ? "order" : "ok";
+    return proofOrder(rowsOf(r.stdout), re);
   }
 
   /** Plan's reviewed SHA holds its proof after base, as review-code checked. */
@@ -688,6 +672,17 @@ class Gate {
       block(
         `Proof is out of sequence: each ${kind.what} commit needs at least one implementation commit after it, and nothing may come before the first (rules/plan-verification.md).`,
       );
+    if (kind.re === undefined) {
+      const r = git(["diff", "--name-only", "--no-renames", base, "HEAD"], {
+        cwd: this.tree,
+        env: this.lib.env,
+      });
+      const other = rowsOf(r.stdout).filter((p) => p !== "" && !configChangePath(p));
+      if (other.length > 0)
+        block(
+          `A Type: config plan changes only config and docs files, but ${branch} changes ${other.join(", ")}; give the plan its code Type (rules/plan-verification.md).`,
+        );
+    }
   }
 
   createPr(): void {
