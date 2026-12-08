@@ -113,6 +113,11 @@ const changesInlineTests = (cwd: string, env: Env, commit: string, path: string)
  * block. The claim must be backed by in-source test code: the file existed before the commit, and
  * every line the commit adds sits at or after the file's first test declaration, so implementation
  * added above the tests, or a new file mixing both, cannot pass as a test.
+ *
+ * Lines added below the first test declaration pass unchecked, so implementation after or inside a
+ * test block slips through. That is deliberate: finding where a test block ends needs a parser per
+ * language, and a heuristic would block valid test helpers. red still blocks implementation that
+ * makes the test pass, and the reviewer and autopilot's main agent read each --test path's diff.
  */
 const inlineTest = (cwd: string, env: Env, commit: string, path: string): void => {
   if (git(["cat-file", "-e", `${commit}^:${path}`], { cwd, env }).code !== 0)
