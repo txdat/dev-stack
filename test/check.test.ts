@@ -42,24 +42,56 @@ test("proof: test-first commits, test paths, inline tests, and stubs", () => {
   bad("proof", "HEAD", "--stub", "src/unit.py");
   reset("HEAD~1");
 
-  commit("test(red): inline rust test", { "src/lib.rs": "#[test]\nfn behavior() {}\n" });
+  // In-source tests go in a file that exists before the proof commit.
+  commit("lib", { "src/lib.rs": "fn lib() {}\n" });
+  const seeded = git(dir, "rev-parse", "HEAD");
+  commit("test(red): inline rust test", {
+    "src/lib.rs": "fn lib() {}\n#[test]\nfn behavior() {}\n",
+  });
   ok("proof", "HEAD", "--test", "src/lib.rs");
 
   // --test is the only way past the non-test-path block, so it must be backed by test code:
   // declaring a plain implementation file as a test cannot launder it.
-  reset("HEAD~1");
+  reset(seeded);
   commit("test(red): smuggled impl", { "src/impl.py": "def f():\n    return 42\n" });
   bad("proof", "HEAD", "--test", "src/impl.py");
   bad("proof", "HEAD", "--stub", "src/impl.py");
   bad("proof", "HEAD");
 
-  reset("HEAD~1");
-  commit("test(red): inline rust test again", { "src/lib.rs": "#[test]\nfn behavior() {}\n" });
+  // A new file is never in-source test code, even with a test declaration in it.
+  reset(seeded);
+  commit("test(red): new mixed file", {
+    "src/cache.ts": 'export const cache = () => 42;\ntest("x", () => {});\n',
+  });
+  assert.match(bad("proof", "HEAD", "--test", "src/cache.ts").all, /new in the commit/);
+
+  // Implementation added above an existing file's tests is not test code.
+  reset(seeded);
+  commit("tests", { "src/lib.rs": "fn lib() {}\n#[cfg(test)]\nmod tests {\n}\n" });
+  commit("test(red): impl above the tests", {
+    "src/lib.rs": "fn lib() {}\npub fn cache() -> i32 { 42 }\n#[cfg(test)]\nmod tests {\n}\n",
+  });
+  assert.match(
+    bad("proof", "HEAD", "--test", "src/lib.rs").all,
+    /above its first test declaration/,
+  );
+
+  // The first in-source tests a file gets pass when appended below its code.
+  reset(seeded);
+  commit("test(red): first inline tests", {
+    "src/lib.rs": "fn lib() {}\n#[cfg(test)]\nmod tests {\n#[test]\nfn behavior() {}\n}\n",
+  });
+  ok("proof", "HEAD", "--test", "src/lib.rs");
+
+  reset(seeded);
+  commit("test(red): inline rust test again", {
+    "src/lib.rs": "fn lib() {}\n#[test]\nfn behavior() {}\n",
+  });
   ok("proof", "HEAD", "--test", "src/lib.rs");
 
   // A revised plan's test(update) edits or deletes existing in-source test code.
   commit("test(update): change an inline rust test", {
-    "src/lib.rs": "#[test]\nfn behavior() { assert_eq!(1, 2); }\n",
+    "src/lib.rs": "fn lib() {}\n#[test]\nfn behavior() { assert_eq!(1, 2); }\n",
   });
   ok("proof", "HEAD", "--test", "src/lib.rs");
   commit("test(update): delete an inline rust test", { "src/lib.rs": "fn lib() {}\n" });
@@ -69,13 +101,15 @@ test("proof: test-first commits, test paths, inline tests, and stubs", () => {
   // Files past the pipe buffer.
   let big = "#[cfg(test)]\nmod tests {\n#[test]\nfn behavior() {}\n}\n";
   for (let i = 1; i <= 2000; i++) big += `// padding line ${i} for a file past the pipe buffer\n`;
+  commit("big", { "src/big.rs": "fn big() {}\n" });
+  big = `fn big() {}\n${big}`;
   commit("test(red): large inline rust test", { "src/big.rs": big });
   ok("proof", "HEAD", "--test", "src/big.rs");
   commit("test(update): edit a large inline rust test", {
     "src/big.rs": `${big}// edited at the end\n`,
   });
   ok("proof", "HEAD", "--test", "src/big.rs");
-  reset("HEAD~2");
+  reset("HEAD~3");
 
   commit("test(red): throwing stubs", {
     "src/stub.rs": 'fn stub() -> u32 { match 0 { _ => todo!("later") } }\n',

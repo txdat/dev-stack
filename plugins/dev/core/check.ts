@@ -59,6 +59,47 @@ const additions = (cwd: string, env: Env, commit: string, path: string): string 
       .join(""),
   );
 
+/** Line numbers, in the commit's version of path, of the lines the commit adds to it. */
+const addedLineNumbers = (cwd: string, env: Env, commit: string, path: string): number[] => {
+  const out: number[] = [];
+  const diff = git(["show", "--format=", "--unified=0", commit, "--", path], { cwd, env });
+  for (const l of diff.stdout.split("\n")) {
+    const m = /^@@ -[0-9]+(?:,[0-9]+)? \+([0-9]+)(?:,([0-9]+))? @@/.exec(l);
+    if (!m) continue;
+    const start = Number(m[1]);
+    const count = m[2] === undefined ? 1 : Number(m[2]);
+    for (let i = 0; i < count; i++) out.push(start + i);
+  }
+  return out;
+};
+
+/**
+ * --test exempts a path that does not look like a test, so it is the one way past the non-test-path
+ * block. The claim must be backed by in-source test code: the file existed before the commit, and
+ * every line the commit adds sits at or after the file's first test declaration, so implementation
+ * added above the tests, or a new file mixing both, cannot pass as a test.
+ */
+const inlineTest = (cwd: string, env: Env, commit: string, path: string): void => {
+  if (git(["cat-file", "-e", `${commit}^:${path}`], { cwd, env }).code !== 0)
+    block(
+      `--test path is new in the commit: ${path} (put a new test file under a test path, such as tests/ or a _test. name)`,
+    );
+  const added = addedLineNumbers(cwd, env, commit, path);
+  if (added.length === 0) return;
+  const after = git(["show", `${commit}:${path}`], { cwd, env });
+  const first =
+    after.code === 0 ? after.stdout.split("\n").findIndex((l) => TEST_DECL.test(l)) : -1;
+  if (first < 0)
+    block(
+      `--test path holds no test declaration: ${path} (declare a real stub with --stub, or commit the test)`,
+    );
+  const above = added.filter((n) => n < first + 1);
+  if (above.length > 0)
+    block(
+      `--test path adds lines above its first test declaration (line ${first + 1}): ${path}:${above.join(",")}; only test code may change in a proof commit`,
+    );
+};
+
 const proof = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 => {
   if (argv.length < 2) usage();
   const commit = argv[1] as string;
@@ -81,16 +122,7 @@ const proof = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 
     found = true;
     if (testPath(path)) continue;
     if (tests.includes(path)) {
-      // --test exempts a path that does not look like a test, so it is the one way past the
-      // non-test-path block below. Require the claim to be backed by test code: the commit adds a
-      // test declaration, or the file held one before the commit.
-      const added = hereLines(additions(cwd, env, commit, path));
-      const before = git(["show", `${commit}^:${path}`], { cwd, env });
-      const beforeLines = before.code === 0 ? before.stdout.split("\n") : [];
-      if (!added.some((l) => TEST_DECL.test(l)) && !beforeLines.some((l) => TEST_DECL.test(l)))
-        block(
-          `--test path adds no test code: ${path} (declare a real stub with --stub, or commit the test)`,
-        );
+      inlineTest(cwd, env, commit, path);
       continue;
     }
     if (!stubs.includes(path)) block(`proof touches non-test path: ${path}`);
