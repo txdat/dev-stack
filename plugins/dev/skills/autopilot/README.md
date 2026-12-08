@@ -18,8 +18,10 @@ flowchart TD
   FB -- "no repro, unsupported mechanism, no root-cause fix, containment first" --> STOP1[[stop for the user]]
   RT -- "design-system document, or a shared-environment write" --> STOP1
 
-  ISS -- "plan-backed" --> DF
-  ISS -- "direct edit" --> WT
+  ISS --> FE["fetch Base into origin/Base, before each unit"]
+  FE -- "fetch fails" --> STOP1
+  FE -- "plan-backed" --> DF
+  FE -- "direct edit" --> WT
 
   subgraph PLAN["Step 2: Deliver, plan-backed"]
     DF["design-feature, decided under Decisions: one stack per unit"] --> RS

@@ -11,7 +11,7 @@ Write a plan another agent can implement test-first without inventing behavior. 
 
 ## 1. Understand
 
-Inspect the relevant code, contracts, and conventions; for work from an architecture document's `DC-n`, check the document first under [documents.md](../../rules/documents.md). Pick Base under [CODING.md — Ownership](../../rules/CODING.md#ownership). Name the plan's own Branch after the project's convention.
+Inspect the relevant code, contracts, and conventions; for work from an architecture document's `DC-n`, check the document first under [documents.md](../../rules/documents.md). Pick Base under [CODING.md — Ownership](../../rules/CODING.md#ownership). Name the plan's own Branch after the project's convention, as a new branch under [worktree.md](../../rules/worktree.md).
 
 Resolve the requirement under [design-principles.md — Understand](../../rules/design-principles.md#understand) before writing.
 
