@@ -77,7 +77,7 @@ const USAGE = [
   "review sets Status to the review-feature verdict, ready or needs-changes,",
   "and Spec to its hash of the current spec, and logs the round <k>/<limit>;",
   "code-review logs a review-code verdict the same way; a pass needs a dev-check.js red",
-  "record for each TC of a plan other than Type: config, at a commit between the review",
+  "record for each TC, at a commit between the review",
   "base and the Branch tip. A needs-changes verdict",
   "at or past the limit stops the plan. The limit starts at 3; resume at or past the limit sets it to the current round plus 3.",
   "autopilot records in the stack's log that run-stack --auto-approve drives the",

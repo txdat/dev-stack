@@ -37,17 +37,17 @@ flowchart TD
   end
 
   subgraph DIRECT["Step 2: Deliver, direct edit"]
-    WT["worktree and branch per unit from origin/Base, whatever the checkout"] --> EX["direct-edit chunk by Type: fix or feature, test(red) then change; refactor, test(baseline) then change; config, change and a check; docs, change alone; checks at its tip"]
-    EX --> MCK["main agent: dev-check.js sequence, and red on each proof or the config check"]
+    WT["worktree and branch per unit from origin/Base, whatever the checkout"] --> EX["direct-edit chunk by Type: fix or feature, test(red) with any stubs then change; refactor, test(baseline) then change; config, change and a check; docs, change alone; checks at its tip"]
+    EX --> MCK["main agent, for a direct edit with a Type: dev-check.js sequence, the diff of each --test path, and red on each proof or the config check"]
     MCK --> PRV["main agent: any review the project's instructions require, in a fresh subagent"]
     PRV --> RCH["review-change on the branch"]
-    RCH -- "NEEDS CHANGES" --> FIX["review-fixes chunk: test(red) then fix for code-behavior findings, test(update) for test-only ones; checks at its tip"]
-    FIX --> RRE["review-change re-review: prior findings and the diff of the repair"]
+    RCH -- "NEEDS CHANGES" --> FIX["review-fixes chunk: test(red) then fix for code-behavior findings, test(update) for test-only ones, a config commit on config; a rebuild while unpushed when a new commit cannot fix it; checks at its tip"]
+    FIX --> MCK2["main agent's checks again"] --> RRE["review-change re-review: prior findings and the diff of the repair"]
     RRE -- "NEEDS CHANGES below the round limit" --> FIX
     MCK -- "check failure or missing proof: fix attempt" --> EX
     PRV -- "blocking findings below the round limit: repair, then re-review" --> EX
     PRV -- "blocking findings at the round limit" --> STOP2
-    FIX -- "reported check failure or missing proof: fix attempt" --> FIX
+    MCK2 -- "check failure or missing proof: fix attempt" --> FIX
     FIX -- "returns options: decided under Decisions" --> FIX
     EX -- "needs a file outside its exclusive files: narrower change" --> EX
     RCH -- PASS --> PUB
