@@ -57,7 +57,7 @@ The subagent runs on the model and effort in the frontmatter of the row's skill.
    | 4 | The change is not contained under [scope.md](../../rules/scope.md) | plan-backed |
    | 5 | Otherwise | direct edit |
 
-   A direct edit gets a Type, which decides its proof under [Deliver](#2-deliver). A bug is `fix`. A non-bug is `feature` for new or changed behavior, `refactor` for a code change that keeps behavior, or `config` for a change only to config files. A docs change has no Type.
+   A direct edit gets a Type, which decides its proof under [Deliver](#2-deliver). A bug is `fix`. A non-bug is `feature` for new or changed behavior, `refactor` for a code change that keeps behavior, or `config` for a config change under [plan-verification.md](../../rules/plan-verification.md). A docs change has no Type.
 
 6. **Issue.** Without an input issue, run create-issue once, at the first unit, with each of the input's units: its requirement, or for a bug its problem and expected outcome, as the input states them. Add the first unit's `Triage` section and, for a bug, its diagnosis evidence, and use its `#N` from here on. Give every other `Triage` section, with a later bug's diagnosis evidence, in the report. With an input issue, give every `Triage` section in the report.
    - The `Triage` section gives the kind with its reason, the route with the row that decided it, a direct edit's Type, and the edit points.
