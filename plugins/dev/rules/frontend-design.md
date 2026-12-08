@@ -6,7 +6,7 @@ This file is guidance for UI work. The agent doing the work decides how to apply
 
 - Use the project's existing design system, components, layout grid, and density. When the project has none but depends on a component library, build with that library before writing new components.
 - Before designing a new view, read the project's existing screens.
-- For a new view, or a change the existing screens do not already decide, pick the audience, the primary task, the information hierarchy, and any material visual direction from the existing screens and the requirement. Ask the user only when a material product choice is open and blocks the work. Under autopilot, decide open choices under [autopilot — Decisions](../skills/autopilot/decisions.md).
+- For a new view, or a change the existing screens do not already decide, pick the audience, the primary task, the information hierarchy, and any material visual direction from the existing screens and the requirement. Ask the user only when a material product choice is open and blocks the work. Under autopilot, the planner or autopilot's main agent decides an open choice under [autopilot — Decisions](../skills/autopilot/decisions.md); a chunk returns it unresolved.
 - For each new view, name its mode, which sets how far the design goes beyond the platform's conventions:
   - **Operate**, such as an app screen, dashboard, or settings: standard controls and navigation, and accent color only on the primary action, links, selection, and state;
   - **Read**, such as documentation or an article: body text at least 16 px on the web;

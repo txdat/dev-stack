@@ -17,7 +17,7 @@ Issue: #N|none
 | `draft` | the design skill when it creates the document, `doc-review` with `needs-changes`, or the user returning an approved document for a change |
 | `ready` | `node $DEV_LIB/bin/dev-stack.js doc-review <document> ready`, which the main agent runs on a passing review |
 | `approved` | the user only, from `ready` |
-| `executed` | a runbook only: the main agent, from `approved`, under [review-infra.md — After execution](../skills/review-infra/SKILL.md#after-execution) |
+| `executed` | a runbook only: the main agent, from `approved`, after [review-infra](../skills/review-infra/SKILL.md)'s after-execution audit, under [Runbook](#runbook) |
 
 `Spec:` starts as `-` and holds the hash of the document without its `Status:` and `Spec:` lines, line-ending carriage returns, and trailing blank lines. `doc-review` sets it, or resets it to `-` with `needs-changes`; an agent may also reset a draft's `Spec:` to `-`.
 
@@ -44,6 +44,8 @@ The gate never checks a shell command against documents, as they are tracked fil
 A runbook lives at `docs/runbook/<issue>_<slug>/rb.md`; its section heading is a `## ` line. Its execution record is the `log` beside it, which is never committed. Before the `log`'s first entry, the main agent runs `git check-ignore -q <log>`; when that fails, it adds `/docs/runbook/*/log` to the file `git rev-parse --git-path info/exclude` names. No gate verifies it.
 
 The `log` takes `EX-n` entries, appended with an edit tool, only while the runbook is `approved` or `executed`. Before appending an after-execution audit's `EX-n` entry or setting `executed`, the main agent runs `doc-check`; on exit 1 or a Status below `approved`, it appends nothing to the `log` and never sets `executed`.
+
+The main agent sets `executed` only when the audit's `EX-n` entry states that every criterion holds and no work remains.
 
 ## Architecture
 
