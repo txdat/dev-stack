@@ -37,6 +37,7 @@ import {
   planMentions,
   statusRank,
 } from "./plan-lib.ts";
+import { proofOrder } from "./proof.ts";
 import { bashPostCheck, recordGuard } from "./record-guard.ts";
 import { basename, dirname, git, isFile, isLink, readBytes } from "./sys.ts";
 import { mainRoot } from "./utils.ts";
@@ -506,8 +507,7 @@ class Gate {
    */
   proofKind(plan: string): Proof {
     const type = this.field(plan, "Type");
-    if (/^refactor$/i.test(type))
-      return { re: /^test\(baseline\):/, what: "'test(baseline):'" };
+    if (/^refactor$/i.test(type)) return { re: /^test\(baseline\):/, what: "'test(baseline):'" };
     if (/^config$/i.test(type)) return { re: undefined, what: "implementation" };
     return { re: /^test\(red\):/, what: "'test(red):'" };
   }
@@ -534,24 +534,7 @@ class Gate {
       { cwd: this.tree, env: this.lib.env },
     );
     if (r.code !== 0) return "none";
-    const subjects = rowsOf(r.stdout);
-    let proofs = 0;
-    let waiting = false;
-    let seen = false;
-    let bad = false;
-    for (const s of subjects) {
-      if (/^test\(update\):/.test(s)) continue;
-      if (re.test(s)) {
-        if (waiting) bad = true;
-        proofs++;
-        waiting = true;
-        seen = true;
-        continue;
-      }
-      if (!seen) bad = true;
-      waiting = false;
-    }
-    return proofs < 1 ? "none" : waiting || bad ? "order" : "ok";
+    return proofOrder(rowsOf(r.stdout), re);
   }
 
   /** Plan's reviewed SHA holds its proof after base, as review-code checked. */

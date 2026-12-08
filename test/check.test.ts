@@ -452,3 +452,109 @@ test("red: a TC test reruns at its proof commit", () => {
     /unknown proof commit/,
   );
 });
+
+test("sequence: a direct edit's commits prove its Type test-first", () => {
+  const { ok, bad, commit, reset, dir } = setup();
+  const base = git(dir, "rev-parse", "HEAD");
+  const seq = (type: string, ...extra: string[]) => ["sequence", base, "--type", type, ...extra];
+
+  bad(...seq("feature"));
+  commit("test(red): adds", { "tests/a_test.sh": "test a\n" });
+  assert.match(bad(...seq("feature")).all, /out of sequence/);
+  commit("feat: adds", { "src/a.txt": "a\n" });
+  assert.match(ok(...seq("feature")).out, /PASS feature sequence/);
+  // A refactor opens with a baseline, so a test(red) first is not one.
+  assert.match(bad(...seq("refactor")).all, /opens with a 'test\(baseline\):'/);
+
+  // Implementation commits change no test file; a test change goes in test(update).
+  commit("feat: more", { "src/a.txt": "b\n", "tests/a_test.sh": "test b\n" });
+  assert.match(bad(...seq("fix")).all, /changes test files: tests\/a_test\.sh/);
+  reset("HEAD~1");
+  commit("test(update): sharpen", { "tests/a_test.sh": "test b\n" });
+  ok(...seq("fix"));
+  // A proof or test(update) commit passes the proof check.
+  commit("test(update): smuggle", { "src/a.txt": "c\n" });
+  assert.match(bad(...seq("fix")).all, /non-test path: src\/a\.txt/);
+  reset(base);
+
+  // Refactor: baseline, the change, then a test(red) proving a review fix.
+  commit("test(baseline): keeps", { "tests/b_test.sh": "keep b\n" });
+  commit("refactor: split", { "src/b.txt": "b\n" });
+  commit("test(red): review fix", { "tests/c_test.sh": "fix c\n" });
+  commit("fix: review fix", { "src/b.txt": "c\n" });
+  ok(...seq("refactor"));
+  assert.match(bad(...seq("feature")).all, /no 'test\(red\):'|out of sequence/);
+  // test(update) never changes a baseline test file.
+  commit("test(update): edit the baseline", { "tests/b_test.sh": "keep b changed\n" });
+  assert.match(bad(...seq("refactor")).all, /changes a baseline test file/);
+  reset(base);
+
+  // A baseline's in-source test lines stay at HEAD.
+  commit("lib", { "src/lib.rs": "fn lib() {}\n" });
+  const libBase = git(dir, "rev-parse", "HEAD");
+  commit("test(baseline): inline", { "src/lib.rs": "fn lib() {}\n#[test]\nfn keeps() {}\n" });
+  commit("refactor: rename", { "src/lib.rs": "fn lib2() {}\n#[test]\nfn keeps() {}\n" });
+  ok("sequence", libBase, "--type", "refactor", "--test", "src/lib.rs");
+  commit("refactor: drop", { "src/lib.rs": "fn lib2() {}\n#[test]\nfn changed() {}\n" });
+  assert.match(
+    bad("sequence", libBase, "--type", "refactor", "--test", "src/lib.rs").all,
+    /changes test files: src\/lib\.rs/,
+  );
+  reset(base);
+
+  // Config: no proof commit, only config files.
+  commit("config: enable the cache", { "config.json": '{"cache":true}\n', Dockerfile: "FROM x\n" });
+  ok(...seq("config"));
+  commit("config: and code", { "src/cache.ts": "export const c = 1;\n" });
+  assert.match(bad(...seq("config")).all, /not config: src\/cache\.ts/);
+  reset("HEAD~1");
+  commit("test(red): a config test", { "tests/c_test.sh": "x\n" });
+  assert.match(bad(...seq("config")).all, /has no proof commit/);
+  bad("sequence", base, "--type", "docs");
+});
+
+test("red --type: a direct edit's test or check runs without a plan", () => {
+  const { ok, bad, commit, dir } = setup();
+  const base = git(dir, "rev-parse", "HEAD");
+  const runner = 'echo "test: adds"; grep -q add src/a.txt\n';
+  commit("test(red): adds", { "tests/a_test.sh": runner });
+  const red = git(dir, "rev-parse", "HEAD");
+  const cmd = ["--", "sh", "tests/a_test.sh"];
+  assert.match(
+    ok("red", red, "--type", "feature", "--expect", "test: adds", ...cmd).out,
+    /PASS .*fails/,
+  );
+  // The output must name the test, and a test(red) test must fail at its commit.
+  assert.match(
+    bad("red", red, "--type", "fix", "--expect", "other", ...cmd).all,
+    /never names other/,
+  );
+  commit("feat: adds", { "src/a.txt": "add\n" });
+  assert.match(
+    bad("red", "HEAD", "--type", "feature", "--expect", "test: adds", ...cmd).all,
+    /not a test\(red\) commit/,
+  );
+  // A feature never proves with a baseline; a refactor's baseline must pass at its commit.
+  commit("test(baseline): keeps", {
+    "tests/b_test.sh": 'echo "test: keeps"; grep -q add src/a.txt\n',
+  });
+  const keep = ["--", "sh", "tests/b_test.sh"];
+  bad("red", "HEAD", "--type", "feature", "--expect", "test: keeps", ...keep);
+  assert.match(
+    ok("red", "HEAD", "--type", "refactor", "--expect", "test: keeps", ...keep).out,
+    /baseline test passes/,
+  );
+  // Without a plan, red writes no stack log.
+  assert.ok(!fs.existsSync(`${dir}/docs/plans`));
+  bad("red", red, "--type", "feature", ...cmd);
+  bad("red", red, "--type", "feature", "--plan", "x", "--expect", "test: adds", ...cmd);
+
+  // Config: the check fails where the branch leaves base and passes at HEAD.
+  const check = ["--", "grep", "-q", "add", "src/a.txt"];
+  assert.match(ok("red", base, "--type", "config", ...check).out, /fails at .* and passes at/);
+  assert.match(
+    bad("red", red, "--type", "config", "--", "true").all,
+    /passes at .* before the change/,
+  );
+  assert.match(bad("red", base, "--type", "config", "--", "false").all, /fails at HEAD/);
+});
