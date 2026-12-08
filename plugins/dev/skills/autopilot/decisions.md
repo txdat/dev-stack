@@ -20,5 +20,6 @@ Stop for the user only when:
 - a bug does not reproduce, its mechanism stays unsupported, no fix option removes the root cause, or ongoing impact puts containment first;
 - the requested change itself would write to a shared environment outside Git; a live operation that only remediates after the fix is a follow-up;
 - an input no source has is missing ([Handoffs](SKILL.md#handoffs));
+- the fetch of Base before a unit's delivery fails, so no draft PR can target Base;
 - review-change finds that a direct edit holds more than one unit of work, which no review-fixes chunk can split;
 - an approved plan's AC, TC, PC, or step cannot be met or followed as written, or it needs a contract from below, and `auto-reopen` refuses it.

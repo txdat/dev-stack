@@ -63,7 +63,9 @@ The subagent runs on the model and effort in the frontmatter of the row's skill.
 
 ## 2. Deliver
 
-**Plan-backed.** Run design-feature with the current unit's requirement, the issue, and for a bug `Type: fix` with the proposal and its regression patch. It decides its own questions under [Decisions](decisions.md) and returns one stack per unit of work it finds ([plan-spec.md — Split PRs](../../rules/plan-spec.md#split-prs)); a question it returns is a stop under Decisions. Keep it for run-stack's revise steps.
+Before delivering each unit, run `git fetch origin +refs/heads/<Base>:refs/remotes/origin/<Base>`, so `origin/<Base>` exists. When it fails, stop under [Decisions](decisions.md): a draft PR needs Base on `origin`.
+
+**Plan-backed.** Run design-feature with the current unit's requirement, the issue, and for a bug `Type: fix` with the proposal and its regression patch. Pass design-feature, as taken, each branch an earlier unit of this input created. It decides its own questions under [Decisions](decisions.md) and returns one stack per unit of work it finds ([plan-spec.md — Split PRs](../../rules/plan-spec.md#split-prs)); a question it returns is a stop under Decisions. Keep it for run-stack's revise steps.
 
 For each stack in the order design-feature returns them, run [run-stack](../run-stack/SKILL.md) `<root> --auto-approve`. It publishes that stack as draft PRs and removes its worktrees once every plan is `reviewed`. Each stack is its own unit of work, which triage did not split out; it keeps the current unit's `Triage` section and route and is not triaged again.
 
@@ -73,7 +75,9 @@ Plan-backed delivery also handles these cases:
 - For a change in the third column of the [plan-changes.md](../../rules/plan-changes.md) table on an approved plan, pass the choice to the planner, which revises an unapproved plan above it or writes a new plan ([plan-stacks.md — Reshape](../../rules/plan-stacks.md#reshape)). Then rerun run-stack.
 - When run-stack ends with a plan stopped under [plan-changes.md](../../rules/plan-changes.md), apply [Decisions](decisions.md), and pass each choice, labeled as autopilot's, to run-stack's revise step under [Resume](resume.md)'s revise rules. Then rerun run-stack; [Finish](#3-finish)'s stop applies only when Decisions stops.
 
-**Direct edit.** Whatever branch the checkout is on, create a worktree for each unit and link its dependencies under [worktree.md](../../rules/worktree.md). Name it `<issue>_<slug>`, on a branch named by the project's convention, with target `origin/<Base>` (local Base without one); its slug and branch must differ from earlier units'. Delegate the change with the edit points and test files from triage's Locate step as its exclusive files, and commits on that branch.
+**Direct edit.** Whatever branch the checkout is on, create a worktree for each unit and link its dependencies under [worktree.md](../../rules/worktree.md). Name it `<issue>_<slug>`, on a branch named by the project's convention, with target `origin/<Base>`. Delegate the change with the edit points and test files from triage's Locate step as its exclusive files, and commits on that branch.
+
+When the worktree is created, its branch must exist neither locally nor on `origin`, checked with `git ls-remote --exit-code --heads origin <branch>`; when it exists, the main agent picks another name under the convention. Its slug must differ from earlier units' of this input. A resume reuses the worktree and branch instead.
 
 The run never commits to the checkout's branch or carries its uncommitted changes; a user who wants the change on that branch names it as Base.
 
@@ -120,7 +124,7 @@ On a stop, write a [handoff](../handoff/SKILL.md) recording the input, the optio
 - for a plan-backed run, each stack's root plan path, marking the roots run-stack has not run on, or, before any plan is saved, the planner's open questions with their options;
 - for a direct edit, its edit points and test files, worktree, branch, any PR, its review-change round, and its open blocking findings with their evidence;
 - for a resume's failed `remove` or `git branch -m`, that step, whether `remove` succeeded, and the route as plan-backed by the user's answer;
-- for a split input, the issue's `#N`, the undelivered units, and each delivered unit's worktree, branch, and PR;
+- for a split input, the issue's `#N`, the undelivered units, and each delivered unit's worktree, branches, and PRs;
 - after a route switch on resume, any kept `<branch>-direct` branch and any draft PR the direct edit opened.
 
 Report:
