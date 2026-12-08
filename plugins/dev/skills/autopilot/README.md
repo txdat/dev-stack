@@ -35,7 +35,7 @@ flowchart TD
   end
 
   subgraph DIRECT["Step 2: Deliver, direct edit"]
-    WT["worktree and branch from a protected checkout"] --> EX["direct-edit chunk: code, failing test then change; docs or config, change alone; checks at its tip; for code, the test fails without the change"]
+    WT["worktree and branch per unit from origin/Base, whatever the checkout"] --> EX["direct-edit chunk: code, failing test then change; docs or config, change alone; checks at its tip; for code, the test fails without the change"]
     EX --> PRV["main agent: any review the project's instructions require, in a fresh subagent"]
     PRV --> RCH["review-change on the branch"]
     RCH -- "NEEDS CHANGES" --> FIX["review-fixes chunk: for code-behavior findings, failing test, then fix; checks at its tip; each new test fails without its fix"]
