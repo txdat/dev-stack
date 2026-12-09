@@ -9,6 +9,10 @@ effort: medium
 
 Use for changed service boundaries, communication patterns, or cross-system integrations; ordinary features use [design-feature.md](../design-feature/SKILL.md). Assess impact under [CODING.md — Impact](../../rules/CODING.md#impact).
 
+When the task carries a grill-me brief, take it under [grill-me — Using the brief](../grill-me/SKILL.md#4-using-the-brief). Its Constraints and non-goals go into `Goal and Constraints`, its Outcomes into `SC-n`, and its Definitions into the `SC-n` and `CT-n` that depend on them.
+
+When the brief holds an architecture decision the user chose, it becomes the recommended `OP-n`, with the options grill-me compared, among them a simpler starting system, as the other `OP-n`. Each other decision or Technical choices entry the user chose goes into `Goal and Constraints` or the `CT-n` it shapes. Ask the deferred questions grill-me — Using the brief requires before writing the document.
+
 Write `docs/architecture/<issue>_<slug>.html` with the header [documents.md](../../rules/documents.md) gives, in the language [artifact.md — Naming and language](../../rules/artifact.md#naming-and-language) prescribes, with these sections:
 
 - **`Goal and Constraints`:** current pain, affected boundaries, and each measurable success criterion as `SC-n`, with its baseline or the `PH-n` that establishes it.

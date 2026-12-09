@@ -2,6 +2,19 @@
 
 All notable changes to the `dev` plugin are recorded here. Versions follow the plugin manifests.
 
+## [1.0.2] - 2026-12-09
+
+### Changed
+
+- **grill-me asks every open choice that matters:** it asks each open definition, each decision `plan-spec.md — Decisions` gives the user, and each technical choice with two or more viable options that shapes the architecture, the database (schema, indexes, queries, transactions, consistency), a contract, a dependency, concurrency behavior, or code outside one module. It decides every other choice and lists it in the brief's Technical choices.
+- **grill-me questions:** one question per turn, or up to four independent ones; each offers two to four options, the narrowest among them, compared in a tradeoff table with a recommendation.
+- **grill-me stops only when settled:** it writes no brief while a question stays open. A deferral means decide later: the next step asks the user again, or decides it under autopilot.
+- **grill-me brief:** adds Definitions, Outcomes, Technical choices, and Next step, and a "no change" route.
+
+### Added
+
+- **Using the brief:** `grill-me — Using the brief` owns how a next step takes a brief: the user's answers are not asked again, deferred questions are asked before the step relies on them, and an answer shown to rest on a false premise goes back to the user. design-feature, design-system, design-infra, and fix-bug link to it and map the brief into their own artifacts; the planner follows it under autopilot.
+
 ## [1.0.1] - 2026-12-09
 
 ### Fixed

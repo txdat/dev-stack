@@ -9,6 +9,8 @@ effort: high
 
 Use for migrations, deployments, DNS, IaC, and database operations within established boundaries; architecture changes use [design-system.md](../design-system/SKILL.md). The lane is design → review → the user's approval → the user's execution → after-execution audit. This skill writes a runbook from read-only live-state checks; it never mutates infrastructure.
 
+When the task carries a grill-me brief, take it under [grill-me — Using the brief](../grill-me/SKILL.md#4-using-the-brief). Its Outcomes go into `SC-n`, its Definitions into the `SC-n` and gates that depend on them, and its Constraints and non-goals and each decision or Technical choices entry the user chose bound the phases. Ask the deferred questions grill-me — Using the brief requires before writing the runbook; one the user defers again becomes an `OQ-n` citing the `PH-n` it blocks.
+
 Write `docs/runbook/<issue>_<slug>/rb.md` with its `# ` title and the header [documents.md](../../rules/documents.md) gives, in the language [artifact.md — Naming and language](../../rules/artifact.md#naming-and-language) prescribes. Declare each ID at the start of a line in its section, outside code fences; write the phase template unfenced.
 
 - **`## Success Criteria`:** each measurable criterion as `SC-n` with its read-only verification command.
