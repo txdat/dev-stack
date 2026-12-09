@@ -25,7 +25,7 @@ Classify each answer:
 - Accept an answer the task attributes to autopilot as decided, and record it as `by autopilot`.
 - Treat any other answer as missing.
 
-When the task says you decide for the user under [autopilot — Decisions](../skills/autopilot/decisions.md), decide each question the user's answers leave open under that section instead of returning it, and record it as that section directs. Return each decision with its options and each wider option as a follow-up; return as a question only one that section stops on.
+When the task says you decide for the user under [autopilot — Decisions](../skills/autopilot/decisions.md), decide each question the user's answers leave open under that section instead of returning it, and record it as that section directs. This includes each question [grill-me — Using the brief](../skills/grill-me/SKILL.md#4-using-the-brief) hands to autopilot. Return each decision with its options and each wider option as a follow-up; return as a question only one that section stops on.
 
 A split, merge, insert, or drop of saved plans you decide needs the main agent's `dev-stack.js renumber` or `drop` ([plan-stacks.md — Reshape](../rules/plan-stacks.md#reshape)): return the commands it needs and stop; the main agent runs them and resumes you.
 
