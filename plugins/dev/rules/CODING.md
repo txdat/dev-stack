@@ -10,6 +10,8 @@ Verify changed calls, fields, imports, and assumptions against actual definition
 
 Report inspected facts, inference, and unrun checks distinctly, with decisive file locations or command results and no secrets.
 
+A claim that a change makes code faster or lighter on resources must cite a measurement of the same workload before and after, such as a benchmark or a timed run. Without one, report the claim as unverified.
+
 ## Tests
 
 Tests assert required observable behavior; never special-case test inputs or replace behavior with canned results. Plan-backed work adds test-first proof under [plan-verification.md](plan-verification.md).

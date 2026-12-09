@@ -1,6 +1,8 @@
 # Pi Delegation (`swarm`)
 
-Use `swarm` for same-harness delegation on Pi: it is this harness's subagent mechanism, so [artifact.md — Review](artifact.md#review)'s "no subagent available" fallback never applies while pi-swarm is loaded. Pi delegation requires pi-swarm 0.2.1 or later, where a post that names a member whose turn ended wakes it.
+Use `swarm` for same-harness delegation on Pi: it is this harness's subagent mechanism. This rule authorizes `swarm` without `/swarm` for each delegation the dev skills and rules call for. [artifact.md — Review](artifact.md#review)'s "no subagent available" fallback applies only when `swarm` is unavailable or the user asks not to use it.
+
+Pi delegation requires pi-swarm 0.3.5 or later, whose waiting guidance matches [Workers](#workers).
 
 ## Models
 
@@ -8,12 +10,13 @@ Use `swarm` for same-harness delegation on Pi: it is this harness's subagent mec
 | --- | --- |
 | `planner`, `executor`, and any other role or step that edits code or commits | `opencode-go/deepseek-v4.1-flash` |
 | `plan-reviewer`, `code-reviewer`, `inspector`, and any other role or step that reviews | `opencode-go/glm-5.3-flash` |
-| Every other role or step | `opencode-go/mimo-v2.6-flash` |
+| Every other role or step | `opencode-go/hy4-flash` |
 
 - Pass the row's model as `model` in `swarm(action="add")`, unless the user names another entry from `swarm(action="models")`.
 - A role or step claimed by two rows takes the earlier row.
 - When a spawn or a turn fails on that model, retry with `opencode-go/deepseek-v4.1-flash`, then `deepseek/deepseek-flash`, and report the model that ran.
-- Every worker must run at thinking level `high`. `swarm` takes no effort argument, so a worker resolves `defaultThinkingLevel` from `settings.json`, which must set it to `high`.
+- Every worker must run at thinking level `high`. `swarm` takes no effort argument, so set `workerThinkingLevel: "high"` in `pi-swarm.json`. Without it, a worker takes `defaultThinkingLevel` from `settings.json`, which must then be `high`.
+- `pi-swarm.json` must set `workerExtensions: "load"`, so each worker loads the dev extension with its rules and gates; the default `"none"` leaves a worker ungated.
 
 ## Workers
 
@@ -24,13 +27,14 @@ Use `swarm` for same-harness delegation on Pi: it is this harness's subagent mec
   - the agent file (`$DEV_LIB/agents/<role>.md`), the phase skill path (`$DEV_LIB/skills/<phase>/SKILL.md`), and [CODING.md](CODING.md), where the role has them;
   - the plan path, as `docs/plans/<issue>_<slug>/pr<N>.spec.md`: the gate reads the plan the latest message names, and the `brief` is that message;
   - inputs, exclusive files, delegated commits, off-limits actions, and expected return;
-  - that the worker's result post must open with a mention of the member that spawned it: `@coordinator` for the main agent's workers.
-- Coordinate on the board, which is where a worker's result arrives: `post_message` to post, `read_board` to collect results, `swarm_wait` to park instead of ending a turn. The main agent, the board member `coordinator`, posts `[done]` when the run ends.
-- `swarm_wait` parks with `mentions_only: true` by default, which wakes a member only on a post that mentions it or `@all`. A result post without the mention wakes only a member parked with `mentions_only: false`.
+  - that the worker's result post must mention the member that spawned it: `@coordinator` for the main agent's workers.
+- Coordinate on the board, which is where a worker's result arrives: `post_message` to post, `read_board` to collect results, `swarm_wait` to park. The main agent, the board member `coordinator`, posts `[done]` when the run ends.
+- `swarm_wait` defaults to `mentions_only: true`, under which only a post that mentions the member, its group prefix, or `@all` wakes it. A result post without the mention wakes only a member parked with `mentions_only: false`.
+- `swarm_wait` returns at once, with the posts after `since` that would wake the member, or with `parked`. On `parked`, end the turn; the next post that wakes the member starts a new turn.
 - While the main agent waits on the result of a worker it spawned, it parks with `swarm_wait({ since })`, so only a post that mentions it or `@all` wakes it. When it wakes for another reason, such as the user's prompt, and the awaited result has not arrived, it reads the board from `since`. A post from that worker that lacks the mention counts as its result.
 - A reviewer waiting on its own child parks with `swarm_wait({ since, mentions_only: false })`, since no user prompt wakes it. When the post that woke it is not the awaited result, it parks again from the latest post it read.
 - Keep each post a summary: name commit SHAs, file paths, and earlier posts by `#seq`. Point to a log or diff by its path instead of pasting it: every member that reads the board carries the post in its context.
 - Call `read_board` with `since`, the `#seq` of the last post read, and a small `limit`, never rereading posts already handled. A `since` read returns the oldest posts after `since`, so while a read returns `limit` posts, read again from its last `#seq`.
-- A worker that expects another round posts its result, then calls `swarm_wait` in the same turn and never ends the turn unparked: the park is the worker's own hand-over to the next mention.
-- A worker that ends its turn unparked leaves its next round to the runtime's post observer, which reaches only a live member. A reload re-parks it at the last post it could see, so a mention posted while its session was down never wakes it.
-- Keep `planner`, `plan-reviewer`, and `code-reviewer` workers alive across rounds by messaging them on the board, where a worker that parked in `swarm_wait` wakes on the mention; `kill` workers only after their work lands or the run ends.
+- A worker that expects another round posts its result and ends its turn. The runtime parks a worker that settles idle without a park with `mentions_only: true` from the board's latest post, so the next mention wakes it without a trailing `swarm_wait`.
+- A reload returns each live worker as stopped; the next post that would wake it revives it with its conversation.
+- Keep `planner`, `plan-reviewer`, and `code-reviewer` workers alive across rounds by messaging them on the board, where a parked worker wakes on the mention; `kill` workers only after their work lands or the run ends.

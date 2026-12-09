@@ -25,15 +25,25 @@ process.env["GIT_AUTHOR_NAME"] = "dev-test";
 process.env["GIT_AUTHOR_EMAIL"] = "dev-test@example.test";
 process.env["GIT_COMMITTER_NAME"] = "dev-test";
 process.env["GIT_COMMITTER_EMAIL"] = "dev-test@example.test";
+// Every scratch directory made here is removed when the test process exits, so repeated runs do
+// not fill /tmp.
+const scratch: string[] = [];
+process.on("exit", () => {
+  for (const dir of scratch) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+/** A fresh directory under /tmp, its realpath, removed at exit. */
+export const tmp = (prefix: string): string => {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join("/tmp", `${prefix}.`)));
+  scratch.push(dir);
+  return dir;
+};
+
 // Git's default excludes file is under XDG_CONFIG_HOME; the user's must decide nothing here.
-process.env["XDG_CONFIG_HOME"] = fs.mkdtempSync("/tmp/dev-test-xdg.");
+process.env["XDG_CONFIG_HOME"] = tmp("dev-test-xdg");
 // Every child, such as a dev CLI a shell command runs, keeps worktrees out of ~/wt; a test
 // passes its own AI_WORKTREES_ROOT to in-process runs.
-process.env["AI_WORKTREES_ROOT"] = fs.mkdtempSync("/tmp/dev-test-worktrees.");
-
-/** A fresh directory under /tmp, its realpath. */
-export const tmp = (prefix: string): string =>
-  fs.realpathSync(fs.mkdtempSync(path.join("/tmp", `${prefix}.`)));
+process.env["AI_WORKTREES_ROOT"] = tmp("dev-test-worktrees");
 
 export type Ran = { code: number; out: string; err: string; all: string };
 
