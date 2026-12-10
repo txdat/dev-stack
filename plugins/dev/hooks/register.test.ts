@@ -163,9 +163,9 @@ test("reads run mid-turn and writes wait for the turn", async ($, on) => {
 });
 
 test("multi-line output starts below the plugin name the engine labels it with", async ($, on) => {
-  engine(on, result("pr1 🟦 reviewed\n└─ pr2 🔷 approved"));
+  engine(on, result("pr1 ■ reviewed\n└─ pr2 ◇ approved"));
   const out = await $.command.run(typed("dev-stack-next", PLAN));
-  expect(out.text).toBe("\npr1 🟦 reviewed\n└─ pr2 🔷 approved");
+  expect(out.text).toBe("\npr1 ■ reviewed\n└─ pr2 ◇ approved");
 });
 
 test("one-line output stays on the label line", async ($, on) => {
