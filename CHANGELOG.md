@@ -2,6 +2,12 @@
 
 All notable changes to the `dev` plugin are recorded here. Versions follow the plugin manifests.
 
+## [1.0.6] - 2026-12-10
+
+### Added
+
+- **Pseudo code:** `artifact.md — Pseudo code` allows pseudo code only for a `CT-n` whose semantics depend on ordering, atomicity, or concurrency, or a `DD-n` that chooses an algorithm. The prose states every obligation the pseudo code shows. design-system gives its `<pre class="pseudo">` format, plan-schema allows it after a DD's fields, review-system and review-feature block on pseudo code that contradicts its prose, adds an obligation, or is used where it is not allowed, review-feature also blocks a plan's pseudo code that copies a `CT-n`'s, and review-code treats a difference from a DD's pseudo code alone as no departure.
+
 ## [1.0.5] - 2026-12-10
 
 ### Added

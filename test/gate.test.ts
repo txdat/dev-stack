@@ -1075,6 +1075,15 @@ test("schema fields: review-feature requires each AC, TC, and DD's fields", () =
       "",
     ],
     [
+      "a fenced pseudo code block after a DD's fields passes",
+      g(
+        fullAc,
+        fullTc,
+        "DD-1 — reject at the API\n  Options: API or UI | Choice: API, by the user | Why: one point\n```\nreject(req):  // AC-9 and Why: here are not parsed\n  if !valid(req): return 400\n```",
+      ),
+      "",
+    ],
+    [
       "bulleted fields pass",
       g(
         `- ${ac}\n  - Source: requirement\n  - Success: it holds\n  - Failure: it does not`,
