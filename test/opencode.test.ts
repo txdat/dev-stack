@@ -277,6 +277,7 @@ test("the rules reach the system prompt once, naming $DEV_LIB", async () => {
   assert.ok(system[0]?.text.startsWith(`$DEV_LIB is ${PLUGIN}:`), system[0]?.text.slice(0, 80));
   assert.ok(system[0]?.text.includes(`Contents of ${PLUGIN}/rules/CORE.md:`));
   assert.ok(system[0]?.text.includes(`Contents of ${PLUGIN}/rules/CODING.md:`));
+  assert.ok(system[0]?.text.includes("# OpenCode Delegation (`subagent`)"));
   await context(h, system);
   assert.equal(system.length, 1, "the rules were added twice");
 });

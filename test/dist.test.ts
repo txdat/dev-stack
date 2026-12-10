@@ -62,6 +62,10 @@ test("the build emits JavaScript and copies the plugin's files", () => {
   assert.ok(!all.includes("rules/agy-swarm.md"), "dist/dev excludes Antigravity-only agy-swarm.md");
   assert.ok(!all.includes("rules/codex-agents.md"), "dist/dev excludes Codex-only codex-agents.md");
   assert.ok(all.includes("rules/pi-swarm.md"), "dist/dev keeps the Pi delegation rule");
+  assert.ok(
+    all.includes("rules/opencode-agents.md"),
+    "dist/dev keeps the OpenCode delegation rule",
+  );
   for (const want of [
     ".claude-plugin/plugin.json",
     "hooks/hooks.json",

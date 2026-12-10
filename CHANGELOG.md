@@ -2,6 +2,16 @@
 
 All notable changes to the `dev` plugin are recorded here. Versions follow the plugin manifests.
 
+## [1.0.4] - 2026-12-10
+
+### Added
+
+- **OpenCode delegation:** `rules/opencode-agents.md` gives `subagent` each role's model, with the model's effort variant where it lists one, and states the handoff a fresh child needs. It covers the background result and the `sessionID` follow-up, and that the built-in `general` agent runs a reviewer's child reviews itself. The OpenCode adapter injects the rule; the Antigravity and Codex builds drop it.
+
+### Changed
+
+- **README:** OpenCode's agent model and effort row names `rules/opencode-agents.md`, and the Agents paragraph gives OpenCode its own delegation rule.
+
 ## [1.0.3] - 2026-12-10
 
 ### Added
