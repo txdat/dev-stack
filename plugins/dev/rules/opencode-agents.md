@@ -4,16 +4,20 @@ Use `subagent` for same-harness delegation on OpenCode: it starts a fresh child 
 
 ## Models
 
-| Roles | Model |
-| --- | --- |
-| `planner`, `executor`, and any other role or step that edits code or commits | `opencode-go/deepseek-v4.1-flash#high` |
-| `plan-reviewer`, `code-reviewer`, `inspector`, and any other role or step that reviews | `opencode-go/glm-5.3-flash#high` |
-| Every other role or step | `opencode-go/hy4-flash` |
+| Roles | Env var | Fallback |
+| --- | --- | --- |
+| `planner` | `$PI_PLANNER_MODEL` | `opencode-go/deepseek-v4.1-flash#high` |
+| `executor` | `$PI_EXECUTOR_MODEL` | `opencode-go/deepseek-v4.1-flash#high` |
+| `plan-reviewer` | `$PI_PLAN_REVIEWER_MODEL` | `opencode-go/glm-5.3-flash#high` |
+| `code-reviewer` | `$PI_CODE_REVIEWER_MODEL` | `opencode-go/glm-5.3-flash#high` |
+| `inspector` | `$PI_INSPECTOR_MODEL` | `opencode-go/glm-5.3-flash#high` |
+| Every other role or step | `$PI_DEFAULT_MODEL` | `opencode-go/hy4-flash` |
 
-- Pass the row's model as `model` in the `subagent` call, unless the user names another.
+- Read the row's env var in the spawning process's environment and pass its value as `model` in the `subagent` call, unless the user names another.
+- When the env var is unset or empty, pass the row's fallback as `model`.
 - A role or step claimed by two rows takes the earlier row.
-- Append a `#<variant>` only when the model's entry lists that variant; look the model up with the models tool, never guess its ID.
-- When a spawn fails on that model, retry with `opencode-go/deepseek-v4.1-flash`, then report the model that ran.
+- Append `#high` to a `model` value with no variant when the model's entry lists that variant; an env var defines the model only, not its effort. Look the model up with the models tool, never guess its ID.
+- When a spawn fails on that model, retry with the remaining models in order: the row's fallback, then `opencode-go/deepseek-v4.1-flash`; skip any model already tried and report the model that ran.
 
 ## Workers
 
