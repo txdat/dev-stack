@@ -14,7 +14,7 @@ Publish a stack whose plans are all `reviewed`, one PR per plan, draft unless th
 The user merges the PRs, parents first, once every PR in the stack is open; agents never merge a PR.
 
 1. `dev-publish.js check <plan>` — the Branch is at its reviewed SHA, contains its parent's Branch, and has no open PR on another base; it prints the PR target as `base=`.
-2. `git push -u origin <Branch>` (never force), then `gh pr create --base <target> --head <Branch> --title <plan title> --body-file <file> [--draft]`. On a rerun, push again but skip `gh pr create` when the plan's PR is already open on its target.
+2. `git push -u origin <Branch>` (never force), then `gh pr create --base <target> --head <Branch> --title <plan title> --body-file <file> [--draft]`, with `<file>` in the task's temporary directory ([CODING.md — Temporary files](../../rules/CODING.md#temporary-files)). On a rerun, push again but skip `gh pr create` when the plan's PR is already open on its target.
 3. `dev-publish.js verify <plan>` — one open PR on the target; its head, `origin`, and the local Branch at the reviewed SHA; a body linking the PR of each plan below.
 4. Once every plan verifies, `dev-publish.js publish <plan>`, children before parents, which sets `Status: published`. If it stops partway, rerun it on the unpublished plans.
 5. Once every plan is `published`, remove each plan's worktree under [worktree.md](../../rules/worktree.md), after `git -C <worktree> branch --show-current` shows the plan's Branch; report a worktree on another branch, which stays. When the run stops before every worktree is removed, rerun this step on each plan worktree `git worktree list` still shows; it runs outside any phase, since no phase resumes a published plan.

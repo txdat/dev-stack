@@ -8,10 +8,10 @@ Outside a review-only request, each review-code round runs in a scratch the main
 
 When the round's `scratch` reports a repro as not applying, the main agent retries without it and gives that finding to the reviewer to rebuild. On a tip that changes a dependency manifest, it runs `isolate-dep` and installs in each scratch it opens.
 
-Each `ran` finding from the reviewer carries its repro from `scratch-diff <scratch> -- <its files>`, which the main agent saves under `/tmp` before ending the round with `scratch-remove`. A `ran` finding from the main agent's own tip check ([review-code.md — Finalize](../skills/review-code/SKILL.md#finalize)) carries no repro.
+Each `ran` finding from the reviewer carries its repro from `scratch-diff <scratch> -- <its files>`, which the main agent saves in the task's temporary directory ([CODING.md — Temporary files](CODING.md#temporary-files)) before ending the round with `scratch-remove`. A `ran` finding from the main agent's own tip check ([review-code.md — Finalize](../skills/review-code/SKILL.md#finalize)) carries no repro.
 
 Before repairing, the main agent reruns the command of every blocking `ran` finding that carries a repro in one fresh `scratch <issue>_<slug>-pr<N>-r<round>-v <tip SHA> <repro> ...`, then removes it. The main agent removes each scratch below after its run:
 
 - When `scratch` reports a repro as not applying, the main agent retries `-r<round>-v` without that repro. It reruns that finding alone in `scratch <issue>_<slug>-pr<N>-r<round>-v<k> <tip SHA> <repro>`, numbering `<k>` from 1. A repro that does not apply even alone counts as not reproducing.
-- A finding that does not reproduce goes back to the reviewer once, in `scratch <issue>_<slug>-pr<N>-r<round>-f<k> <tip SHA>`, numbering `<k>` from 1. The main agent saves any rebuilt repro under `/tmp` before removing that scratch. The reviewer's answer is not a verdict and records no round.
+- A finding that does not reproduce goes back to the reviewer once, in `scratch <issue>_<slug>-pr<N>-r<round>-f<k> <tip SHA>`, numbering `<k>` from 1. The main agent saves any rebuilt repro in the task's temporary directory before removing that scratch. The reviewer's answer is not a verdict and records no round.
   - The main agent then reruns the rebuilt repro in `scratch <issue>_<slug>-pr<N>-r<round>-v<k> <tip SHA> <repro>`, continuing the `<k>` numbering. If it still does not reproduce, the main agent relabels it `traced`, `located`, or `asserted` by the evidence left.

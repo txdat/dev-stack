@@ -2,6 +2,22 @@
 
 All notable changes to the `dev` plugin are recorded here. Versions follow the plugin manifests.
 
+## [1.0.3] - 2026-12-10
+
+### Added
+
+- **Temporary files:** `CODING.md — Temporary files` owns where throwaway files go and who removes them. Each task keeps scripts, logs, screenshots, saved patches, and the output or cache paths it passes to a test or tool run in one `mktemp -d /tmp/<slug>-XXXXXX` directory, never in a worktree other than a scratch or the main root. A subagent writes into its delegator's directory and never removes it. The agent that made the directory removes it before reporting or ending the session with a handoff, keeping only delivered or still-needed files, which it reports and records in any handoff. It never sweeps `/tmp` by pattern, and reports files the tests themselves leave as a test defect.
+- **Scratch cleanup:** `worktree.md` removes each scratch the task created that `git worktree list` still shows before reporting or ending the session with a handoff, never one a running agent uses, after saving `scratch-diff` when a later step reads its changes. fix-bug saves its scratch's diff before a mid-diagnosis handoff.
+
+### Changed
+
+- **Temporary paths:** diagrams.md, frontend-design.md, plan-review-scratch.md, fix-bug, the inspector, create-pr, autopilot, split-pr-atomic, and rebase-pr-stack write their throwaway files, such as repros, patches, rendered SVGs, screenshots, and PR bodies, in the task's temporary directory instead of loose under `/tmp`.
+
+### Fixed
+
+- **Leftover run files:** split-pr-atomic's slice patches and PR bodies, and rebase-pr-stack's extraction directory, were never removed; their cleanup steps now remove the files the run put there.
+- **Stack view alignment:** `dev-stack.js next --tree` and `--md` marked statuses and actions with emoji, which terminals draw two cells wide, so columns misaligned. They now use single-cell text symbols, such as `○` planning, `◇` approved, `▸` a runnable phase, and `✓` done.
+
 ## [1.0.2] - 2026-12-09
 
 ### Changed

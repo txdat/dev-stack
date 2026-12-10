@@ -25,6 +25,6 @@ A diagram shows only what its text states. Open each with exactly `<pre class="m
 
 ## Render check
 
-Render each diagram, numbered from 1 in page order, by piping its source unchanged to `mmdc -i - -o /tmp/<slug>-<n>.svg`; a nonzero exit is a rejection. Fix every rejected diagram.
+Render each diagram, numbered from 1 in page order, by piping its source unchanged to `mmdc -i - -o <dir>/<slug>-<n>.svg`, where `<dir>` is the task's temporary directory ([CODING.md — Temporary files](CODING.md#temporary-files)); a nonzero exit is a rejection. Fix every rejected diagram.
 
 Without `mmdc`, the agent delivers a page under `/tmp` and reports its diagrams unrendered; for any other page, such as an architecture document, the agent running the render check stops and reports that the diagrams are unrendered.

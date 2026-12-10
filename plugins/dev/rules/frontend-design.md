@@ -68,6 +68,6 @@ When the agent doing the work verifies the UI, it verifies the rendered UI, not 
 - **Access:** keyboard reach with visible focus, focus order that follows the visual order, accessible names and roles, and contrast that meets the platform's guideline, such as WCAG 2.2 AA on the web.
 - **Interface text and Visual:** the rules above hold for changed views, judged from screenshots.
 
-Use the project's UI test tooling, else a UI automation tool such as Playwright for a web app, run from a directory under `/tmp` with its caches there. Save screenshots, and verification scripts that are not the change's tests, under `/tmp`. Never add a test tool to the project's dependencies to run these checks. Report each check it picked but could not run, with the result.
+Use the project's UI test tooling, else a UI automation tool such as Playwright for a web app, run from the task's temporary directory ([CODING.md — Temporary files](CODING.md#temporary-files)) with its caches there. Save screenshots, and verification scripts that are not the change's tests, there. Never add a test tool to the project's dependencies to run these checks. Report each check it picked but could not run, with the result.
 
 Material behavior and visual commitments belong in the plan's ACs or DDs. A recorded AC or DD binds like any other; this file's guidance does not.
