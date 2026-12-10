@@ -11,8 +11,8 @@ const CLAUDE_COPY = [".claude-plugin/plugin.json", "hooks/hooks.json"];
 main("build.ts", "dev", {
   configs: ["tsconfig.build.json", "tsconfig.build-engine.json"],
   finish: (work) => {
-    // dist/dev serves Pi and OpenCode too, and only their adapters inject these rules.
-    dropHarnessRules(work, ["pi-swarm.md", "opencode-agents.md"]);
+    // dist/dev serves Pi, DSH, and OpenCode too, and only their adapters inject these rules.
+    dropHarnessRules(work, ["pi-swarm.md", "opencode-agents.md", "dsh-agents.md"]);
     for (const rel of CLAUDE_COPY)
       fs.cpSync(path.join(SRC, rel), path.join(work, rel), { recursive: true });
   },

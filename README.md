@@ -50,7 +50,7 @@ Compared with Claude Code. ✅ same as Claude Code, ⚠️ supported with a diff
 | `/dev-stack-*` commands | ✅; writes only from the terminal or Remote Control | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Named agents | `dev:<name>` | ⚠️ with pi-swarm, workers started with `swarm` and given the agent file; without it, skills run each step in the main session | ⚠️ `subagent` tool given the agent file | ⚠️ `subagent` tool given the agent file | ⚠️ native subagents, started with `swarm` | ⚠️ `spawn_agent` with `agent_type` `dev-<name>`, a role linked from `dist/dev-codex/codex/agents/`, or given the agent file |
 | Skill `model` and `effort` frontmatter | `model` for a typed `/dev:<skill>` only; `effort` for the rest of the turn | ❌ ignored | ❌ ignored | ❌ ignored | ⚠️ stripped; a review skill's model, mapped and suffixed with `-<effort>`, passes to the reviewer `swarm` starts | ⚠️ stripped; a review skill's mapped model and its effort pass to the reviewer `spawn_agent` starts |
-| Agent `model` and `effort` frontmatter | the agent's default when a call passes none | ⚠️ not read; with pi-swarm, `rules/pi-swarm.md` sets each role's model and requires thinking level `high` | ❌ not passed to `subagent` | ⚠️ not read; `rules/opencode-agents.md` sets each role's model, with an effort variant where the model lists one | ⚠️ stripped from agent frontmatter (`agy` accepts only tiers there); mapped to Gemini 4 models (`opus` to `gemini-4-neon`, `sonnet` and `haiku` to `gemini-4-hydrogen`, suffixed with `-<effort>`) in `swarm` delegation | ⚠️ stripped from agent frontmatter; mapped to Codex models (`haiku` to `gpt-6-luna`, `sonnet` to `gpt-6.1-terra`, `opus` to `gpt-6.2-sol`, `fable` to `gpt-6.2-astra`) and passed with `effort` to `spawn_agent`, and set in each role file |
+| Agent `model` and `effort` frontmatter | the agent's default when a call passes none | ⚠️ not read; with pi-swarm, `rules/pi-swarm.md` sets each role's model and requires thinking level `high` | ⚠️ not read; `rules/dsh-agents.md` has the child inherit the session's route, and names a route only where `list_subagent_models` allows it and the user names one | ⚠️ not read; `rules/opencode-agents.md` sets each role's model, with an effort variant where the model lists one | ⚠️ stripped from agent frontmatter (`agy` accepts only tiers there); mapped to Gemini 4 models (`opus` to `gemini-4-neon`, `sonnet` and `haiku` to `gemini-4-hydrogen`, suffixed with `-<effort>`) in `swarm` delegation | ⚠️ stripped from agent frontmatter; mapped to Codex models (`haiku` to `gpt-6-luna`, `sonnet` to `gpt-6.1-terra`, `opus` to `gpt-6.2-sol`, `fable` to `gpt-6.2-astra`) and passed with `effort` to `spawn_agent`, and set in each role file |
 
 Where the plan comes from the message, enter a gated phase by asking the model to run the skill on the plan, so a refusal carries its reason.
 
@@ -80,7 +80,7 @@ Where the plan comes from the message, enter a gated phase by asking the model t
 
 ## Agents
 
-`dev:<name>` in Claude Code. DSH skills hand these files to the `subagent` tool; OpenCode's delegation rule (`rules/opencode-agents.md`) does; on Pi, Antigravity, and Codex, the delegation rules (`rules/pi-swarm.md`, `rules/agy-swarm.md`, `rules/codex-agents.md`) hand them to `swarm` and `spawn_agent`.
+`dev:<name>` in Claude Code. DSH's delegation rule (`rules/dsh-agents.md`) hands these files to the `subagent` tool; OpenCode's (`rules/opencode-agents.md`) does; on Pi, Antigravity, and Codex, the delegation rules (`rules/pi-swarm.md`, `rules/agy-swarm.md`, `rules/codex-agents.md`) hand them to `swarm` and `spawn_agent`.
 
 | Need | Agent |
 |---|---|
@@ -95,7 +95,7 @@ Where the plan comes from the message, enter a gated phase by asking the model t
 ```
 plugins/dev/          the plugin's sources; their build ships alone
   skills/, agents/    skills and subagents
-  rules/              CORE.md, CODING.md, scope.md, worktree.md, design-principles.md, plan.md and the plan-*.md files it lists, artifact.md, documents.md, diagrams.md, frontend-design.md, pi-swarm.md, agy-swarm.md, codex-agents.md, opencode-agents.md
+  rules/              CORE.md, CODING.md, scope.md, worktree.md, design-principles.md, plan.md and the plan-*.md files it lists, artifact.md, documents.md, diagrams.md, frontend-design.md, pi-swarm.md, agy-swarm.md, codex-agents.md, opencode-agents.md, dsh-agents.md
   core/               workflow logic: plans, stacks, gates
   bin/                CLIs over core; hook.ts, agy-hook.ts, and codex-hook.ts are the gates
   hooks/              Claude Code plugin module (no Node)

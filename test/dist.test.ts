@@ -66,6 +66,7 @@ test("the build emits JavaScript and copies the plugin's files", () => {
     all.includes("rules/opencode-agents.md"),
     "dist/dev keeps the OpenCode delegation rule",
   );
+  assert.ok(all.includes("rules/dsh-agents.md"), "dist/dev keeps the DSH delegation rule");
   for (const want of [
     ".claude-plugin/plugin.json",
     "hooks/hooks.json",
