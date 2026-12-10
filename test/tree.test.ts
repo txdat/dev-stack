@@ -40,7 +40,7 @@ const ok = (...argv: string[]) => {
   return r.out;
 };
 
-const PUBLISHED = "🟪 published  ✅ done";
+const PUBLISHED = "★ published  ✓ done";
 
 /** The two stacks of issue 12 that the order tests read; each test writes its own. */
 const stacks12 = () => {
