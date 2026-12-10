@@ -2,6 +2,13 @@
 
 All notable changes to the `dev` plugin are recorded here. Versions follow the plugin manifests.
 
+## [1.0.7] - 2026-12-10
+
+### Changed
+
+- **Env-var models for Pi and OpenCode:** `rules/pi-swarm.md` and `rules/opencode-agents.md` read each role's model from an env var: `planner` from `$PI_PLANNER_MODEL`, `executor` from `$PI_EXECUTOR_MODEL`, `plan-reviewer` from `$PI_PLAN_REVIEWER_MODEL`, `code-reviewer` from `$PI_CODE_REVIEWER_MODEL`, `inspector` from `$PI_INSPECTOR_MODEL`, and every other role or step from `$PI_DEFAULT_MODEL`. The previous hardcoded model is the fallback when the var is unset or empty, and a failed spawn retries through the remaining models in order. OpenCode appends `#high` to a model value with no variant when the model's entry lists that variant, because an env var defines the model only, not its effort.
+- **README:** the Pi and OpenCode agent model and effort rows describe reading each role's model from its `$PI_*_MODEL` env var, with the rule's fallback when unset.
+
 ## [1.0.6] - 2026-12-10
 
 ### Added

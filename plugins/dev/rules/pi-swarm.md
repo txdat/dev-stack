@@ -6,15 +6,19 @@ Pi delegation requires pi-swarm 0.3.5 or later, whose waiting guidance matches [
 
 ## Models
 
-| Roles | Model |
-| --- | --- |
-| `planner`, `executor`, and any other role or step that edits code or commits | `opencode-go/deepseek-v4.1-flash` |
-| `plan-reviewer`, `code-reviewer`, `inspector`, and any other role or step that reviews | `opencode-go/glm-5.3-flash` |
-| Every other role or step | `opencode-go/hy4-flash` |
+| Roles | Env var | Fallback |
+| --- | --- | --- |
+| `planner` | `$PI_PLANNER_MODEL` | `opencode-go/deepseek-v4.1-flash` |
+| `executor` | `$PI_EXECUTOR_MODEL` | `opencode-go/deepseek-v4.1-flash` |
+| `plan-reviewer` | `$PI_PLAN_REVIEWER_MODEL` | `opencode-go/glm-5.3-flash` |
+| `code-reviewer` | `$PI_CODE_REVIEWER_MODEL` | `opencode-go/glm-5.3-flash` |
+| `inspector` | `$PI_INSPECTOR_MODEL` | `opencode-go/glm-5.3-flash` |
+| Every other role or step | `$PI_DEFAULT_MODEL` | `opencode-go/hy4-flash` |
 
-- Pass the row's model as `model` in `swarm(action="add")`, unless the user names another entry from `swarm(action="models")`.
+- Read the row's env var in the spawning process's environment and pass its value as `model` in `swarm(action="add")`, unless the user names another entry from `swarm(action="models")`.
+- When the env var is unset or empty, pass the row's fallback as `model`.
 - A role or step claimed by two rows takes the earlier row.
-- When a spawn or a turn fails on that model, retry with `opencode-go/deepseek-v4.1-flash`, then `deepseek/deepseek-flash`, and report the model that ran.
+- When a spawn or a turn fails on that model, retry with the remaining models in order: the row's fallback, `opencode-go/deepseek-v4.1-flash`, then `deepseek/deepseek-flash`; skip any model already tried and report the model that ran.
 - Every worker must run at thinking level `high`. `swarm` takes no effort argument, so set `workerThinkingLevel: "high"` in `pi-swarm.json`. Without it, a worker takes `defaultThinkingLevel` from `settings.json`, which must then be `high`.
 - `pi-swarm.json` must set `workerExtensions: "load"`, so each worker loads the dev extension with its rules and gates; the default `"none"` leaves a worker ungated.
 
