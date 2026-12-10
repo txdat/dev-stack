@@ -29,6 +29,18 @@ Run tests serially in the test runner's own process, including a project's test 
 - When the runner has a serial flag, pass that flag, such as Jest `--runInBand`, pytest-xdist `-n 0`, Mocha `--no-parallel`, or Node `--test-isolation=none`.
 - When a runner cannot run in-process, limit it to one worker, such as Vitest `--no-file-parallelism` or `go test -p 1 -parallel 1`.
 
+## Temporary files
+
+Put files that are not part of the change, such as throwaway scripts, logs, screenshots, and saved patches, in the task's temporary directory: one directory per task under `/tmp`, made with `mktemp -d /tmp/<slug>-XXXXXX`. When the agent passes an output or cache path to a test or tool run, it points that path there.
+
+Never write these files into the main root or into a worktree other than a scratch. A file whose path a rule or skill names goes to that path.
+
+A delegating agent passes its temporary directory to each subagent, which writes its files there and never removes the directory.
+
+Before reporting the task or ending the session with a handoff, the agent that made the task's temporary directory removes it, except files the report delivers or a later step reads. Report each kept path. When the session ends with a handoff, record each kept path in it; the session that resumes from it owns those files. Remove only files the current task created or received; never sweep `/tmp` by pattern.
+
+Report each file the tests themselves create and leave under `/tmp` outside the task's temporary directory, or untracked and not ignored in a worktree, as a test defect.
+
 ## Critical work
 
 Before changing security, concurrency, data-integrity, or performance-critical behavior:

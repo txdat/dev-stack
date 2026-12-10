@@ -41,7 +41,7 @@ gh api graphql -F o='{owner}' -F r='{repo}' -F n=<C> -f query='query($o:String!,
 
 ## 3. Extract each open PR's own diff
 
-Create one `mktemp -d` directory, `<dir>`, for this run. For each open PR `C`, let `P` be its parent's tip: `origin/<parent>` for an open parent, the newest merged parent's `headRefOid` from step 2, else trunk.
+`<dir>` is the task's temporary directory ([CODING.md — Temporary files](../../rules/CODING.md#temporary-files)). For each open PR `C`, let `P` be its parent's tip: `origin/<parent>` for an open parent, the newest merged parent's `headRefOid` from step 2, else trunk.
 
 When `P` is the newest merged parent's `headRefOid` and that PR's `mergeCommit` is an ancestor of `$Tc`, set `base=$Tc` in place of the `merge-tree` line. `$Tc` then already holds that parent's change, and `merge-tree` would conflict wherever trunk later edited the parent's lines:
 
@@ -120,6 +120,8 @@ Recheck each PR with `gh pr view <PR> --json baseRefName,mergeStateStatus,change
 
 ## 8. Clean up and report
 
-Remove the worktree under [worktree.md](../../rules/worktree.md), then `git branch -D` each `rebuild/<branch>`, whose commit is now on `origin/<branch>`. Report each local branch of an open PR, whose old commits a plain `git pull` would merge back; `git branch -f <branch> origin/<branch>` fixes one that is not checked out and still points at its step-1 `headRefOid`. Never delete the `backup/<branch>` refs without the user's confirmation: they are the only named copy of the replaced commits.
+Remove the worktree under [worktree.md](../../rules/worktree.md) and the files this run put in `<dir>`, then `git branch -D` each `rebuild/<branch>`, whose commit is now on `origin/<branch>`. Report each local branch of an open PR, whose old commits a plain `git pull` would merge back; `git branch -f <branch> origin/<branch>` fixes one that is not checked out and still points at its step-1 `headRefOid`.
+
+Never delete the `backup/<branch>` refs without the user's confirmation: they are the only named copy of the replaced commits.
 
 Report the chain, each PR's diffstat before and after, the merge commits removed, the check results, the next-merge result, each replaced and new SHA, the backup refs, and CI as unverified unless results are known ([CORE.md — Work](../../rules/CORE.md#work)). After a later merge leaves the rest `DIRTY`, rerun /rebase-pr-stack.

@@ -48,12 +48,12 @@ Approval authorizes the pushes, the draft PRs, the listed merges and retargets, 
 
 ## 4. Build
 
-Create the worktree with `node $DEV_LIB/bin/dev-worktree.js create <issue>_<slug>-split <first unit's first slice branch> M`, taking `<issue>_<slug>` from the plan directory, else `0_pr<number>`. Link dependencies with `link-deps` under [worktree.md](../../rules/worktree.md). Branch each later slice from the slice before it in its unit, and each other unit's first slice from `M`, with `git switch -c`.
+Create the worktree with `node $DEV_LIB/bin/dev-worktree.js create <issue>_<slug>-split <first unit's first slice branch> M`, taking `<issue>_<slug>` from the plan directory, else `0_pr<number>`. Link dependencies with `link-deps` under [worktree.md](../../rules/worktree.md). Branch each later slice from the slice before it in its unit, and each other unit's first slice from `M`, with `git switch -c`. Keep this run's patches and PR bodies in `<dir>`, the task's temporary directory ([CODING.md — Temporary files](../../rules/CODING.md#temporary-files)).
 
 Build each slice path by path:
 
 - When every hunk of `git diff HEAD H -- <path>` belongs to this slice, take it whole with `git checkout H -- <path>`, with `git rm` for a deletion or a rename's old path.
-- Otherwise cut `git diff --binary HEAD H -- <path>` to this slice's hunks under `/tmp` and `git apply --index` it.
+- Otherwise cut `git diff --binary HEAD H -- <path>` to this slice's hunks under `<dir>` and `git apply --index` it.
 
 Add nothing beyond the approved glue and artifacts. Commit under the project's conventions, reusing the original messages where they fit. Never rebase or force-push, and never touch the original branch.
 
@@ -87,6 +87,6 @@ Confirm `headRefOid` is still `H`, else stop, then run `gh pr close <original> -
 
 ## 7. Clean up and report
 
-Remove the worktree under [worktree.md](../../rules/worktree.md), then delete each other local slice branch whose tip matches `origin`.
+Remove the worktree under [worktree.md](../../rules/worktree.md) and the files this run put in `<dir>`, then delete each other local slice branch whose tip matches `origin`.
 
 Report the PR URLs of each unit in merge order, the original's closure, and each slice's check results against the baseline, noting they ran on the base at `M`. Also report each PR's mergeable state, any glue and artifacts, and CI as unverified unless results are known ([CORE.md — Work](../../rules/CORE.md#work)).
