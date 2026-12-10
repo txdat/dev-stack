@@ -26,9 +26,9 @@ Each prompt:
 - gives the expected return, with any wake mention the harness's delegation rule requires;
 - says others share the codebase, and carries any `Failed fixes: <n>/<limit>`.
 
-The subagent runs on the model and effort in the frontmatter of the row's skill. A missing input is supplied before the subagent starts, never guessed; one no source has stops for the user. run-stack's phases take the inputs its step 2 and [artifact.md — Review](../../rules/artifact.md#review) list.
+The subagent runs on the model and effort the harness sets for the row's agent. A missing input is supplied before the subagent starts, never guessed; one no source has stops for the user. run-stack's phases take the inputs its step 2 and [artifact.md — Review](../../rules/artifact.md#review) list.
 
-| Step | Agent, job; model of | Inputs | Delegated | Off-limits | Returns |
+| Step | Agent, job | Inputs | Delegated | Off-limits | Returns |
 |---|---|---|---|---|---|
 | fix-bug | [inspector](../../agents/inspector.md); fix-bug | report or issue, expected and actual behavior, where it was seen; that autopilot decides for the user under [Decisions](decisions.md), so none needs confirming | fix-bug's scratch, the task's temporary directory | applying a fix, commits, refs, plan worktrees, shared-environment writes | whether it reproduced, mechanism support, the Proposal, regression patch path |
 | design-feature | [planner](../../agents/planner.md), Design; design-feature | requirement, `#N`, the triage kind, for a bug `Type: fix` with the Proposal and patch path, the user's answers labeled as the user's, any branch names passed as taken, which the plan's `Branch:` must differ from, that it decides for the user under [Decisions](decisions.md) | plan files at their [plan.md — Artifact](../../rules/plan.md#artifact) path | code, tests, Git mutations, worktrees, `dev-stack.js` writes, `approved` or `auto-approved` | each stack's root and plan paths with Status, check results, each decision it took with its options and follow-ups, any `renumber` or `drop` a reshape needs, each question Decisions stops on with options and a recommendation |

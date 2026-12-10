@@ -64,8 +64,20 @@ const note = (text: string): UserMessage => ({
 const promptText = (message: Message | undefined): string =>
   message?.source?.kind === NOTE_KIND ? "" : messageText(message);
 
+/** The delegation rule this adapter alone injects. */
+const DELEGATION_RULE = "dsh-agents.md";
+
 /** The rules, read once; a failed read is retried on the next assembly. */
 let rulesCache: string | undefined;
+
+/** The delegation rule, read from this install. */
+const delegationRule = (): string | { error: string } => {
+  try {
+    return fs.readFileSync(path.join(ROOT, "rules", DELEGATION_RULE), "utf8");
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) };
+  }
+};
 
 const rules = (): string => {
   if (rulesCache !== undefined) return rulesCache;
@@ -77,8 +89,13 @@ const rules = (): string => {
     }
   });
   const text = rulesText(ROOT, contents, "the read tool");
-  if (!text.includes("could not be read (")) rulesCache = text;
-  return text;
+  const delegation = delegationRule();
+  const full =
+    typeof delegation === "string"
+      ? `${text}\n\n${delegation}`
+      : `${text}\n\n${ROOT}/rules/${DELEGATION_RULE} could not be read (${delegation.error}); read it with the read tool.`;
+  if (!full.includes("could not be read (")) rulesCache = full;
+  return full;
 };
 
 /** What the latest user and assistant messages said, for the gate's plan resolution. */

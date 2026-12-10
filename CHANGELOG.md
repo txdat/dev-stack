@@ -2,6 +2,17 @@
 
 All notable changes to the `dev` plugin are recorded here. Versions follow the plugin manifests.
 
+## [1.0.5] - 2026-12-10
+
+### Added
+
+- **DSH delegation:** `rules/dsh-agents.md` keeps a reviewer on `subagent`, never the conversation-seeding `subagent_fork`, and has each role inherit the session's route: the `model` and `effort` of agent files and skills are Claude tiers, so a route is passed only where `list_subagent_models` allows it and the user names one. It states the fresh child's full handoff, the background completion, `send_message` continuity across rounds, and the default depth that keeps child reviews in the reviewer. The DSH adapter injects the rule; the Antigravity and Codex builds drop it.
+
+### Changed
+
+- **README:** DSH's agent model and effort row names `rules/dsh-agents.md`, and the Agents paragraph gives DSH its own delegation rule.
+- **Review model wording:** `artifact.md` states the reviewer's model and effort as what the harness sets for a reviewer, and autopilot and run-stack defer the same way, instead of each claiming the skill's frontmatter.
+
 ## [1.0.4] - 2026-12-10
 
 ### Added
