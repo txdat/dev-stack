@@ -5,34 +5,34 @@ import { b } from "./bytes.ts";
 
 const STATUS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries({
-    planning: "⚪",
-    "needs-changes": "🟠",
-    ready: "🟢",
-    approved: "🔷",
-    "auto-approved": "🔶",
-    implemented: "🟩",
-    reviewed: "🟦",
-    published: "🟪",
+    planning: "○",
+    "needs-changes": "◑",
+    ready: "●",
+    approved: "◇",
+    "auto-approved": "◆",
+    implemented: "□",
+    reviewed: "■",
+    published: "★",
   }).map(([k, v]) => [k, b(v)]),
 );
 const MARK: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries({
-    "review-feature": "▶️",
-    "execute-feature": "▶️",
-    "review-code": "▶️",
-    "create-pr": "▶️",
-    "merge-forward": "🔀",
-    revise: "📝",
-    "wait-user": "👤",
-    "wait-parent": "⏳",
-    blocked: "❌",
-    stopped: "🛑",
-    done: "✅",
+    "review-feature": "▸",
+    "execute-feature": "▸",
+    "review-code": "▸",
+    "create-pr": "▸",
+    "merge-forward": "⇄",
+    revise: "✎",
+    "wait-user": "⚑",
+    "wait-parent": "⧗",
+    blocked: "✗",
+    stopped: "⊘",
+    done: "✓",
   }).map(([k, v]) => [k, b(v)]),
 );
 
 const marked = (v: string, map: Readonly<Record<string, string>>): string =>
-  v === "-" || v === "" ? v : `${Object.hasOwn(map, v) ? map[v] : b("❓")} ${v}`;
+  v === "-" || v === "" ? v : `${Object.hasOwn(map, v) ? map[v] : b("?")} ${v}`;
 
 /** Cuts the plan paths in s, all under pre, to their pr<N>. */
 const short = (text: string, pre: string): string => {
