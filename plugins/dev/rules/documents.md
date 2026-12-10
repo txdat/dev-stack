@@ -1,6 +1,6 @@
 # Design Documents
 
-The lifecycle of runbooks ([design-infra](../skills/design-infra/SKILL.md)) and architecture documents ([design-system](../skills/design-system/SKILL.md)). [artifact.md](artifact.md) owns their naming, prose language, and how their reviews run.
+The lifecycle of runbooks ([design-infra](../skills/design-infra/SKILL.md)) and architecture documents ([design-system](../skills/design-system/SKILL.md)). [artifact.md](artifact.md) owns their naming, prose language, pseudo code, and how their reviews run.
 
 ## Lifecycle
 

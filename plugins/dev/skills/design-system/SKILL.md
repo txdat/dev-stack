@@ -17,7 +17,7 @@ Write `docs/architecture/<issue>_<slug>.html` with the header [documents.md](../
 
 - **`Goal and Constraints`:** current pain, affected boundaries, and each measurable success criterion as `SC-n`, with its baseline or the `PH-n` that establishes it.
 - **`Options`:** each viable choice as `OP-n`, compared against the same constraints, including a simpler starting system. Cite the recommended one and justify its complexity by current needs. Diagram the current system's components as a `flowchart` before `OP-1`, and the recommended option's under it.
-- **`Contracts`:** each changed contract as `CT-n`: owner, data and call flow, compatibility, delivery and failure semantics. Account for actual consumers. Give each contract with calls or messages a `sequenceDiagram`, including its failure paths.
+- **`Contracts`:** each changed contract as `CT-n`: owner, data and call flow, compatibility, delivery and failure semantics. Account for actual consumers. Give each contract with calls or messages a `sequenceDiagram`, including its failure paths. A `CT-n` may carry pseudo code under [artifact.md — Pseudo code](../../rules/artifact.md#pseudo-code).
 - **`Migration`** (when needed): ordered `PH-n — <outcome>` phases, each with its change, verification gate, rollback and its limits. For each phase that moves data or traffic between systems, cover synchronization, cutover, and reconciliation; mark irreversible steps.
 - **`Decomposition`:** `DC-n — <future plan> — CT-n — <obligation> — stacks on DC-k|root` entries assigning every changed contract to a future application plan, with the observable obligation and how its TCs will verify it. Where a contract crosses plans, list the producer plan first; the consumer stacks on it. `DC-n` entries of different units of work under [scope.md](../../rules/scope.md) never stack on each other. Diagram exactly those `stacks on` edges as a `flowchart` of `DC-n` nodes, producer `-->` consumer.
 
@@ -37,6 +37,7 @@ Issue: #N|none
 ```
 
 - Each section is an `<h2>` named as above.
+- Open each pseudo code block with exactly `<pre class="pseudo">`, after its `CT-n`'s `<h3>` and before the next `<h3>` or `<h2>`. Unlike a diagram's source, its source writes `<` as `&lt;` and `&` as `&amp;`.
 - `OP-n`, `CT-n`, and `PH-n` start their own `<h3>`; `SC-n` and `DC-n` start their own `<li>`. Each element carries its ID as `id`; cite another artifact's as `<a href="<path>#ID">`.
 - The [render check](../../rules/diagrams.md#render-check) uses the document's `<slug>`.
 
