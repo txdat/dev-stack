@@ -23,7 +23,7 @@ Use `subagent` for same-harness delegation on OpenCode: it starts a fresh child 
 
 - Spawn each role with `subagent(agent="general", description=<3-5 words>, model=<model>, prompt=<...>)`; `agent` names a subagent-mode agent.
 - `general` starts no child subagents, so a `plan-reviewer` or `code-reviewer` runs the child reviews [artifact.md — Review](artifact.md#review) allows itself.
-- The `prompt` carries the whole handoff. It holds the agent file (`$DEV_LIB/agents/<role>.md`), the phase skill path (`$DEV_LIB/skills/<phase>/SKILL.md`), the plan path, inputs, exclusive files, delegated commits, off-limits actions, and the expected return.
+- The `prompt` carries the whole handoff. It holds the agent file (`$DEV_LIB/agents/<role>.md`), the phase skill path (`$DEV_LIB/skills/<phase>/SKILL.md`), the plan path, the handoff [delegation.md — Handoff](delegation.md#handoff) requires, delegated commits, and the expected return.
 - The child gets the dev rules from the plugin's context hook, but not the conversation.
 - Never poll: the call returns at once, and a `<background-result>` message arrives when the child goes idle; continue independent work meanwhile.
 - Keep `planner`, `plan-reviewer`, and `code-reviewer` across rounds: call `subagent` again with the returned `sessionID` instead of spawning a new one.

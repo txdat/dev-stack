@@ -16,6 +16,6 @@ Use `subagent` for same-harness delegation on DSH: it starts a fresh child sessi
 ## Workers
 
 - Spawn each role with `subagent(name=<role>-<n>, description=<3-5 words>, cwd=<worktree or repository>, prompt=<...>)`; the name is unique among this agent's children, and the prompt is the whole handoff.
-- The child gets the dev rules from this plugin's system-prompt section, and no conversation. The handoff holds the agent file (`$DEV_LIB/agents/<role>.md`), the phase skill path (`$DEV_LIB/skills/<phase>/SKILL.md`), the plan path, inputs, verification, exclusive files, delegated commits, off-limits actions, and the expected return.
+- The child gets the dev rules from this plugin's system-prompt section, and no conversation. The handoff holds the agent file (`$DEV_LIB/agents/<role>.md`), the phase skill path (`$DEV_LIB/skills/<phase>/SKILL.md`), the plan path, the handoff [delegation.md — Handoff](delegation.md#handoff) requires, delegated commits, and the expected return.
 - Never poll: the call returns at once, and a completion notice arrives when the child goes idle; continue independent work meanwhile.
 - Keep `planner`, `plan-reviewer`, and `code-reviewer` across rounds: send each next round with `send_message` to the child's name instead of spawning a new one.

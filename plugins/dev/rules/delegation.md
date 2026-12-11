@@ -10,6 +10,6 @@ Subagents run on the current harness only. A reviewer's isolation follows [artif
 
 ## Handoff
 
-Tell the subagent to read its agent file and the owning skill. Give it exclusive files, inputs, verification, and off-limits actions, and remind it that others share the codebase.
+Tell the subagent to read its agent file, where it has one, and the owning skill. Give it exclusive files, inputs, verification, and off-limits actions, and remind it that others share the codebase.
 
 The main agent integrates the result and verifies it, unless the skill that delegates the chunk assigns the verification to the chunk.

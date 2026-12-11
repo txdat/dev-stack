@@ -88,7 +88,7 @@ The chunk builds the change by its Type, with the commit subjects of [plan-verif
 
 A file the change creates must keep its tests under a test path ([test-path.js](../../core/test-path.js)), since `dev-check.js` accepts in-source tests only in a file that exists before the proof commit.
 
-While the branch is unpushed, the chunk may rebuild it from its merge-base with `origin/<Base>` when its history needs a change a new commit cannot make, such as a weak baseline test or a `sequence` failure on an existing commit. It recommits in its Type's order, and each rebuild counts as a fix attempt. After the push, never rewrite the branch; fix it with new commits.
+While the branch is unpushed, the chunk may rebuild it from its merge-base with `origin/<Base>` when its history needs a change a new commit cannot make, such as a weak baseline test or a `sequence` failure on an existing commit. It recommits in its Type's order, and each rebuild counts as a fix attempt. After the push, [GIT.md — History](../../rules/GIT.md#history) applies.
 
 Before returning, with every change committed, the chunk reruns any original reproduction and the project's local checks and affected tests at its final tip, which must pass.
 

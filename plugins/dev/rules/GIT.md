@@ -14,11 +14,9 @@ Never commit, merge locally, or push a change onto a protected branch; a change 
 
 Never create a branch, including a worktree's, whose name is a protected branch; name it by the project's convention instead. `dev-worktree.js create` refuses `internal`, `main`, `master`, and `release*`; it cannot know Base.
 
-When the task works in a worktree, run its code, tests, and branch Git operations there. Never stash, reset, or clean to get past unrelated changes in a worktree or the main root.
-
 ## History
 
-Never rewrite a branch's pushed commits, by rebase, reset, or force-push; fix it with new commits. Only a skill the user invokes by name, such as [rebase-pr-stack](../skills/rebase-pr-stack/SKILL.md), may rewrite them, and it force-pushes only with `--force-with-lease`.
+Never rewrite a branch's pushed commits, by rebase, reset, or force-push; fix it with new commits. Only [rebase-pr-stack](../skills/rebase-pr-stack/SKILL.md) may rewrite them, under its own push rules.
 
 Agents never merge a PR; the user merges it.
 
@@ -37,7 +35,7 @@ Once the task's work completes, the main agent cleans up each worktree and local
 
 Exceptions:
 
-- A local branch that existed before the task stays and is reported, unless the user's request covers deleting it ([Safety](CORE.md#safety)).
+- A local branch that existed before the task stays and is reported, unless the user's request covers deleting it ([CORE.md — Safety](CORE.md#safety)).
 - Never delete a protected branch, or a branch checked out in the main root or a remaining worktree; report it as kept.
 - A plan's worktree and `Branch:` stay until the plan is `published`; [create-pr](../skills/create-pr/SKILL.md) removes them.
 - A stop or a handoff keeps every worktree other than a scratch, and every branch, for the session that resumes the work, and the handoff records each one.

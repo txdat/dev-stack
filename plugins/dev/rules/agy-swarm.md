@@ -7,7 +7,7 @@ Use `swarm` by default when delegating a role (`planner`, `executor`, `plan-revi
   - When `swarm` refuses a model, spawn without `model` and report the model that ran. On quota or capacity errors, switch a waiting worker with `swarm(action="model")`.
   - Keep `workspace="inherit"` for every worker, since `dev-worktree.js` isolates each plan or direct-edit branch in its own worktree under `~/wt/`. An `executor` works directly in the worktree path the main agent passes.
   - A `plan-reviewer` or `code-reviewer` worker may start the child subagents [artifact.md — Review](artifact.md#review) allows, using `swarm` (on its own model) or `invoke_subagent`. The main agent never messages or kills a worker a reviewer started; that reviewer manages it.
-- `SessionStart` injects `$DEV_LIB` and the rules [CORE.md](CORE.md) names into each worker. Put the rest of the handoff in `brief`, and keep reviewer briefs free of author discussion because board messages are public:
+- `SessionStart` injects `$DEV_LIB` and the rules [CORE.md — Authority](CORE.md#authority) names into each worker. Put the rest of the handoff in `brief`, and keep reviewer briefs free of author discussion because board messages are public:
   - the agent file (`$DEV_LIB/agents/<role>.md`) and phase skill path (`$DEV_LIB/skills/<phase>/SKILL.md`);
   - the plan's absolute path, as [plan.md — Artifact](plan.md#artifact) requires; for a phase skill, remind the worker to read its `SKILL.md` in a message saying `Starting <phase> on <plan path>` with no other plan;
   - the handoff [delegation.md — Handoff](delegation.md#handoff) requires, plus delegated commits, expected return, and, for a reviewer, the child-subagent permission above.

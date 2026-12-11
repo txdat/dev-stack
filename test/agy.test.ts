@@ -653,7 +653,7 @@ test("scripts/build-agy.ts builds a valid Antigravity bundle", () => {
     /`code-reviewer`: `gemini-4-hydrogen-high`; `executor`: `gemini-4-hydrogen-medium`; `inspector`, `plan-reviewer`, `planner`: `gemini-4-neon-medium`/,
   );
   assert.match(swarmRule, /\[artifact\.md — Review\]\(artifact\.md#review\)/);
-  assert.match(swarmRule, /\[CORE\.md\]\(CORE\.md\)/);
+  assert.match(swarmRule, /\[CORE\.md — Authority\]\(CORE\.md#authority\)/);
 });
 
 test("PreInvocation runs /dev-stack-* commands and terminates without calling the model", () => {

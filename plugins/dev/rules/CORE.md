@@ -4,7 +4,7 @@
 
 Platform instructions and the user's task and existing authorization take precedence over these local defaults. Project configuration owns style, structure, and project commands. Each referenced file owns its stated policy; other files link to it rather than redefine it.
 
-These rules ship in the dev plugin, whose install root is `$DEV_LIB`, an absolute path given with these rules when they load; the rule files are in `$DEV_LIB/rules/`. The plugin injects [CODING.md](CODING.md) and [GIT.md](GIT.md) with this file; an agent whose context lacks them reads them before reading or writing code. Resolve relative references from each source file's directory.
+These rules ship in the dev plugin, whose install root is `$DEV_LIB`, an absolute path given with these rules when they load; the rule files are in `$DEV_LIB/rules/`. The plugin injects [CODING.md](CODING.md) and [GIT.md](GIT.md) with this file; an agent whose context lacks them reads them before reading or writing code or running Git. Resolve relative references from each source file's directory.
 
 ## Communication and judgment
 

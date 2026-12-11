@@ -30,7 +30,7 @@ Pi delegation requires pi-swarm 0.3.5 or later, whose waiting guidance matches [
 - Because a worker starts fresh without conversation history, the `brief` carries the whole handoff:
   - the agent file (`$DEV_LIB/agents/<role>.md`) and the phase skill path (`$DEV_LIB/skills/<phase>/SKILL.md`), where the role has them;
   - the plan path, as `docs/plans/<issue>_<slug>/pr<N>.spec.md`: the gate reads the plan the latest message names, and the `brief` is that message;
-  - inputs, exclusive files, delegated commits, off-limits actions, and expected return;
+  - the handoff [delegation.md — Handoff](delegation.md#handoff) requires, plus delegated commits and expected return;
   - that the worker's result post must mention the member that spawned it: `@coordinator` for the main agent's workers.
 - Coordinate on the board, which is where a worker's result arrives: `post_message` to post, `read_board` to collect results, `swarm_wait` to park. The main agent, the board member `coordinator`, posts `[done]` when the run ends.
 - `swarm_wait` defaults to `mentions_only: true`, under which only a post that mentions the member, its group prefix, or `@all` wakes it. A result post without the mention wakes only a member parked with `mentions_only: false`.
