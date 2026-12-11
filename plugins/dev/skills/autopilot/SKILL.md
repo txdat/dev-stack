@@ -1,6 +1,6 @@
 ---
 name: autopilot
-description: "Drive an issue or requirement through the whole dev flow to draft PRs with auto-approval, stopping where a decision needs the user."
+description: "Drive an issue or requirement from triage through fix-bug, create-issue, and a direct edit or plan-backed stack to draft PRs with auto-approval, stopping where a decision needs the user."
 model: opus
 effort: medium
 ---

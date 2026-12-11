@@ -1,6 +1,6 @@
 ---
 name: execute-feature
-description: "Implement an approved or auto-approved plan with test-first commits and verification at its branch tip."
+description: "Implement an approved or auto-approved plan."
 model: sonnet
 effort: medium
 ---

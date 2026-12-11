@@ -1,6 +1,6 @@
 ---
 name: design-infra
-description: "Design a runnable infrastructure runbook from live-state evidence, verification gates, and rollback requirements."
+description: "Design a runnable infrastructure runbook."
 model: sonnet
 effort: high
 ---

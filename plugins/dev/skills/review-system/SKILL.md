@@ -1,6 +1,6 @@
 ---
 name: review-system
-description: "Review an architecture design for measurable outcomes, viable alternatives, boundary contracts, failure modes, migration and rollback safety, and dependency-ordered decomposition."
+description: "Review an architecture design."
 model: opus
 effort: medium
 ---

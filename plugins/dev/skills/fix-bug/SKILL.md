@@ -1,6 +1,6 @@
 ---
 name: fix-bug
-description: "Diagnose a bug from evidence, propose fix options and follow-ups, and route a requested fix: plan-backed delivery when asked, otherwise a direct edit."
+description: "Diagnose a bug from evidence, propose fix options, and route a requested fix."
 model: opus
 effort: medium
 ---

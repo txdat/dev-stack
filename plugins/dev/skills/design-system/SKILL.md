@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: "Design cross-cutting architecture changes such as new communication patterns, service boundaries, or integrations, with options, contracts, migration, rollback, and decomposition."
+description: "Design cross-cutting architecture changes such as new communication patterns, service boundaries, or integrations."
 model: opus
 effort: medium
 ---

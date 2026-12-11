@@ -1,6 +1,6 @@
 ---
 name: explain
-description: "Explain how a codebase mechanism works, for questions such as \"how does X work\", \"why does X do Y\", or \"walk me through X\"."
+description: "Explain how a codebase mechanism works, for questions such as \"how does X work\", \"why does X do Y\", or \"walk me through X\", with a diagram for a multi-step path."
 model: sonnet
 effort: medium
 ---

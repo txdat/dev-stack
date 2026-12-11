@@ -1,6 +1,6 @@
 ---
 name: review-code
-description: "Independently review an implemented plan for TDD proof, test results, correctness, security, scope, and hygiene, and return the verdict the main agent records."
+description: "Independently review an implemented plan for TDD proof, test results, correctness, security, scope, and hygiene."
 model: sonnet
 effort: high
 ---

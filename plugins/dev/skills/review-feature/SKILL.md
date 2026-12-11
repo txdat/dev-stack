@@ -1,6 +1,6 @@
 ---
 name: review-feature
-description: "Independently review a planning-stage plan for missing obligations, untraced decisions, weak test cases, delivery order, and simpler designs before the user's approval."
+description: "Independently review a planning-stage plan before the user's approval."
 model: opus
 effort: medium
 ---

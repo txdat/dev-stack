@@ -1,6 +1,6 @@
 ---
 name: explore
-description: "Read-only gathering of facts about a codebase area, for questions such as \"where is X\", \"what touches X\", or context before planning, without explaining how the code works."
+description: "Gather facts about a codebase area, for questions such as \"where is X\", \"what touches X\", or context before planning, without explaining how the code works."
 model: haiku
 effort: medium
 ---

@@ -1,6 +1,6 @@
 ---
 name: create-issue
-description: "Create a GitHub issue with a specific problem, expected outcome, and requested metadata, standalone or for a plan to link."
+description: "Create a GitHub issue, standalone or for a plan to link."
 model: haiku
 effort: medium
 ---

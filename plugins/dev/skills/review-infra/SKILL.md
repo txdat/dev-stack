@@ -1,6 +1,6 @@
 ---
 name: review-infra
-description: "Review an infra/devops runbook against live state with read-only commands: phase ordering, rollback safety, DNS/traffic cutover sequencing, IaC completeness, and CI/CD coverage."
+description: "Review an infra/devops runbook against live state."
 model: sonnet
 effort: high
 ---
