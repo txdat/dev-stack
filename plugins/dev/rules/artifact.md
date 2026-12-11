@@ -22,7 +22,7 @@ In a plan, put pseudo code in a fenced code block after its DD's fields. An arch
 
 ## Review
 
-These rules apply to every review skill. When this session wrote the artifact, run the review in a subagent that has not seen the conversation, on the model and effort the harness sets for a reviewer. Where installed, that is the [code-reviewer](../agents/code-reviewer.md) agent for review-code and review-change and the [plan-reviewer](../agents/plan-reviewer.md) agent for the other review skills. If no subagent is available, the fallback in [delegation.md — Subagents](delegation.md#subagents) applies.
+These rules apply to every review skill. When this session wrote the artifact, run the review in a subagent that has not seen the conversation, on the model and effort [delegation.md — Models](delegation.md#models) sets for a reviewer. Where installed, that is the [code-reviewer](../agents/code-reviewer.md) agent for review-code and review-change and the [plan-reviewer](../agents/plan-reviewer.md) agent for the other review skills. If no subagent is available, the fallback in [delegation.md — Subagents](delegation.md#subagents) applies.
 
 Give the reviewer only:
 
@@ -47,11 +47,11 @@ The reviewer may read, run tests, and inspect Git. It edits files only in its re
 
 The main agent repairs. A review-only request gets no scratch, returns findings, and changes nothing except the `red` record.
 
-The reviewer may start at most one level of child subagents (at most three levels in total from the main agent):
+The reviewer may start one level of child subagents, at most three levels in total from the main agent. When it does:
 
 - It tells each child subagent it never starts further subagents.
 - It manages its child subagents; the main agent never messages or stops one.
-- It returns only after each child subagent it started has returned; waiting on them is not holding the turn open under [CORE.md — Work](CORE.md#work).
+- It returns only after each child subagent it started has returned, instead of reporting them as pending and ending the turn under [CORE.md — Work](CORE.md#work).
 
 Round 1 covers the whole artifact. A re-review is a delta review; it checks these and nothing else:
 
