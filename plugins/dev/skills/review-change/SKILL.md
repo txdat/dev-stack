@@ -1,6 +1,6 @@
 ---
 name: review-change
-description: "Independently review a direct edit's change before its PR, or an open PR, for security, data integrity, correctness, cost, and project rules, verifying each finding, and return every blocking finding ordered by impact, then notes."
+description: "Independently review a direct edit's change before its PR, or an open PR, for security, data integrity, correctness, cost, and project rules."
 model: sonnet
 effort: high
 ---

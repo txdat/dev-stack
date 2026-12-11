@@ -1,6 +1,6 @@
 ---
 name: grill-me
-description: "Interview the user one question per turn, or up to four independent ones at once, to settle requirements, edge cases, and design tradeoffs before design-feature, design-system, design-infra, fix-bug, or a direct edit. Read-only: explores the codebase instead of asking what the code can answer, asks each open decision as compared options, and writes no brief while a question stays open; the brief is ready for the next step."
+description: "Interview the user to settle requirements, edge cases, and design tradeoffs before design-feature, design-system, design-infra, fix-bug, or a direct edit."
 model: opus
 effort: medium
 ---

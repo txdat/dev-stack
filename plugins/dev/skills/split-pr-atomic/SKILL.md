@@ -1,6 +1,6 @@
 ---
 name: split-pr-atomic
-description: "On explicit request only, split one open PR into atomic PRs, one stack per unit of work, that together carry exactly its diff, then close the original with a link to them."
+description: "On explicit request only, split one open PR into atomic PRs that together carry exactly its diff."
 model: opus
 effort: medium
 ---

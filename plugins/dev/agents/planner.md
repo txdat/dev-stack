@@ -1,6 +1,6 @@
 ---
 name: planner
-description: "Design: run design-feature, design-system, or design-infra on one request with the user's answers, or revise a stack's plans or a design document from review findings, kept across a stack, or across the stacks of one design-feature run, deciding for the user under autopilot, returning the decisions it took, what needs the user, the artifacts, and check results."
+description: "Design: run design-feature, design-system, or design-infra on one request, or revise a stack's plans or a design document from review findings."
 tools: Read, Grep, Glob, Bash, Skill, Edit, Write
 model: opus
 effort: medium

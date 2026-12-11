@@ -1,6 +1,6 @@
 ---
 name: plan-reviewer
-description: "Review a plan or design document independently of its author through review-feature, review-system, or review-infra, kept per review.md, editing only where review.md allows, and return the verdict and findings."
+description: "Review a plan or design document independently of its author through review-feature, review-system, or review-infra."
 tools: Read, Grep, Glob, Bash, Skill, Edit, Write, Agent
 model: opus
 effort: medium

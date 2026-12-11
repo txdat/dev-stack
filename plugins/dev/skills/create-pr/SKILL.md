@@ -1,6 +1,6 @@
 ---
 name: create-pr
-description: "Publish a reviewed stack from its root plan as draft or ready pull requests, one per plan, mark the plans published, and clean up their worktrees and branches."
+description: "Publish a reviewed stack from its root plan as draft or ready pull requests, one per plan."
 model: haiku
 effort: medium
 ---

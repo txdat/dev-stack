@@ -1,6 +1,6 @@
 ---
 name: explain
-description: "Explain how a codebase mechanism works, for questions such as \"how does X work\", \"why does X do Y\", or \"walk me through X\": the path from trigger to result traced step by step with file references, invariants, design reasons, and gotchas, and, for three or more steps, a diagram page under /tmp. Changes nothing outside /tmp."
+description: "Explain how a codebase mechanism works, for questions such as \"how does X work\", \"why does X do Y\", or \"walk me through X\"."
 model: sonnet
 effort: medium
 ---
