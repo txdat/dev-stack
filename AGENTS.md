@@ -8,9 +8,21 @@ The `dev` plugin for Claude Code, Pi, DeepSeek Harness (DSH), OpenCode, Antigrav
 
 Edits to this repository are direct edits, not plan-backed work. See [scope.md](plugins/dev/rules/scope.md).
 
+## Goal
+
+Every unit of prose in the prose set ([Changing rules](#changing-rules) step 2) must be:
+
+- **Obvious:** the reader can tell when the rule applies, who acts, and what to do, without inferring an unstated condition.
+- **Thin:** it carries only what an agent needs to act and would not do by default; cut background and repeated context.
+- **Easy to follow:** it reads in one pass, structured under [Length](#length).
+- **Loaded on demand:** a rule file the plugin injects on every harness is named in uppercase, such as `CORE.md`, and holds only what every session needs; `delegation-<harness>.md` is injected on its harness only. Every other rule lives in a file that a trigger in [CORE.md — Load on demand](plugins/dev/rules/CORE.md#load-on-demand), or a link from the step that needs it, loads.
+- **Never restated:** it links to the policy's owner under [Writing rules](#writing-rules) instead of repeating, summarizing, or paraphrasing it.
+
+A reviewer under [Changing rules](#changing-rules) step 3 marks each unit that fails one of these as blocking.
+
 ## Writing rules
 
-- **Each policy has one owner.** Each file owns the policy it states. Other files link to it as `[file — Section](path#anchor)` instead of paraphrasing it. A copied rule drifts from its source. Before adding a rule, find the file that already owns that topic and edit it there.
+- **Each policy has one owner.** Each file owns the policy it states, and holds only the policies its name covers. Other files link to it as `[file — Section](path#anchor)` instead of paraphrasing it. A copied rule drifts from its source. Before adding a rule, find the file that already owns that topic and edit it there.
 - **Links resolve from the source file's directory.** Files under `plugins/dev/` ship as their build, `dist/dev/`, which loads without the rest of the checkout, so their links must resolve inside `dist/dev/`. There, CLIs and modules are `.js`: rules, skills, agents, manifests, and user-facing messages name `bin/<name>.js`, never the `.ts` source.
 - **Headings and paths are load-bearing.** Before renaming a heading, a file, or a `bin/` CLI, grep for links in `plugins/dev/` (agents cite anchors such as `CORE.md#work`) and for anchors and paths in `core/` block messages (they cite anchors such as `rules/plan.md#sequence`).
 - **Rules must be harness-neutral.** Claude Code, Pi, DSH, OpenCode, Antigravity, and Codex read these files. Phrase tool-specific steps the way existing files do: "where installed", "Without a Skill tool, read … with the file-read tool, or with `cat` where the harness has no file-read tool", "where the harness has one".
@@ -58,7 +70,7 @@ A unit is a paragraph or a list item; tables, code blocks, and frontmatter are n
 
 Write rules in English only, whatever language the request uses.
 
-1. **Tighten once.** After drafting, the main agent tightens the change once. It cuts hedges, filler, and restated policy, and brings the change within [Length](#length), without changing what the rule requires.
+1. **Tighten once.** After drafting, the main agent tightens the change once. It cuts hedges and filler and brings the change to [Goal](#goal) and within [Length](#length), without changing what the rule requires.
 2. **Check consistency.** The prose set is `README.md`, this file, the Markdown under `plugins/dev/rules/`, `plugins/dev/skills/`, and `plugins/dev/agents/`, and the rule text that `plugins/dev/hooks/commands.ts`, `scripts/build-agy.ts`, `scripts/build-codex.ts`, and `plugins/dev/bin/codex-hook.ts` build or inject.
    - When the change moves, splits, renames, or removes a section, file, term, or path, or changes a policy that another file links to, applies, or restates, the main agent reads every file in that set whole.
    - Otherwise, when the change alters meaning or a heading, path, or term, the main agent greps that set for each changed file's path, each changed section's anchor, and each term the change touches, and reads each matching file whole.
