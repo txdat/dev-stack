@@ -35,6 +35,6 @@ The plan is never committed, so execute-feature carries its reasons into what sh
 - Write a choice among a DD's options in the body of the implementation or repair commit that applies it: the choice, the options rejected, and why.
 - A DD that sets a boundary, contract, or pattern beyond this plan must go in the project's decision records when the project's instructions or an existing directory, such as `docs/adr/`, name where they go. Otherwise write it in the body of the implementation or repair commit that applies it.
 
-review-code reports a missing commit body as a note, never a block, since review-code runs before publication, while [worktree.md — Plan worktrees](worktree.md#plan-worktrees) forbids rewriting the Branch.
+review-code reports a missing commit body as a note, never a block, since review-code runs before publication, and [worktree.md — Plan worktrees](worktree.md#plan-worktrees) forbids rewriting the Branch until then.
 
 Never cite this plan's IDs in code, tests, or commits; the plan is never committed, so restate the reason.

@@ -66,7 +66,7 @@ When a gate blocks a subagent, the subagent returns the gate's reason and stops.
 
 - [scope.md](scope.md): before choosing between a direct edit and plan-backed delivery, or splitting work into units.
 - [delegation.md](delegation.md): before delegating to a subagent, or running in this session a step a skill delegates.
-- [worktree.md](worktree.md): before creating, using, or removing a worktree or scratch with `dev-worktree.js`.
+- [worktree.md](worktree.md): before creating, using, or removing a worktree or scratch with `dev-worktree.js`, or committing on a plan's Branch.
 - [plan.md](plan.md): for plan-backed development, or a gate failure that cites it, a `plan-*.md` file it lists, or no rules file.
 - [review.md](review.md): for any review.
 - [artifact.md](artifact.md): for a plan, runbook, or architecture document.
