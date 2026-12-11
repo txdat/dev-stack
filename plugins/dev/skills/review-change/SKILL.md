@@ -18,7 +18,7 @@ A re-review covers only what [review.md — Rounds](../../rules/review.md#rounds
 
 ## Find
 
-Where you can start subagents, run each pass, group, and check below in its own fresh child subagent under [review.md — Reviewer](../../rules/review.md#reviewer), in parallel; otherwise run them here, one after another.
+Where you can start subagents, run each pass, group, and check below in its own fresh child subagent under [review.md — Reviewer](../../rules/review.md#reviewer): the passes or groups in parallel, then the checks in parallel; otherwise run them here, one after another.
 
 Run three passes over the change. With 10 or fewer changed files, untracked files included, give each pass the diff, the changed-file list, the author's intent, and this file.
 
@@ -26,7 +26,7 @@ Run three passes over the change. With 10 or fewer changed files, untracked file
 2. **Context bugs:** read the changed code with its callers, callees, and the contracts it relies on under [CODING.md — Impact](../../rules/CODING.md#impact). Report security, data-integrity, concurrency, and failure-path defects, a wrong result or crash for a concrete input or state the changed code can receive, and unbounded or repeated work on a production path.
 3. **Project rules:** under [review.md — Code review](../../rules/review.md#code-review).
 
-When the change has more than 10 changed files, untracked files included, split each pass into groups, which take the place of the passes:
+When the change has more than 10 changed files, untracked files included, split each pass into groups, which replace the whole-change run of each pass:
 
 - A group holds at most 10 related files, such as an interface with its implementations or a resource with its locale variants.
 - Give each group the author's intent, this file, the list of its files, and only the diff hunks and untracked contents of its files.
