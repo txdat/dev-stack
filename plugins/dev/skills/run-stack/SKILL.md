@@ -26,7 +26,7 @@ The user invoking or asking for run-stack authorizes create-pr's pushes and pull
      - The planner is one [planner](../../agents/planner.md) where installed, kept for every revision in the stack the way [review.md — Rounds](../../rules/review.md#rounds) keeps its reviewer.
      - Give it the review's or stop's findings and the user's answers, labeled as the user's. If the findings are lost, run review-feature again to get them.
      - Under `--auto-approve`, also give it the main agent's choices, labeled as autopilot's, and the statement that it decides for the user under [autopilot — Decisions](../autopilot/decisions.md).
-     - A question the planner returns stops the plan ([plan-stops.md](../../rules/plan-stops.md)).
+     - Record a question the planner returns as the plan's stop under [plan-stops.md](../../rules/plan-stops.md).
      - For a reshape the planner returns, run its `renumber` or `drop`, resume the planner, then rerun `next`.
    - **execute-feature:** this session first creates the plan's worktree under [worktree.md](../../rules/worktree.md) when it has none. A subagent, [executor](../../agents/executor.md) where installed, then invokes `execute-feature <plan>` in that worktree, with its Branch commits delegated.
    - **review-code:** the plan's review-code reviewer under [review.md](../../rules/review.md). Finalize each round under [review-code.md — Finalize](../review-code/SKILL.md#finalize), which records the verdict.
@@ -38,7 +38,7 @@ The user invoking or asking for run-stack authorizes create-pr's pushes and pull
    Invoke each phase skill under [CORE.md — Skills](../../rules/CORE.md#skills).
 3. As each subagent or merge forward returns, finish its step, rerun `next`, and start what became runnable. The run ends when nothing is running and step 2 has nothing to start.
 4. Report the tree from `dev-stack.js next <root> --tree` in a text block, or the table from `--md` when the user asks for one. Then group the plans as: for the user, blocked with the reason, waiting on a parent, and done.
-   - Under "for the user", list each approval to give, and each decision with options and a recommendation.
+   - Under "for the user", list each approval to give, and each decision with options and a recommendation, listing a stopped plan's decision once, with its stop.
    - Also list there each stopped plan with its reason, any round such as `3/3`, its open blocking findings, and how it continues under [Continue after a stop](#continue-after-a-stop), with the exact command and full plan path.
    - After create-pr, also list each PR's URL, draft or ready, and, under "for the user", each branch and worktree it kept with its reason, and, under `--auto-approve`, each auto-approved plan.
 
