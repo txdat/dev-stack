@@ -11,7 +11,7 @@ Take one issue or requirement through triage and delivery to draft PRs. Pass the
 
 This session is the main agent. It locates edit points, routes, decides under [Decisions](decisions.md) every question the planner does not, and runs run-stack, create-issue, create-pr, and every worktree, push, PR, and merge forward itself. Subagents commit and create or remove scratch worktrees only where their skill or step delegates it. `Status:` changes stay with the phase that owns them under [plan.md — Sequence](../../rules/plan.md#sequence).
 
-Every other step runs in a subagent built from its row in a Handoffs table: this file's, [direct-edit.md](direct-edit.md)'s, or [plan-backed.md](plan-backed.md)'s. Each subagent is fresh, except the planner [plan-backed.md](plan-backed.md) keeps and reviewers kept under [review.md — Rounds](../../rules/review.md#rounds).
+Every other step runs in a subagent built from its row in a Handoffs table: this file's, [direct-edit.md](direct-edit.md)'s, or [plan-backed.md](plan-backed.md)'s. Each subagent is fresh, except design-feature's planner, kept under [plan-backed.md](plan-backed.md), and reviewers kept under [review.md — Rounds](../../rules/review.md#rounds).
 
 ## Handoffs
 
