@@ -15,7 +15,7 @@ Use `subagent` for same-harness delegation on OpenCode: it starts a fresh child 
 
 - Pass each row's model as `model` in the `subagent` call under [delegation.md — Models](delegation.md#models).
 - Append `#high` to a `model` value with no variant when the model's entry lists that variant; an env var defines the model only, not its effort. Look the model up with the models tool, never guess its ID.
-- When a spawn fails on that model, retry with the row's fallback.
+- When a spawn fails on that model, retry with the row's fallback, unless it is the model already tried.
 
 ## Workers
 
