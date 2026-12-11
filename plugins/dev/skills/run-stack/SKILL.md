@@ -1,6 +1,6 @@
 ---
 name: run-stack
-description: "Drive a stack of plans, or one plan, through review-feature and revise, execute-feature, review-code and repair, and create-pr in dependency order."
+description: "Drive a stack of plans, or one plan, through review-feature and revise until ready, execute-feature, review-code and repair until reviewed, and create-pr, in dependency order."
 model: opus
 effort: medium
 ---
@@ -39,7 +39,7 @@ The user invoking or asking for run-stack authorizes create-pr's pushes and pull
 3. As each subagent or merge forward returns, finish its step, rerun `next`, and start what became runnable. The run ends when nothing is running and step 2 has nothing to start.
 4. Report the tree from `dev-stack.js next <root> --tree` in a text block, or the table from `--md` when the user asks for one. Then group the plans as: for the user, blocked with the reason, waiting on a parent, and done.
    - Under "for the user", list each approval to give, and each decision on a plan that is not stopped, with options and a recommendation.
-   - Also list there each stopped plan with its reason, its decision with options and a recommendation, any round such as `3/3`, and its open blocking findings. Give how it continues under [Continue after a stop](#continue-after-a-stop), with the exact command and full plan path.
+   - Also list there each stopped plan with its reason, any decision it awaits with options and a recommendation, any round such as `3/3`, and its open blocking findings. Give how it continues under [Continue after a stop](#continue-after-a-stop), with the exact command and full plan path.
    - After create-pr, also list each PR's URL, draft or ready, and, under "for the user", each branch and worktree it kept with its reason, and, under `--auto-approve`, each auto-approved plan.
 
 ## Continue after a stop

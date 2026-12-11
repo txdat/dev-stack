@@ -1,6 +1,6 @@
 ---
 name: review-infra
-description: "Review an infra/devops runbook against live state."
+description: "Independently review an infra/devops runbook against live state."
 model: sonnet
 effort: high
 ---

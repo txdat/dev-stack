@@ -1,6 +1,6 @@
 ---
 name: review-system
-description: "Review an architecture design."
+description: "Independently review an architecture document from design-system."
 model: opus
 effort: medium
 ---
