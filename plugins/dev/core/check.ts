@@ -228,7 +228,7 @@ const subject = (cwd: string, env: Env, commit: string): string =>
 
 /**
  * A direct edit's commits from where its branch leaves base to HEAD, checked for its Type
- * (../skills/autopilot/SKILL.md#2-deliver), with no plan and no stack log:
+ * (../skills/autopilot/direct-edit.md), with no plan and no stack log:
  * - feature or fix: test(red) proof commits, each followed by implementation; implementation
  *   commits change no test file;
  * - refactor: the same, opening with a test(baseline) commit; a later test(red) proves a fix to
@@ -583,7 +583,7 @@ const runAt = (
 };
 
 /**
- * red for a direct edit, which has no plan and no stack log (../skills/autopilot/SKILL.md#2-deliver).
+ * red for a direct edit, which has no plan and no stack log (../skills/autopilot/direct-edit.md).
  * For a code Type, commit is a proof commit: a test(red) test must fail there and a refactor's
  * test(baseline) test must pass, and the output must name each --expect test. For config, commit
  * is the base: the check must fail where the branch leaves it and pass at HEAD.
