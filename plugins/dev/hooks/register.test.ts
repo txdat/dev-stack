@@ -1,6 +1,6 @@
 import type { On } from "claude-code";
 import { expect, test } from "claude-code/testing";
-import { NODE } from "./commands.ts";
+import { NODE, RULE_FILES } from "./commands.ts";
 
 // The session's directory, where every CLI runs.
 const CWD = "/home/u/repo/sub";
@@ -277,7 +277,7 @@ test("other tools pass unchecked", async ($, on) => {
   expect(calls.hooks.length).toBe(0);
 });
 
-test("the rules block defines $DEV_LIB and carries CORE.md and CODING.md", async ($, on) => {
+test("the rules block defines $DEV_LIB and carries CORE.md, CODING.md, and GIT.md", async ($, on) => {
   engine(on);
   on("fs.read", (_, e) => ({ value: `text of ${e.path.replace(/^.*\/rules\//, "")}` }));
   on("prompt.context", (_, e) => ({ blocks: e.blocks }));
@@ -287,6 +287,7 @@ test("the rules block defines $DEV_LIB and carries CORE.md and CODING.md", async
   expect(rules?.text).toMatch(/^\$DEV_LIB is \/\S+: /);
   expect(rules?.text).toContain("text of CORE.md");
   expect(rules?.text).toContain("text of CODING.md");
+  expect(rules?.text).toContain("text of GIT.md");
 });
 
 test("the rules are read once; a failed read is retried", async ($, on) => {
@@ -304,7 +305,8 @@ test("the rules are read once; a failed read is retried", async ($, on) => {
   fail = false;
   await $.prompt.context({ blocks: [] });
   await $.prompt.context({ blocks: [] });
-  expect(reads.length).toBe(4);
+  // Each rule file is read on the failed first prompt and once more on the retry.
+  expect(reads.length).toBe(2 * RULE_FILES.length);
 });
 
 test("hook.js runs with a timeout, so a hung gate passes with a warning", async ($, on) => {

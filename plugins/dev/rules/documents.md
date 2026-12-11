@@ -4,7 +4,7 @@ The lifecycle of runbooks ([design-infra](../skills/design-infra/SKILL.md)) and 
 
 ## Lifecycle
 
-Each document is named under [artifact.md — Naming and language](artifact.md#naming-and-language) and is committed. Its design skill creates it; the main agent commits each change an agent makes to it, on a branch that is not protected ([CODING.md — Ownership](CODING.md#ownership)), named by the project's convention. Its header is `Key: value` lines before the first section heading, outside code fences, each key once:
+Each document is named under [artifact.md — Naming and language](artifact.md#naming-and-language) and is committed. Its design skill creates it; the main agent commits each change an agent makes to it, on a branch that is not protected ([GIT.md — Branches](GIT.md#branches)), named by the project's convention. Its header is `Key: value` lines before the first section heading, outside code fences, each key once:
 
 ```text
 Status: draft

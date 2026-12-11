@@ -28,7 +28,7 @@ Pi delegation requires pi-swarm 0.3.5 or later, whose waiting guidance matches [
 - Use `workspace: "inherit"` for all workers, since `dev-worktree.js` isolates each plan or direct-edit branch in its own worktree under `~/wt/`. An `executor` works in the worktree path the main agent passes.
 - A `plan-reviewer` or `code-reviewer` worker may start the child subagents [artifact.md — Review](artifact.md#review) allows with `swarm`, at most one level. The main agent never messages or kills a worker a reviewer started.
 - Because a worker starts fresh without conversation history, the `brief` carries the whole handoff:
-  - the agent file (`$DEV_LIB/agents/<role>.md`), the phase skill path (`$DEV_LIB/skills/<phase>/SKILL.md`), and [CODING.md](CODING.md), where the role has them;
+  - the agent file (`$DEV_LIB/agents/<role>.md`) and the phase skill path (`$DEV_LIB/skills/<phase>/SKILL.md`), where the role has them;
   - the plan path, as `docs/plans/<issue>_<slug>/pr<N>.spec.md`: the gate reads the plan the latest message names, and the `brief` is that message;
   - inputs, exclusive files, delegated commits, off-limits actions, and expected return;
   - that the worker's result post must mention the member that spawned it: `@coordinator` for the main agent's workers.

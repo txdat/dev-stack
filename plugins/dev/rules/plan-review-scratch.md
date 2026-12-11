@@ -8,7 +8,7 @@ Outside a review-only request, each review-code round runs in a scratch the main
 
 When the round's `scratch` reports a repro as not applying, the main agent retries without it and gives that finding to the reviewer to rebuild. On a tip that changes a dependency manifest, it runs `isolate-dep` and installs in each scratch it opens.
 
-Each `ran` finding from the reviewer carries its repro from `scratch-diff <scratch> -- <its files>`, which the main agent saves in the task's temporary directory ([CODING.md — Temporary files](CODING.md#temporary-files)) before ending the round with `scratch-remove`. A `ran` finding from the main agent's own tip check ([review-code.md — Finalize](../skills/review-code/SKILL.md#finalize)) carries no repro.
+Each `ran` finding from the reviewer carries its repro from `scratch-diff <scratch> -- <its files>`, which the main agent saves in the task's temporary directory before ending the round with `scratch-remove`. A `ran` finding from the main agent's own tip check ([review-code.md — Finalize](../skills/review-code/SKILL.md#finalize)) carries no repro.
 
 Before repairing, the main agent reruns the command of every blocking `ran` finding that carries a repro in one fresh `scratch <issue>_<slug>-pr<N>-r<round>-v <tip SHA> <repro> ...`, then removes it. The main agent removes each scratch below after its run:
 

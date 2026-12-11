@@ -48,14 +48,14 @@ Approval authorizes the pushes, the draft PRs, the listed merges and retargets, 
 
 ## 4. Build
 
-Create the worktree with `node $DEV_LIB/bin/dev-worktree.js create <issue>_<slug>-split <first unit's first slice branch> M`, taking `<issue>_<slug>` from the plan directory, else `0_pr<number>`. Link dependencies with `link-deps` under [worktree.md](../../rules/worktree.md). Branch each later slice from the slice before it in its unit, and each other unit's first slice from `M`, with `git switch -c`. Keep this run's patches and PR bodies in `<dir>`, the task's temporary directory ([CODING.md — Temporary files](../../rules/CODING.md#temporary-files)).
+Create the worktree with `node $DEV_LIB/bin/dev-worktree.js create <issue>_<slug>-split <first unit's first slice branch> M`, taking `<issue>_<slug>` from the plan directory, else `0_pr<number>`. Link dependencies with `link-deps` under [worktree.md](../../rules/worktree.md). Branch each later slice from the slice before it in its unit, and each other unit's first slice from `M`, with `git switch -c`. Keep this run's patches and PR bodies in `<dir>`, the task's temporary directory.
 
 Build each slice path by path:
 
 - When every hunk of `git diff HEAD H -- <path>` belongs to this slice, take it whole with `git checkout H -- <path>`, with `git rm` for a deletion or a rename's old path.
 - Otherwise cut `git diff --binary HEAD H -- <path>` to this slice's hunks under `<dir>` and `git apply --index` it.
 
-Add nothing beyond the approved glue and artifacts. Commit under the project's conventions, reusing the original messages where they fit. Never rebase or force-push, and never touch the original branch.
+Add nothing beyond the approved glue and artifacts. Commit under the project's conventions, reusing the original messages where they fit. Never rebase, and never touch the original branch.
 
 ## 5. Verify
 
@@ -75,11 +75,11 @@ To rebuild after approval:
 
 ## 6. Publish
 
-Parents first: `git push -u origin <branch>` (never force), then `gh pr create --base <target> --head <branch> --title <title> --body-file <file> --draft`, ready only when the user asks. On a rerun, skip `gh pr create` for a slice whose PR is already open on its target. Titles and bodies follow the project's rules and [CODING.md — Pull requests](../../rules/CODING.md#pull-requests), adding `Split from #<original>`.
+Parents first: `git push -u origin <branch>`, then `gh pr create --base <target> --head <branch> --title <title> --body-file <file> --draft`, ready only when the user asks. On a rerun, skip `gh pr create` for a slice whose PR is already open on its target. Titles and bodies follow the project's rules and [GIT.md — Pull requests](../../rules/GIT.md#pull-requests), adding `Split from #<original>`.
 
 Once every slice PR is open, for each stacked PR:
 
-1. Stop if its head is a protected branch ([CODING.md — Ownership](../../rules/CODING.md#ownership)), or a local branch of its head differs from `origin/<its head>`.
+1. Stop if its head is a protected branch ([GIT.md — Branches](../../rules/GIT.md#branches)), or a local branch of its head differs from `origin/<its head>`.
 2. In a worktree from `dev-worktree.js create <name> <its head> origin/<its head>`, merge the last slice, stopping on a conflict, and push.
 3. Remove the worktree under [worktree.md](../../rules/worktree.md), and run `gh pr edit <PR> --base <last slice branch>`.
 

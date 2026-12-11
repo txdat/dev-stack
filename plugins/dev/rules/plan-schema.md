@@ -36,7 +36,7 @@ ST-1 — <change, files/symbols> — satisfies TC-1
 
 The header is the `<Key>: <value>` lines between the title and the first `##` heading, outside code fences, one field per line, each key once. The review-feature gate blocks a repeated key, and other gates read only a key's first line.
 
-`Spec:` binds the last verdict to the spec it judged, set by `node $DEV_LIB/bin/dev-stack.js review`; `Tip:` is the Branch tip review-code passed. Both start as `-` and change in place. `Branch:` is the plan's PR branch, never a protected branch; [CODING.md — Ownership](CODING.md#ownership) chooses Base and lists the protected branches. `Stacks On:` names the parent plan in this directory, numbered below this one; the root omits it. The PR targets the parent's Branch, or Base for the root.
+`Spec:` binds the last verdict to the spec it judged, set by `node $DEV_LIB/bin/dev-stack.js review`; `Tip:` is the Branch tip review-code passed. Both start as `-` and change in place. `Branch:` is the plan's PR branch, never a protected branch; [GIT.md — Branches](GIT.md#branches) chooses Base and lists the protected branches. `Stacks On:` names the parent plan in this directory, numbered below this one; the root omits it. The PR targets the parent's Branch, or Base for the root.
 
 Optional sections: `## Context`, `## Affected Existing Tests` (how to find them and the expected effect). Omit Design Decisions when there are none. A DD may carry a fenced pseudo code block after its fields ([artifact.md — Pseudo code](artifact.md#pseudo-code)).
 

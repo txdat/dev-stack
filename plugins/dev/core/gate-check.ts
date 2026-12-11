@@ -489,7 +489,7 @@ class Gate {
       block(`Plan's Branch is its Base, '${base}'; the plan's PR needs its own branch.`);
     if (isProtectedBranch(branch))
       block(
-        `Plan's Branch '${branch}' is a protected branch (${PROTECTED_LABEL}); the plan's PR needs its own branch (rules/CODING.md#ownership).`,
+        `Plan's Branch '${branch}' is a protected branch (${PROTECTED_LABEL}); the plan's PR needs its own branch (rules/GIT.md#branches).`,
       );
   }
 

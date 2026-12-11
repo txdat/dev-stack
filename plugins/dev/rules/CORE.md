@@ -4,7 +4,7 @@
 
 Platform instructions and the user's task and existing authorization take precedence over these local defaults. Project configuration owns style, structure, and project commands. Each referenced file owns its stated policy; other files link to it rather than redefine it.
 
-These rules ship in the dev plugin, whose install root is `$DEV_LIB`, an absolute path given with these rules when they load; the rule files are in `$DEV_LIB/rules/`. The plugin injects [CODING.md](CODING.md) with this file; an agent whose context lacks it reads it before reading or writing code. Resolve relative references from each source file's directory.
+These rules ship in the dev plugin, whose install root is `$DEV_LIB`, an absolute path given with these rules when they load; the rule files are in `$DEV_LIB/rules/`. The plugin injects [CODING.md](CODING.md) and [GIT.md](GIT.md) with this file; an agent whose context lacks them reads them before reading or writing code. Resolve relative references from each source file's directory.
 
 ## Communication and judgment
 
@@ -16,7 +16,9 @@ Treat a delivered answer as settled. On later turns, address the current request
 
 ## Work
 
-Fit planning to the task: clear local edits, including application code, proceed directly; state a short plan for substantial work. [scope.md](scope.md) defines when the plan-backed workflow applies.
+Fit planning to the task: clear local edits, including application code, proceed directly; state a short plan for substantial work.
+
+Work directly by default. Delegate only a substantial, independent chunk, when a subagent is available and concurrent work justifies it.
 
 A direct edit is complete when the change is implemented, affected checks pass, and the result is reported. Report blocked or unrun required checks and what they leave unproven instead of claiming completion.
 
@@ -36,9 +38,27 @@ The failed-fix count persists across hypotheses, delegation, and sessions until 
 
 For a plan approved or later, [plan-review-rounds.md](plan-review-rounds.md) owns the count instead: `dev-stack.js fix-failed` logs it across every failure on the plan, and it restarts only where that file says.
 
+## Safety
+
+Preserve unrelated work. Confirm a destructive action, such as discarding uncommitted changes, deleting a branch or files the user created, or dropping database data, only when it exceeds existing authorization. Never bypass required checks or discard unfamiliar files to get past an obstacle; fix the failure or report the blocker.
+
+## Temporary files
+
+Put files that are not part of the change, such as throwaway scripts, logs, screenshots, and saved patches, in the task's temporary directory: one directory per task under `/tmp`, made with `mktemp -d /tmp/<slug>-XXXXXX`. When the agent passes an output or cache path to a test or tool run, it points that path there.
+
+Never write these files into the main root or into a worktree other than a scratch. A file whose path a rule or skill names goes to that path.
+
+A delegating agent passes its temporary directory to each subagent, which writes its files there and never removes the directory.
+
+Before reporting the task or ending the session with a handoff, the agent that made the task's temporary directory removes it, except files the report delivers or a later step reads. Report each kept path. When the session ends with a handoff, record each kept path in it; the session that resumes from it owns those files. Remove only files the current task created or received; never sweep `/tmp` by pattern.
+
+Report each file the tests themselves create and leave under `/tmp` outside the task's temporary directory, or untracked and not ignored in a worktree, as a test defect.
+
 ## Load on demand
 
 - [scope.md](scope.md): before choosing between a direct edit and plan-backed delivery, or splitting work into units.
+- [delegation.md](delegation.md): before delegating to a subagent.
+- [worktree.md](worktree.md): before creating, using, or removing a worktree or scratch with `dev-worktree.js`.
 - [plan.md](plan.md): for plan-backed development, or a gate failure that cites it, a `plan-*.md` file it lists, or no rules file.
 - [artifact.md](artifact.md): for any review, or a plan, runbook, or architecture document.
 - [documents.md](documents.md): for a runbook or architecture document, or a gate failure that cites it.

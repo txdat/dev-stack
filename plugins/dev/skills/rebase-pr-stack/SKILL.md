@@ -9,7 +9,7 @@ effort: medium
 
 Rebuild a chain of open PRs, each based on the one below, so each PR is exactly its own diff in one commit on its parent. Merging the bottom PR then needs no conflict resolution above it. Run only on the user's explicit request; no phase starts or suggests it. It fits a chain whose lower PR merged and left the rest `DIRTY`, or whose branches carry merge commits that pull trunk into each PR.
 
-Follow the project's Git rules from its AGENTS.md, CLAUDE.md, or the docs they reference. The rebuild force-pushes every open branch of the chain, which [plan.md — Worktree](../../rules/plan.md#worktree) forbids for an unpublished plan. Stop when an open PR's branch is the `Branch:` of a plan under `docs/plans` that is not `published`. Also stop when an open PR's branch is a protected branch ([CODING.md — Ownership](../../rules/CODING.md#ownership)).
+Follow the project's Git rules from its AGENTS.md, CLAUDE.md, or the docs they reference. The rebuild force-pushes every open branch of the chain, which [plan.md — Worktree](../../rules/plan.md#worktree) forbids for an unpublished plan. Stop when an open PR's branch is the `Branch:` of a plan under `docs/plans` that is not `published`. Also stop when an open PR's branch is a protected branch ([GIT.md — Branches](../../rules/GIT.md#branches)).
 
 A `published` plan is frozen ([plan.md — Sequence](../../rules/plan.md#sequence)): never edit it or run `dev-stack.js` or `dev-publish.js` on it. Its `Tip:` goes stale after the push; nothing reads it after publication.
 
@@ -41,7 +41,7 @@ gh api graphql -F o='{owner}' -F r='{repo}' -F n=<C> -f query='query($o:String!,
 
 ## 3. Extract each open PR's own diff
 
-`<dir>` is the task's temporary directory ([CODING.md — Temporary files](../../rules/CODING.md#temporary-files)). For each open PR `C`, let `P` be its parent's tip: `origin/<parent>` for an open parent, the newest merged parent's `headRefOid` from step 2, else trunk.
+`<dir>` is the task's temporary directory. For each open PR `C`, let `P` be its parent's tip: `origin/<parent>` for an open parent, the newest merged parent's `headRefOid` from step 2, else trunk.
 
 When `P` is the newest merged parent's `headRefOid` and that PR's `mergeCommit` is an ancestor of `$Tc`, set `base=$Tc` in place of the `merge-tree` line. `$Tc` then already holds that parent's change, and `merge-tree` would conflict wherever trunk later edited the parent's lines:
 
@@ -67,7 +67,7 @@ The planned diffstat is `git apply --stat <dir>/<pr>.patch` plus any approved ar
 
 - any per-PR artifact the project's rules require, such as a version bump, that trunk's progress invalidates, with its planned change;
 - each open PR whose base is a merged branch, with its retarget onto trunk or the open PR below;
-- each PR whose author is not the active `gh` user, since its new commit takes the configured identity ([CODING.md — Ownership](../../rules/CODING.md#ownership));
+- each PR whose author is not the active `gh` user, since its new commit takes the configured identity ([GIT.md — Ownership](../../rules/GIT.md#ownership));
 - each local branch of a PR in the chain that step 8 deletes: `git merge-base --is-ancestor <branch> <that PR's headRefOid from step 1 or 2>` succeeds, and `git worktree list` shows no checkout of it, the main root included.
 
 Approval authorizes the listed force-pushes, retargets, and branch deletions; any change to the proposal needs approval again.

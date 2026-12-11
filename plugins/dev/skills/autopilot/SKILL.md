@@ -20,11 +20,7 @@ Without subagents, run each step here, one at a time, and say so.
 
 ## Handoffs
 
-Each prompt:
-
-- names the agent's job and gives [CODING.md](../../rules/CODING.md), the row's inputs, and its delegated and off-limits actions;
-- gives the expected return, with any wake mention the harness's delegation rule requires;
-- says others share the codebase, and carries any `Failed fixes: <n>/<limit>`.
+Each prompt follows [delegation.md — Handoff](../../rules/delegation.md#handoff) and names the agent's job, the row's inputs, and its delegated and off-limits actions. It gives the expected return, with any wake mention the harness's delegation rule requires, and carries any `Failed fixes: <n>/<limit>`.
 
 The subagent runs on the model and effort the harness sets for the row's agent. A missing input is supplied before the subagent starts, never guessed; one no source has stops for the user. run-stack's phases take the inputs its step 2 and [artifact.md — Review](../../rules/artifact.md#review) list.
 
@@ -124,7 +120,7 @@ Then send the diff of the repair to the same reviewer for a re-review, and repea
 
 When nothing blocks, check the branch tip:
 
-- When the tip, with no uncommitted or untracked changes, is the head SHA the passing round named and any checks the main agent runs pass there, push with `git push -u origin <branch>`. Open `gh pr create --draft --base <Base>` with a body under [CODING.md — Pull requests](../../rules/CODING.md#pull-requests).
+- When the tip, with no uncommitted or untracked changes, is the head SHA the passing round named and any checks the main agent runs pass there, push with `git push -u origin <branch>`. Open `gh pr create --draft --base <Base>` with a body under [GIT.md — Pull requests](../../rules/GIT.md#pull-requests).
 - Otherwise send the diff since that SHA, with any uncommitted or untracked changes, to the same reviewer for a re-review.
 
 ## 3. Finish

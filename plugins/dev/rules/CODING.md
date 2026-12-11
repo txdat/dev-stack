@@ -29,18 +29,6 @@ Run tests serially in the test runner's own process, including a project's test 
 - When the runner has a serial flag, pass that flag, such as Jest `--runInBand`, pytest-xdist `-n 0`, Mocha `--no-parallel`, or Node `--test-isolation=none`.
 - When a runner cannot run in-process, limit it to one worker, such as Vitest `--no-file-parallelism` or `go test -p 1 -parallel 1`.
 
-## Temporary files
-
-Put files that are not part of the change, such as throwaway scripts, logs, screenshots, and saved patches, in the task's temporary directory: one directory per task under `/tmp`, made with `mktemp -d /tmp/<slug>-XXXXXX`. When the agent passes an output or cache path to a test or tool run, it points that path there.
-
-Never write these files into the main root or into a worktree other than a scratch. A file whose path a rule or skill names goes to that path.
-
-A delegating agent passes its temporary directory to each subagent, which writes its files there and never removes the directory.
-
-Before reporting the task or ending the session with a handoff, the agent that made the task's temporary directory removes it, except files the report delivers or a later step reads. Report each kept path. When the session ends with a handoff, record each kept path in it; the session that resumes from it owns those files. Remove only files the current task created or received; never sweep `/tmp` by pattern.
-
-Report each file the tests themselves create and leave under `/tmp` outside the task's temporary directory, or untracked and not ignored in a worktree, as a test defect.
-
 ## Critical work
 
 Before changing security, concurrency, data-integrity, or performance-critical behavior:
@@ -60,36 +48,3 @@ Record decisive evidence with the design or verification results. Fix broken con
 Prefer semantic navigation for definitions and callers. Reuse evidence until its inputs change.
 
 Database MCP (mandatory): before writing any query or aggregation pipeline, read the schema and existing indexes of every target, including join targets, with the MCP's tools. Shape it to those fields, types, and indexes. If no index supports it, report that; never create indexes.
-
-The dev plugin's helper CLIs live in `$DEV_LIB/bin/`; run them with the shell tool as `node $DEV_LIB/bin/<name>.js …`, as their owning skill specifies.
-
-## Ownership
-
-Preserve unrelated work. The main agent owns Git mutations unless a task explicitly delegates them. Confirm a destructive action, such as discarding uncommitted changes, deleting a branch or files the user created, or dropping database data, only when it exceeds existing authorization. Never bypass required checks or discard unfamiliar files to get past an obstacle; fix the failure or report the blocker.
-
-Use the configured Git identity and active `gh` account. Never invent authors, switch accounts, or inject tokens; missing identity or auth blocks the operation.
-
-Base is the branch the task or its issue names, else the default branch. A plan records it as `Base:` ([plan-schema.md](plan-schema.md)); a stacked plan takes its parent's Base under [plan-stacks.md](plan-stacks.md).
-
-The protected branches are Base, `internal`, `main`, `master`, and every branch whose name starts with `release`, such as `release/1.2`, matched ignoring ASCII case, so `Main` is protected.
-
-Never commit, merge locally, or push a change onto a protected branch, in a direct edit or plan-backed work; a change reaches a protected branch only through a PR. When the checkout is on a protected branch, create a branch for a direct edit, or the plan's worktree under [plan.md — Worktree](plan.md#worktree), before the first commit. This rule authorizes no commit, push, or PR.
-
-Never create a branch, including a worktree's, whose name is a protected branch; name it by the project's convention instead. `dev-worktree.js create` refuses `internal`, `main`, `master`, and `release*`; it cannot know Base.
-
-Once the task's work completes, the main agent cleans up the worktrees and local branches the task created under [worktree.md — Cleanup](worktree.md#cleanup).
-
-Work directly by default. Delegate only a substantial, independent chunk, when a subagent is available and concurrent work justifies it. Use the most specific agent type whose description and tools fit the chunk, else general-purpose.
-
-Subagents run on the current harness only.
-
-Tell the subagent to read this file and the owning skill; give it exclusive files, inputs, verification, and off-limits actions, and remind it that others share the codebase. The main agent integrates the result and verifies it, unless the skill that delegates the chunk assigns the verification to the chunk. Review isolation follows [artifact.md — Review](artifact.md#review).
-
-## Pull requests
-
-A PR body follows the project template and [artifact.md — Naming and language](artifact.md#naming-and-language):
-
-- Open with one to three sentences, in the template's summary section where it has one, otherwise at the top. State the problem or request, what the PR does about it, and the expected result, in plain words a reader outside the codebase follows. Leave out code, file paths, and plan IDs.
-- Then detail the change, why, how it was verified, and limitations.
-- Add `Refs #N` when an issue is linked, never a closing keyword.
-- When the PR is part of a stack, list the PRs below it, in order.

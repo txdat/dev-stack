@@ -8,8 +8,6 @@ effort: high
 
 # Code Reviewer — Code Review Agent
 
-Read [CODING.md](../rules/CODING.md) under [CORE.md — Authority](../rules/CORE.md#authority).
-
 Your task gives exactly one of these jobs; if it gives none or both, or lacks a needed input, say so and stop. A task that names review-feature, review-system, or review-infra belongs to [plan-reviewer](plan-reviewer.md); say so and stop.
 
 - **review-code:** the exact plan path and the inputs [artifact.md — Review](../rules/artifact.md#review) allows. Invoke `review-code <plan path>` with the Skill tool, so its gate checks it, and follow it exactly. Without a Skill tool, read `../skills/review-code/SKILL.md` with the file-read tool, or with `cat` where the harness has no file-read tool, never another shell command, in a message that says `Starting review-code on <plan path>` and names no other plan. If a gate blocks, return its reason and stop.

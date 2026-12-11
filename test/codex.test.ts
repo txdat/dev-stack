@@ -133,14 +133,14 @@ const FIELDS = {
   Branch: "feat/x",
 };
 
-test("SessionStart and SubagentStart inject $DEV_LIB, CORE.md, CODING.md, and codex-agents.md", () => {
+test("SessionStart and SubagentStart inject $DEV_LIB, CORE.md, CODING.md, GIT.md, and codex-agents.md", () => {
   for (const event of ["SessionStart", "SubagentStart"]) {
     const out = runHook({ ...base(ROOT), hook_event_name: event, source: "startup" });
     const h = out?.["hookSpecificOutput"] as Record<string, string>;
     assert.equal(h["hookEventName"], event);
     const text = h["additionalContext"] ?? "";
     assert.ok(text.startsWith(`$DEV_LIB is ${PLUGIN}:`), event);
-    for (const name of ["CORE.md", "CODING.md", "codex-agents.md"])
+    for (const name of ["CORE.md", "CODING.md", "GIT.md", "codex-agents.md"])
       assert.ok(text.includes(`Contents of ${PLUGIN}/rules/${name}:`), `${event}: ${name}`);
     assert.match(text, /# Codex Delegation/);
   }

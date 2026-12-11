@@ -11,14 +11,14 @@ Review one change independently under [artifact.md — Review](../../rules/artif
 
 ## Target
 
-- **Branch:** the diff from `git merge-base <base ref> HEAD` to the working tree, plus each untracked file `git ls-files --others --exclude-standard` lists, read whole. `<base ref>` is `origin/<Base>` (or local Base without one), with Base chosen under [CODING.md — Ownership](../../rules/CODING.md#ownership); report the Base used when none is named. The changed-file list is `git diff --name-only $(git merge-base <base ref> HEAD)` plus those untracked files. The requirement or issue the task gives, and the commit messages, state the author's intent.
+- **Branch:** the diff from `git merge-base <base ref> HEAD` to the working tree, plus each untracked file `git ls-files --others --exclude-standard` lists, read whole. `<base ref>` is `origin/<Base>` (or local Base without one), with Base chosen under [GIT.md — Branches](../../rules/GIT.md#branches); report the Base used when none is named. The changed-file list is `git diff --name-only $(git merge-base <base ref> HEAD)` plus those untracked files. The requirement or issue the task gives, and the commit messages, state the author's intent.
 - **PR:** `gh pr diff <PR>`, with the changed-file list from `gh pr diff <PR> --name-only` and intent from `gh pr view <PR>`: its title, body, and linked issue. Read code outside the diff at the PR's head, `headRefOid` from `gh pr view <PR> --json headRefOid`, with `gh api -H 'Accept: application/vnd.github.raw' 'repos/{owner}/{repo}/contents/<path>?ref=<headRefOid>'`.
 
 A re-review covers only what [artifact.md — Review](../../rules/artifact.md#review) lists for a delta review.
 
 ## Find
 
-Run three passes over the change. With 10 or fewer changed files, untracked files included, give each pass [CODING.md](../../rules/CODING.md), the diff, the changed-file list, the author's intent, and this file. With 10 or fewer changed files, where you can start subagents, run the three passes in parallel, each in a fresh child subagent under [artifact.md — Review](../../rules/artifact.md#review); otherwise run them here, one after another.
+Run three passes over the change. With 10 or fewer changed files, untracked files included, give each pass the diff, the changed-file list, the author's intent, and this file. With 10 or fewer changed files, where you can start subagents, run the three passes in parallel, each in a fresh child subagent under [artifact.md — Review](../../rules/artifact.md#review); otherwise run them here, one after another.
 
 1. **Diff bugs:** read only the diff. Report code that fails to build or parse, and logic that is wrong for every input the changed code can receive.
 2. **Context bugs:** read the changed code with its callers, callees, and the contracts it relies on under [CODING.md — Impact](../../rules/CODING.md#impact). Report security, data-integrity, concurrency, and failure-path defects, a wrong result or crash for a concrete input or state the changed code can receive, and unbounded or repeated work on a production path.
@@ -27,7 +27,7 @@ Run three passes over the change. With 10 or fewer changed files, untracked file
 When the change has more than 10 changed files, untracked files included, split each pass into groups instead of starting per-pass subagents:
 
 - A group holds at most 10 related files, such as an interface with its implementations or a resource with its locale variants.
-- Give each group [CODING.md](../../rules/CODING.md), the author's intent, this file, the list of its files, and only the diff hunks and untracked contents of its files.
+- Give each group the author's intent, this file, the list of its files, and only the diff hunks and untracked contents of its files.
 - Where you can start subagents, run each group in its own fresh child subagent under [artifact.md — Review](../../rules/artifact.md#review); otherwise run the groups here, one after another.
 
 Each pass, and each group, lists every changed file it was given as `reviewed`, or as `skipped` with its reason. `skipped` applies only to a file with no source of its own to read, such as a binary or a file generated from another changed file. A file `skipped` for any other reason counts as left off the list.

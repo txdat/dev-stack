@@ -52,7 +52,7 @@ const text = (v: Json | undefined): string => (typeof v === "string" ? v : "");
 
 const pluginRoot = (): string => process.env["PLUGIN_ROOT"] || ROOT;
 
-/** $DEV_LIB, CORE.md, CODING.md, and the delegation rule, as one context block. */
+/** $DEV_LIB, the shared rules (RULE_FILES), and the delegation rule, as one context block. */
 const sessionContext = (root: string): string => {
   const read = (name: string): string | { error: string } => {
     try {

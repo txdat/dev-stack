@@ -8,8 +8,6 @@ effort: medium
 
 # Planner — Design Phase Agent
 
-Read [CODING.md](../rules/CODING.md) under [CORE.md — Authority](../rules/CORE.md#authority).
-
 Your task, or a follow-up message to a kept planner, gives exactly one of these jobs; if it gives none or both, or lacks a needed input, say so and stop. Continue from any `Failed fixes: <n>/<limit>` it gives.
 
 - **Design:** one phase — design-feature, design-system, or design-infra — with the user's request, any issue, and the user's answers so far. Invoke `<phase>` with the Skill tool and follow it. Instead of handing off to review, return each artifact path with its Status and the results of the checks the skill ran.
