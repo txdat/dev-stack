@@ -17,7 +17,7 @@ A stacked plan's reviewer also reads the plans below it.
 
 The reviewer may read, run tests, and inspect Git. It edits files only in its review-code round's scratch and under `/tmp`, never inside a linked dependency, and never commits, touches refs, the stash, or status, or installs dependencies. Its one other write is the stack-log line a `dev-check.js red` run records ([review-code.md — Behavior](../skills/review-code/SKILL.md#behavior)).
 
-The main agent repairs each finding. A review-only request gets no scratch, returns findings, and changes nothing except the `red` record.
+The main agent owns the repair of each blocking finding. A review-only request gets no scratch, returns findings, and changes nothing except the `red` record.
 
 The reviewer may start one level of child subagents, at most three levels in total from the main agent. When it does:
 

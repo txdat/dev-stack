@@ -17,4 +17,4 @@ Scratches are never resumed. Before reporting the task or ending the session wit
 Each plan has its own worktree at `~/wt/<repo>-<issue>_<slug>-pr<N>`, found by that path, never recorded.
 
 - One phase runs in a worktree at a time, on the plan's own Branch. The worktree and its Branch stay until create-pr removes them after publishing the whole stack.
-- Never rewrite a plan's Branch, even before a push; fix it with new commits. [plan-stacks.md — Merge forward](plan-stacks.md#merge-forward) carries the fix into its children.
+- Until the plan is `published`, never rewrite its Branch, even before a push; fix it with new commits. [plan-stacks.md — Merge forward](plan-stacks.md#merge-forward) carries the fix into its children.
