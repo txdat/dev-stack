@@ -11,11 +11,11 @@ Use `subagent` for same-harness delegation on OpenCode: it starts a fresh child 
 | `plan-reviewer` | `$PI_PLAN_REVIEWER_MODEL` | `opencode-go/glm-5.3-flash#high` |
 | `code-reviewer` | `$PI_CODE_REVIEWER_MODEL` | `opencode-go/glm-5.3-flash#high` |
 | `inspector` | `$PI_INSPECTOR_MODEL` | `opencode-go/glm-5.3-flash#high` |
-| Every other role or step | `$PI_DEFAULT_MODEL` | `opencode-go/hy4-flash` |
+| Every other role or step | `$PI_DEFAULT_MODEL` | `opencode-go/deepseek-v4.1-flash` |
 
 - Pass each row's model as `model` in the `subagent` call under [delegation.md — Models](delegation.md#models).
 - Append `#high` to a `model` value with no variant when the model's entry lists that variant; an env var defines the model only, not its effort. Look the model up with the models tool, never guess its ID.
-- When a spawn fails on that model, retry with the remaining models in order: the row's fallback, then `opencode-go/deepseek-v4.1-flash`; skip any model already tried.
+- When a spawn fails on that model, retry with the row's fallback.
 
 ## Workers
 

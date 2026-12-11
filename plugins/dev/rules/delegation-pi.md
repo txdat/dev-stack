@@ -13,10 +13,10 @@ Pi delegation requires pi-swarm 0.3.5 or later, whose waiting guidance matches [
 | `plan-reviewer` | `$PI_PLAN_REVIEWER_MODEL` | `opencode-go/glm-5.3-flash` |
 | `code-reviewer` | `$PI_CODE_REVIEWER_MODEL` | `opencode-go/glm-5.3-flash` |
 | `inspector` | `$PI_INSPECTOR_MODEL` | `opencode-go/glm-5.3-flash` |
-| Every other role or step | `$PI_DEFAULT_MODEL` | `opencode-go/hy4-flash` |
+| Every other role or step | `$PI_DEFAULT_MODEL` | `opencode-go/deepseek-v4.1-flash` |
 
 - Pass each row's model as `model` in `swarm(action="add")` under [delegation.md — Models](delegation.md#models); a model the user names comes from `swarm(action="models")`.
-- When a spawn or a turn fails on that model, retry with the remaining models in order: the row's fallback, `opencode-go/deepseek-v4.1-flash`, then `deepseek/deepseek-flash`; skip any model already tried.
+- When a spawn or a turn fails on that model, retry with the remaining models in order: the row's fallback, then `deepseek/deepseek-flash`.
 - Every worker must run at thinking level `high`. `swarm` takes no effort argument, so set `workerThinkingLevel: "high"` in `pi-swarm.json`. Without it, a worker takes `defaultThinkingLevel` from `settings.json`, which must then be `high`.
 - `pi-swarm.json` must set `workerExtensions: "load"`, so each worker loads the dev extension with its rules and gates; the default `"none"` leaves a worker ungated.
 
