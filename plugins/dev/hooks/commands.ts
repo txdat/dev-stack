@@ -63,7 +63,7 @@ export const rulesText = (
   contents: readonly (string | { error: string })[],
   readTool: string,
 ): string => {
-  let text = `${RULES_MARK}${root}: the dev plugin's install root. Run its CLIs as ${NODE.join(" ")} $DEV_LIB/bin/<name>.js.`;
+  let text = `${RULES_MARK}${root}: the dev plugin's install root. Run its CLIs as ${NODE.join(" ")} $DEV_LIB/bin/<name>.js from the checkout the task works in, its main root or a worktree, since the CLIs and the Git and gh commands they run act on the current directory's repository by default.\n\nNever cd into $DEV_LIB; run a CLI the rules name without arguments from that checkout to print its usage.`;
   RULE_FILES.forEach((name, i) => {
     const file = `${root}/rules/${name}`;
     const c = contents[i] ?? { error: "not read" };

@@ -2,6 +2,12 @@
 
 All notable changes to the `dev` plugin are recorded here. Versions follow the plugin manifests.
 
+## [1.1.1] - 2026-12-11
+
+### Changed
+
+- **CLI working directory:** the injected rules header tells agents on every harness to run the plugin's CLIs from the checkout the task works in, its main root or a worktree, since they and the Git and `gh` commands they run act on the current directory's repository. Agents never `cd` into `$DEV_LIB`; a CLI the rules name prints its usage when run without arguments.
+
 ## [1.1.0] - 2026-12-11
 
 ### Added
