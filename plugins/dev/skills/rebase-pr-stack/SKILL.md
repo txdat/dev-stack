@@ -9,7 +9,7 @@ effort: medium
 
 Rebuild a chain of open PRs, each based on the one below, so each PR is exactly its own diff in one commit on its parent. Merging the bottom PR then needs no conflict resolution above it. Run only on the user's explicit request; no phase starts or suggests it. It fits a chain whose lower PR merged and left the rest `DIRTY`, or whose branches carry merge commits that pull trunk into each PR.
 
-Follow the project's Git rules from its AGENTS.md, CLAUDE.md, or the docs they reference. The rebuild force-pushes every open branch of the chain, which [worktree.md — Plan worktrees](../../rules/worktree.md#plan-worktrees) forbids for an unpublished plan. Stop when an open PR's branch is the `Branch:` of a plan under `docs/plans` that is not `published`. Also stop when an open PR's branch is a protected branch ([GIT.md — Branches](../../rules/GIT.md#branches)).
+Follow the project's Git rules from its AGENTS.md, CLAUDE.md, or the docs they reference. The rebuild rewrites every open branch of the chain, which [worktree.md — Plan worktrees](../../rules/worktree.md#plan-worktrees) forbids for an unpublished plan. Stop when an open PR's branch is the `Branch:` of a plan under `docs/plans` that is not `published`. Also stop when an open PR's branch is a protected branch ([GIT.md — Branches](../../rules/GIT.md#branches)).
 
 A `published` plan is frozen ([plan.md — Sequence](../../rules/plan.md#sequence)): never edit it or run `dev-stack.js` or `dev-publish.js` on it. Its `Tip:` goes stale after the push; nothing reads it after publication.
 
