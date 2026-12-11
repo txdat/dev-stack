@@ -24,7 +24,7 @@ A direct edit is complete when the change is implemented, affected checks pass, 
 
 Never end a turn to announce next steps or offer to continue while requested work remains; take the next authorized step of that work.
 
-Within authorized work, run local checks and read-only inspection, and fix in-scope failures without asking again, within attempt budgets and phase gates. Review-only requests stay read-only, except the stack-log record a `dev-check.js red` run writes ([review.md — Rounds](review.md#rounds)).
+Within authorized work, run local checks and read-only inspection, and fix in-scope failures without asking again, within attempt budgets and phase gates. Review-only requests stay read-only, except the stack-log record a `dev-check.js red` run writes ([review.md — Reviewer](review.md#reviewer)).
 
 A subagent whose task names no job or several jobs of its agent file, or lacks an input it needs, says so and returns.
 

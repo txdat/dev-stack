@@ -4,7 +4,7 @@ Delegate each role (`planner`, `executor`, `plan-reviewer`, `code-reviewer`, `in
 
 - Spawn each role with `spawn_agent(task_name=<role-or-step>, agent_type="dev-<role>", fork_turns="none", model=<model>, reasoning_effort=<effort>, message=<...>)`:
   - Pass `agent_type` only when `spawn_agent` offers `dev-<role>`, a role the user links into Codex's agents directory from the build's `codex/agents/`; without it, the agent file in `message` carries the role.
-  - Pass the role's model and effort ({{ROLE_SETTINGS}}) under [delegation.md — Models](delegation.md#models); a `plan-reviewer` or `code-reviewer` gets its review skill's instead ({{REVIEW_SETTINGS}}), as [review.md](review.md) requires.
+  - Pass the role's model and effort ({{ROLE_SETTINGS}}) under [delegation.md — Models](delegation.md#models); a `plan-reviewer` or `code-reviewer` gets its review skill's instead ({{REVIEW_SETTINGS}}), as [review.md — Reviewer](review.md#reviewer) requires.
   - When `spawn_agent` refuses the model or the agent type, such as on an account without that model, spawn again without `model` and `agent_type`.
   - `fork_turns: "none"` starts the subagent without the conversation, as [review.md — Reviewer](review.md#reviewer) requires of a reviewer. The plugin injects `$DEV_LIB` and the rules [CORE.md — Authority](CORE.md#authority) names into it at its start.
 - The `message` carries the [delegation.md — Handoff](delegation.md#handoff).

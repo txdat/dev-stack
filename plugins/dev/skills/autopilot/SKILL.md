@@ -17,7 +17,7 @@ Every other step runs in a subagent built from its row in [Handoffs](#handoffs).
 
 Each prompt follows [delegation.md — Handoff](../../rules/delegation.md#handoff) with its row's job, inputs, delegated and off-limits actions, and return, plus any wake mention the harness's delegation rule requires.
 
-A missing input is supplied before the subagent starts, never guessed; one no source has stops for the user. run-stack's phases take the inputs its step 2 and [review.md](../../rules/review.md) list.
+A missing input is supplied before the subagent starts, never guessed; one no source has stops for the user. run-stack's phases take the inputs its step 2 and [review.md — Reviewer](../../rules/review.md#reviewer) list.
 
 | Step | Agent, job | Inputs | Delegated | Off-limits | Returns |
 |---|---|---|---|---|---|
@@ -58,7 +58,7 @@ A missing input is supplied before the subagent starts, never guessed; one no so
 
 Before delivering each unit, run `git fetch origin +refs/heads/<Base>:refs/remotes/origin/<Base>`, so `origin/<Base>` exists. When it fails, stop under [Decisions](decisions.md): a draft PR needs Base on `origin`.
 
-**Plan-backed.** Run design-feature with the current unit's requirement, the issue, and for a bug `Type: fix` with the proposal and its regression patch. Pass design-feature, as taken, each branch an earlier unit of this input created. It decides its own questions under [Decisions](decisions.md) and returns one stack per unit of work it finds ([plan-stacks.md — Split](../../rules/plan-stacks.md#split)); a question it returns is a stop under Decisions. Keep it for run-stack's revise steps.
+**Plan-backed.** Run design-feature with the current unit's requirement, the issue, and for a bug `Type: fix` with the proposal and its regression patch. Pass design-feature, as taken, each branch an earlier unit of this input created. It decides its own questions under [Decisions](decisions.md) and returns one stack per unit of work it finds ([scope.md](../../rules/scope.md)); a question it returns is a stop under Decisions. Keep it for run-stack's revise steps.
 
 For each stack in the order design-feature returns them, run [run-stack](../run-stack/SKILL.md) `<root> --auto-approve`. It publishes that stack as draft PRs and removes its worktrees once every plan is `reviewed`. Each stack is its own unit of work, which triage did not split out; it keeps the current unit's `Triage` section and route and is not triaged again.
 

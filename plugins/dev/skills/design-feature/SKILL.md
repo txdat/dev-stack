@@ -47,7 +47,7 @@ Keep the design to [design-principles.md — Keep it simple](../../rules/design-
 
 ## 5. Split PRs
 
-Split the work under [plan-stacks.md — Split](../../rules/plan-stacks.md#split).
+Split the work into units under [scope.md](../../rules/scope.md), one stack per unit, then split each unit under [plan-stacks.md — Split](../../rules/plan-stacks.md#split).
 
 Propose the stack in the brief; beyond the unit and refactor splits, the user chooses the split, or you when the task says you decide for the user. Write its plans root first under [plan-stacks.md](../../rules/plan-stacks.md); a later split, merge, insert, or drop follows [plan-stacks.md — Reshape](../../rules/plan-stacks.md#reshape).
 

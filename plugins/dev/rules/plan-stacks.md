@@ -26,7 +26,7 @@ Each further PR is a plan stacked on the one it needs, correct and safe to merge
 
 ## Merge forward
 
-After a fix on a plan's Branch, the main agent merges it forward into each child whose Branch exists, then each changed child into its children, each in its own worktree once no phase runs there. It reruns each merged-into plan's local checks, TC tests, and affected tests, and sets each that was `reviewed` to `implemented`, so review-code runs again. `dev-stack.js next` names this merge `merge-forward`.
+After a fix on a plan's Branch, the main agent merges that Branch forward into each child whose Branch exists, then each changed child into its children, each in its own worktree once no phase runs there. It reruns each merged-into plan's local checks, TC tests, and affected tests, and sets each that was `reviewed` to `implemented`, so review-code runs again. `dev-stack.js next` names this merge `merge-forward`.
 
 ## Reshape
 

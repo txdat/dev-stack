@@ -17,6 +17,8 @@ A stacked plan's reviewer also reads the plans below it.
 
 The reviewer may read, run tests, and inspect Git. It edits files only in its review-code round's scratch and under `/tmp`, never inside a linked dependency, and never commits, touches refs, the stash, or status, or installs dependencies. Its one other write is the stack-log line a `dev-check.js red` run records ([review-code.md — Behavior](../skills/review-code/SKILL.md#behavior)).
 
+The main agent repairs. A review-only request gets no scratch, returns findings, and changes nothing except the `red` record.
+
 The reviewer may start one level of child subagents, at most three levels in total from the main agent. When it does:
 
 - It tells each child subagent it never starts further subagents.
@@ -32,8 +34,6 @@ The main agent keeps one reviewer for each of these and sends each next plan or 
 - one review-change target's rounds.
 
 The main agent starts a fresh reviewer, given the same inputs, where the harness has no message or resume tool, the reviewer's context is full, or another review is still running in it.
-
-The main agent repairs. A review-only request gets no scratch, returns findings, and changes nothing except the `red` record.
 
 Round 1 covers the whole artifact. A re-review is a delta review; it checks these and nothing else:
 
