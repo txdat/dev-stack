@@ -25,7 +25,7 @@ Where a skill or a rule keeps a subagent across rounds, send each next round thr
 
 ## Models
 
-Pass the model and effort the harness rule gives the role, unless the user names others:
+Where the harness has a delegation rule, pass the model and effort it gives the role, unless the user names others; otherwise the agent file's frontmatter sets them:
 
 - For a row with an env var, read it in the spawning process's environment; when it is unset or empty, pass the row's fallback.
 - A role or step that two rows claim takes the earlier row.

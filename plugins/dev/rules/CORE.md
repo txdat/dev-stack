@@ -28,7 +28,7 @@ Within authorized work, run local checks and read-only inspection, and fix in-sc
 
 A subagent whose task names no job or several jobs of its agent file, or lacks an input it needs, says so and returns.
 
-Never wait on background work, CI, or an agent you did not start. A subagent returns only after each child subagent it started has returned. While something is pending, continue independent authorized work; when none remains, report what is pending and end the turn. Do not poll, loop on sleep, or hold the turn open; a bounded readiness probe for a service the current step needs is part of that step.
+Never wait on background work, CI, or an agent you did not start. While something is pending, continue independent authorized work; when none remains, report what is pending and end the turn. Never poll, loop on sleep, or hold the turn open; a bounded readiness probe for a service the current step needs is part of that step.
 
 After a push or PR, cite known CI results or mark CI unverified. Monitor, retry, or repair CI only when the user asks in the current task, or asked before a handoff; a push, PR, or CI notification is not a request.
 
@@ -58,14 +58,14 @@ Report each file the tests themselves create and leave under `/tmp` outside the 
 
 ## Skills
 
-Invoke a skill with the Skill tool and its arguments, such as `review-code <plan path>`, so any gate checks them. Without a Skill tool, read `$DEV_LIB/skills/<name>/SKILL.md` with the file-read tool, or with `cat` where the harness has no file-read tool, never another shell command. For a gated phase, review-feature, execute-feature, review-code, or create-pr, read it in a message that says `Starting <phase> on <plan path>` and names no other plan.
+Invoke a skill with the Skill tool and its arguments, such as `review-code <plan path>`, so any gate checks them. Without a Skill tool, read `$DEV_LIB/skills/<name>/SKILL.md` with the file-read tool, or with `cat` where the harness has no file-read tool, never another shell command. Read a gated phase's skill (review-feature, execute-feature, review-code, or create-pr) that way in a message that says `Starting <phase> on <plan path>` and names no other plan.
 
-When a gate blocks a subagent, it returns the gate's reason and stops.
+When a gate blocks a subagent, the subagent returns the gate's reason and stops.
 
 ## Load on demand
 
 - [scope.md](scope.md): before choosing between a direct edit and plan-backed delivery, or splitting work into units.
-- [delegation.md](delegation.md): before delegating to a subagent, or running here a step a skill delegates.
+- [delegation.md](delegation.md): before delegating to a subagent, or running in this session a step a skill delegates.
 - [worktree.md](worktree.md): before creating, using, or removing a worktree or scratch with `dev-worktree.js`.
 - [plan.md](plan.md): for plan-backed development, or a gate failure that cites it, a `plan-*.md` file it lists, or no rules file.
 - [artifact.md](artifact.md): for any review, or a plan, runbook, or architecture document.

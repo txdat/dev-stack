@@ -47,7 +47,11 @@ The reviewer may read, run tests, and inspect Git. It edits files only in its re
 
 The main agent repairs. A review-only request gets no scratch, returns findings, and changes nothing except the `red` record.
 
-The reviewer may start at most one level of child subagents (at most three levels in total from the main agent); it tells each child subagent it never starts further subagents. The main agent never messages or stops a child subagent a reviewer started; that reviewer manages it.
+The reviewer may start at most one level of child subagents (at most three levels in total from the main agent):
+
+- It tells each child subagent it never starts further subagents.
+- It manages its child subagents; the main agent never messages or stops one.
+- It returns only after each child subagent it started has returned; waiting on them is not holding the turn open under [CORE.md — Work](CORE.md#work).
 
 Round 1 covers the whole artifact. A re-review is a delta review; it checks these and nothing else:
 
