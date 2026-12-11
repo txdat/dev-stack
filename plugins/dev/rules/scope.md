@@ -12,6 +12,6 @@ A unit of work is a set of changes connected by chains of needs: change X needs 
 
 Each unit takes its own plan-backed stack or direct edit, and its own PRs; no plan, stack, or PR holds two units.
 
-A change is contained when it stays in one module and changes no contract, data model, dependency, or rollout behavior. fix-bug recommends a contained change for a direct edit and any other change the workflow covers for plan-backed delivery; [autopilot.md — Triage](../skills/autopilot/SKILL.md#1-triage) owns autopilot's routing.
+A change is contained when it stays in one module and changes no contract, data model, dependency, or rollout behavior. fix-bug recommends a contained change for a direct edit and any other change the workflow covers for plan-backed delivery; [autopilot — Triage](../skills/autopilot/SKILL.md#1-triage) owns autopilot's routing.
 
 A module is a package, a service, or, in a repository with neither, a top-level source directory. Every directory inside one module, such as `src/board/` and `src/extension/` of a single-package repository, is part of that module.
