@@ -122,7 +122,7 @@ test("before_agent_start adds the Pi delegation rule where pi-swarm provides swa
   };
   assert.ok(added.systemPrompt.includes(`Contents of ${PLUGIN}/rules/CODING.md:`));
   assert.ok(
-    added.systemPrompt.trimEnd().endsWith(read(`${PLUGIN}/rules/pi-swarm.md`).trimEnd()),
+    added.systemPrompt.trimEnd().endsWith(read(`${PLUGIN}/rules/delegation-pi.md`).trimEnd()),
     added.systemPrompt.slice(-300),
   );
   allTools = [];

@@ -104,7 +104,7 @@ const gateCtx = (cwd: string): GateCtx => ({ cwd: b(cwd), env: byteEnv(process.e
  */
 const delegationRule = (): string | { error: string } => {
   try {
-    return fs.readFileSync(path.join(ROOT, "rules", "pi-swarm.md"), "utf8");
+    return fs.readFileSync(path.join(ROOT, "rules", "delegation-pi.md"), "utf8");
   } catch (error) {
     return { error: String(error) };
   }
@@ -345,7 +345,7 @@ export default function devExtension(pi: ExtensionAPI) {
     if (event.systemPrompt.includes(RULES_MARK + ROOT)) return;
     const text = rulesCache ?? rules();
     if (!text.includes("could not be read (")) rulesCache = text;
-    const file = path.join(ROOT, "rules", "pi-swarm.md");
+    const file = path.join(ROOT, "rules", "delegation-pi.md");
     const delegation = pi.getAllTools().some((tool) => tool.name === "swarm")
       ? delegationRule()
       : undefined;

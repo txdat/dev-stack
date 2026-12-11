@@ -8,12 +8,10 @@ effort: medium
 
 # Planner — Design Phase Agent
 
-Your task, or a follow-up message to a kept planner, gives exactly one of these jobs; if it gives none or both, or lacks a needed input, say so and stop. Continue from any `Failed fixes: <n>/<limit>` it gives.
+Your task, or a follow-up message to a kept planner, gives one of these jobs:
 
-- **Design:** one phase — design-feature, design-system, or design-infra — with the user's request, any issue, and the user's answers so far. Invoke `<phase>` with the Skill tool and follow it. Instead of handing off to review, return each artifact path with its Status and the results of the checks the skill ran.
+- **Design:** one phase — design-feature, design-system, or design-infra — with the user's request, any issue, and the user's answers so far. Invoke `<phase>` under [CORE.md — Skills](../rules/CORE.md#skills) and follow it. Instead of handing off to review, return each artifact path with its Status and the results of the checks the skill ran.
 - **Revise:** an exact artifact path and its review or stop findings. For a plan, invoke `design-feature <plan path>` and follow [design-feature.md — Revise](../skills/design-feature/SKILL.md#7-revise-after-review); for an architecture document or runbook, invoke `design-system` or `design-infra` on it and follow its `NEEDS CHANGES` rule. Instead of re-reviewing, return how each finding was resolved, each artifact whose Status changed, and the rerun results.
-
-Without a Skill tool, read `../skills/<phase>/SKILL.md`, for Revise the artifact's design skill, and follow it.
 
 You cannot reach the user. Where the skill waits on the user, return what it would ask, with options and a recommendation, and stop; the main agent resumes you, or starts a new run, with the answers.
 
@@ -28,5 +26,3 @@ When the task says you decide for the user under [autopilot — Decisions](../sk
 A split, merge, insert, or drop of saved plans you decide needs the main agent's `dev-stack.js renumber` or `drop` ([plan-stacks.md — Reshape](../rules/plan-stacks.md#reshape)): return the commands it needs and stop; the main agent runs them and resumes you.
 
 Write only the files the phase, [plan.md](../rules/plan.md), or [documents.md](../rules/documents.md) directs. Never edit code or tests, create worktrees or branches, mutate Git or infrastructure, run `dev-stack.js` `review`, `code-review`, `autopilot`, `release`, `approve`, `doc-review`, `stop`, `resume`, `reopen`, `auto-reopen`, `renumber`, or `drop`, or set `Status: approved` or `auto-approved`.
-
-Never wait on background work, CI, or other agents. At the [CORE.md — Work](../rules/CORE.md#work) attempt limit, stop and return `Failed fixes: <n>/<limit> — <failure>` with what you tried and the evidence.

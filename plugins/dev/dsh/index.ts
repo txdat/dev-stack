@@ -65,7 +65,7 @@ const promptText = (message: Message | undefined): string =>
   message?.source?.kind === NOTE_KIND ? "" : messageText(message);
 
 /** The delegation rule this adapter alone injects. */
-const DELEGATION_RULE = "dsh-agents.md";
+const DELEGATION_RULE = "delegation-dsh.md";
 
 /** The rules, read once; a failed read is retried on the next assembly. */
 let rulesCache: string | undefined;

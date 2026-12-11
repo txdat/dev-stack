@@ -60,7 +60,7 @@ const objectOf = (v: unknown): Record<string, unknown> =>
 const stringOf = (v: unknown): string => (typeof v === "string" ? v : "");
 
 /** The delegation rule this adapter alone injects. */
-const DELEGATION_RULE = "opencode-agents.md";
+const DELEGATION_RULE = "delegation-opencode.md";
 
 /** The rules, read once; a failed read is retried on the next request. */
 let rulesCache: string | undefined;

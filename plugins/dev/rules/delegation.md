@@ -1,15 +1,32 @@
 # Delegation
 
-How the main agent hands a chunk of work to a subagent. The harness's own delegation rule, injected where the harness has one, names its tool and models.
+How the main agent hands a chunk of work to a subagent. The harness's delegation rule, injected where the harness has one, names its tool, its models, and its message or resume tool.
 
 ## Subagents
 
-Use the most specific agent type whose description and tools fit the chunk, else general-purpose.
+Use the most specific agent type whose description and tools fit the chunk, else general-purpose. Where a named agent is not installed, the general-purpose agent gets that agent's md file as its instructions.
 
 Subagents run on the current harness only. A reviewer's isolation follows [artifact.md — Review](artifact.md#review).
 
+Without subagents, run each delegated step in this session, one at a time, and say so.
+
 ## Handoff
 
-Tell the subagent to read its agent file, where it has one, and the owning skill. Give it exclusive files, inputs, verification, and off-limits actions, and remind it that others share the codebase.
+A subagent starts without the conversation, so its prompt carries the whole handoff:
+
+- its agent file, `$DEV_LIB/agents/<role>.md`, where it has one, and the skill it runs, `$DEV_LIB/skills/<name>/SKILL.md`;
+- for a phase, its plan path under [plan.md — Artifact](plan.md#artifact);
+- its inputs, exclusive files, verification, delegated commits, off-limits actions, and expected return;
+- any `Failed fixes: <n>/<limit>`, and that others share the codebase.
 
 The main agent integrates the result and verifies it, unless the skill that delegates the chunk assigns the verification to the chunk.
+
+Where a skill or [artifact.md — Review](artifact.md#review) keeps a subagent across rounds, send each next round through the harness's message or resume tool instead of starting a new subagent.
+
+## Models
+
+Pass the model and effort the harness rule gives the role, unless the user names others:
+
+- For a row with an env var, read it in the spawning process's environment; when it is unset or empty, pass the row's fallback.
+- A role or step that two rows claim takes the earlier row.
+- When a spawn fails on that model, retry as the harness rule says, and report the model that ran.

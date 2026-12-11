@@ -11,18 +11,13 @@ Take one issue or requirement through triage and delivery to draft PRs. Pass the
 
 This session is the main agent. It locates edit points, routes, decides under [Decisions](decisions.md) every question the planner does not, and runs run-stack, create-issue, create-pr, and every worktree, push, PR, and merge forward itself. Subagents commit and create or remove scratch worktrees only where their skill or step delegates it. `Status:` changes stay with the phase that owns them under [plan.md — Sequence](../../rules/plan.md#sequence).
 
-Every other step runs in a subagent built from its row in [Handoffs](#handoffs):
-
-- Each subagent is fresh, except that one planner serves each design-feature run and every revise step on the stacks it returns, and reviewers are kept under [artifact.md — Review](../../rules/artifact.md#review).
-- Where an agent is not installed, the general-purpose agent gets that agent's md file as its instructions and the same row.
-
-Without subagents, run each step here, one at a time, and say so.
+Every other step runs in a subagent built from its row in [Handoffs](#handoffs). Each subagent is fresh, except that one planner serves each design-feature run and every revise step on the stacks it returns, and reviewers are kept under [artifact.md — Review](../../rules/artifact.md#review).
 
 ## Handoffs
 
-Each prompt follows [delegation.md — Handoff](../../rules/delegation.md#handoff) and names the agent's job, the row's inputs, and its delegated and off-limits actions. It gives the expected return, with any wake mention the harness's delegation rule requires, and carries any `Failed fixes: <n>/<limit>`.
+Each prompt follows [delegation.md — Handoff](../../rules/delegation.md#handoff) with its row's job, inputs, delegated and off-limits actions, and return, plus any wake mention the harness's delegation rule requires.
 
-The subagent runs on the model and effort the harness sets for the row's agent. A missing input is supplied before the subagent starts, never guessed; one no source has stops for the user. run-stack's phases take the inputs its step 2 and [artifact.md — Review](../../rules/artifact.md#review) list.
+A missing input is supplied before the subagent starts, never guessed; one no source has stops for the user. run-stack's phases take the inputs its step 2 and [artifact.md — Review](../../rules/artifact.md#review) list.
 
 | Step | Agent, job | Inputs | Delegated | Off-limits | Returns |
 |---|---|---|---|---|---|

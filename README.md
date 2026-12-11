@@ -34,7 +34,7 @@ Each tier groups harnesses by how far they differ from Claude Code; the feature 
 | Full | Claude Code | None: the reference harness |
 | Full, with differences | Codex, OpenCode, DSH | A skill load takes its plan from the message; every gate and named-agent reviews remain |
 | Gated at the skill read only | Antigravity | No gate on a typed skill, and a restored plan is reported at the end of the turn |
-| Subagents only with pi-swarm | Pi | Subagents need pi-swarm 0.3.5 or later, used under `rules/pi-swarm.md`; without it, no subagents: every review runs in the main session, under [artifact.md — Review](plugins/dev/rules/artifact.md#review) |
+| Subagents only with pi-swarm | Pi | Subagents need pi-swarm 0.3.5 or later, used under `rules/delegation-pi.md`; without it, no subagents: every review runs in the main session, under [artifact.md — Review](plugins/dev/rules/artifact.md#review) |
 
 [test/autopilot-e2e.test.ts](test/autopilot-e2e.test.ts) drives every harness's gate entry point, Claude Code's `bin/hook.ts` included, with simulated tool calls and prompts; only Claude Code's plugin module runs on its own engine (`npm run test:engine`).
 
@@ -50,7 +50,7 @@ Compared with Claude Code. ✅ same as Claude Code, ⚠️ supported with a diff
 | `/dev-stack-*` commands | ✅; writes only from the terminal or Remote Control | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Named agents | `dev:<name>` | ⚠️ with pi-swarm, workers started with `swarm` and given the agent file; without it, skills run each step in the main session | ⚠️ `subagent` tool given the agent file | ⚠️ `subagent` tool given the agent file | ⚠️ native subagents, started with `swarm` | ⚠️ `spawn_agent` with `agent_type` `dev-<name>`, a role linked from `dist/dev-codex/codex/agents/`, or given the agent file |
 | Skill `model` and `effort` frontmatter | `model` for a typed `/dev:<skill>` only; `effort` for the rest of the turn | ❌ ignored | ❌ ignored | ❌ ignored | ⚠️ stripped; a review skill's model, mapped and suffixed with `-<effort>`, passes to the reviewer `swarm` starts | ⚠️ stripped; a review skill's mapped model and its effort pass to the reviewer `spawn_agent` starts |
-| Agent `model` and `effort` frontmatter | the agent's default when a call passes none | ⚠️ not read; with pi-swarm, `rules/pi-swarm.md` reads each role's model from its `$PI_*_MODEL` env var (fallback when unset) and requires thinking level `high` | ⚠️ not read; `rules/dsh-agents.md` has the child inherit the session's route, and names a route only where `list_subagent_models` allows it and the user names one | ⚠️ not read; `rules/opencode-agents.md` reads each role's model from its `$PI_*_MODEL` env var (fallback when unset), with an effort variant where the model lists one | ⚠️ stripped from agent frontmatter (`agy` accepts only tiers there); mapped to Gemini 4 models (`opus` to `gemini-4-neon`, `sonnet` and `haiku` to `gemini-4-hydrogen`, suffixed with `-<effort>`) in `swarm` delegation | ⚠️ stripped from agent frontmatter; mapped to Codex models (`haiku` to `gpt-6-luna`, `sonnet` to `gpt-6.1-terra`, `opus` to `gpt-6.2-sol`, `fable` to `gpt-6.2-astra`) and passed with `effort` to `spawn_agent`, and set in each role file |
+| Agent `model` and `effort` frontmatter | the agent's default when a call passes none | ⚠️ not read; with pi-swarm, `rules/delegation-pi.md` reads each role's model from its `$PI_*_MODEL` env var (fallback when unset) and requires thinking level `high` | ⚠️ not read; `rules/delegation-dsh.md` has the child inherit the session's route, and names a route only where `list_subagent_models` allows it and the user names one | ⚠️ not read; `rules/delegation-opencode.md` reads each role's model from its `$PI_*_MODEL` env var (fallback when unset), with an effort variant where the model lists one | ⚠️ stripped from agent frontmatter (`agy` accepts only tiers there); mapped to Gemini 4 models (`opus` to `gemini-4-neon`, `sonnet` and `haiku` to `gemini-4-hydrogen`, suffixed with `-<effort>`) in `swarm` delegation | ⚠️ stripped from agent frontmatter; mapped to Codex models (`haiku` to `gpt-6-luna`, `sonnet` to `gpt-6.1-terra`, `opus` to `gpt-6.2-sol`, `fable` to `gpt-6.2-astra`) and passed with `effort` to `spawn_agent`, and set in each role file |
 
 Where the plan comes from the message, enter a gated phase by asking the model to run the skill on the plan, so a refusal carries its reason.
 
@@ -80,7 +80,7 @@ Where the plan comes from the message, enter a gated phase by asking the model t
 
 ## Agents
 
-`dev:<name>` in Claude Code. DSH's delegation rule (`rules/dsh-agents.md`) hands these files to the `subagent` tool; OpenCode's (`rules/opencode-agents.md`) does; on Pi, Antigravity, and Codex, the delegation rules (`rules/pi-swarm.md`, `rules/agy-swarm.md`, `rules/codex-agents.md`) hand them to `swarm` and `spawn_agent`.
+`dev:<name>` in Claude Code. DSH's delegation rule (`rules/delegation-dsh.md`) hands these files to the `subagent` tool; OpenCode's (`rules/delegation-opencode.md`) does; on Pi, Antigravity, and Codex, the delegation rules (`rules/delegation-pi.md`, `rules/delegation-agy.md`, `rules/delegation-codex.md`) hand them to `swarm` and `spawn_agent`.
 
 | Need | Agent |
 |---|---|
@@ -95,7 +95,7 @@ Where the plan comes from the message, enter a gated phase by asking the model t
 ```
 plugins/dev/          the plugin's sources; their build ships alone
   skills/, agents/    skills and subagents
-  rules/              CORE.md, CODING.md, GIT.md, scope.md, delegation.md, worktree.md, design-principles.md, plan.md and the plan-*.md files it lists, artifact.md, documents.md, diagrams.md, frontend-design.md, pi-swarm.md, agy-swarm.md, codex-agents.md, opencode-agents.md, dsh-agents.md
+  rules/              CORE.md, CODING.md, GIT.md, scope.md, delegation.md, worktree.md, design-principles.md, plan.md and the plan-*.md files it lists, artifact.md, documents.md, diagrams.md, frontend-design.md, delegation-pi.md, delegation-agy.md, delegation-codex.md, delegation-opencode.md, delegation-dsh.md
   core/               workflow logic: plans, stacks, gates
   bin/                CLIs over core; hook.ts, agy-hook.ts, and codex-hook.ts are the gates
   hooks/              Claude Code plugin module (no Node)

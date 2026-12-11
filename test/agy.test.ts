@@ -636,11 +636,11 @@ test("scripts/build-agy.ts builds a valid Antigravity bundle", () => {
   const rule = read(path.join(out, "rules/CORE.md"));
   assert.ok(rule.startsWith("---\ntrigger: manual\n---\n"));
 
-  assert.ok(!fs.existsSync(path.join(out, "rules/codex-agents.md")));
-  assert.ok(!fs.existsSync(path.join(out, "rules/pi-swarm.md")));
-  assert.ok(!fs.existsSync(path.join(out, "rules/opencode-agents.md")));
-  assert.ok(!fs.existsSync(path.join(out, "rules/dsh-agents.md")));
-  const swarmRule = read(path.join(out, "rules/agy-swarm.md"));
+  assert.ok(!fs.existsSync(path.join(out, "rules/delegation-codex.md")));
+  assert.ok(!fs.existsSync(path.join(out, "rules/delegation-pi.md")));
+  assert.ok(!fs.existsSync(path.join(out, "rules/delegation-opencode.md")));
+  assert.ok(!fs.existsSync(path.join(out, "rules/delegation-dsh.md")));
+  const swarmRule = read(path.join(out, "rules/delegation-agy.md"));
   assert.ok(swarmRule.startsWith("---\ntrigger: always_on\n---\n"));
   assert.doesNotMatch(swarmRule, /\{\{[A-Z_]+\}\}/);
   // A reviewer runs on its review skill's model and effort (rules/artifact.md#review).

@@ -26,15 +26,17 @@ Never end a turn to announce next steps or offer to continue while requested wor
 
 Within authorized work, run local checks and read-only inspection, and fix in-scope failures without asking again, within attempt budgets and phase gates. Review-only requests stay read-only, except the stack-log record a `dev-check.js red` run writes ([artifact.md — Review](artifact.md#review)).
 
-Never wait on background work or CI. While something is pending, continue independent authorized work; when none remains, report what is pending and end the turn. Do not poll, loop on sleep, or hold the turn open; a bounded readiness probe for a service the current step needs is part of that step.
+A subagent whose task names no job or several jobs of its agent file, or lacks an input it needs, says so and returns.
+
+Never wait on background work, CI, or other agents. While something is pending, continue independent authorized work; when none remains, report what is pending and end the turn. Do not poll, loop on sleep, or hold the turn open; a bounded readiness probe for a service the current step needs is part of that step.
 
 After a push or PR, cite known CI results or mark CI unverified. Monitor, retry, or repair CI only when the user asks in the current task, or asked before a handoff; a push, PR, or CI notification is not a request.
 
 When a fix fails in a way its assumed cause did not predict, or before a third fix on the same assumed cause, state that cause and run a check whose result would differ if it were false. Base the next fix on the result. The check is not a fix attempt.
 
-Failed fix-and-verify attempts at the same failure count against a limit of three; each grant from the user adds three. When the count reaches the limit, stop and report what you tried, what happened, and the evidence or decision you need; stop sooner when attempts yield no new evidence. Diagnosis that makes no lasting change and other authorized work may continue.
+Failed fix-and-verify attempts at the same failure count against a limit of three; each grant from the user adds three. When the count reaches the limit, stop and report `Failed fixes: <n>/<limit> — <failure>`, what you tried, what happened, and the evidence or decision you need. Stop sooner when attempts yield no new evidence. Diagnosis that makes no lasting change and other authorized work may continue.
 
-The failed-fix count persists across hypotheses, delegation, and sessions until verification passes. Record it as `Failed fixes: <n>/<limit> — <failure>`, such as `Failed fixes: 3/3`, in a [handoff](../skills/handoff/SKILL.md).
+The failed-fix count persists across hypotheses, delegation, and sessions until verification passes. A subagent continues from the count its task gives, and a [handoff](../skills/handoff/SKILL.md) records it.
 
 For a plan approved or later, [plan-review-rounds.md](plan-review-rounds.md) owns the count instead: `dev-stack.js fix-failed` logs it across every failure on the plan, and it restarts only where that file says.
 
@@ -53,6 +55,12 @@ A delegating agent passes its temporary directory to each subagent, which writes
 Before reporting the task or ending the session with a handoff, the agent that made the task's temporary directory removes it, except files the report delivers or a later step reads. Report each kept path. When the session ends with a handoff, record each kept path in it; the session that resumes from it owns those files. Remove only files the current task created or received; never sweep `/tmp` by pattern.
 
 Report each file the tests themselves create and leave under `/tmp` outside the task's temporary directory, or untracked and not ignored in a worktree, as a test defect.
+
+## Skills
+
+Invoke a skill with the Skill tool, and a phase as `<phase> <plan path>`, so its gate checks the plan. Without a Skill tool, read `$DEV_LIB/skills/<name>/SKILL.md` with the file-read tool, or with `cat` where the harness has no file-read tool, never another shell command. For a phase, read it in a message that says `Starting <phase> on <plan path>` and names no other plan.
+
+When a gate blocks a subagent, it returns the gate's reason and stops.
 
 ## Load on demand
 
