@@ -1,17 +1,17 @@
 ---
 name: review-code
-description: "Independently review an implemented plan for TDD proof, test results, correctness, security, scope, and hygiene, and return the verdict the main agent records."
+description: "Independently review an implemented plan before create-pr."
 model: sonnet
 effort: high
 ---
 
 # /review-code — Verify the Implementation
 
-Review an `implemented` plan's code independently under [artifact.md — Review](../../rules/artifact.md#review). Run every command in the round's scratch ([plan-review-scratch.md](../../rules/plan-review-scratch.md)), which holds the plan's Branch tip with the open findings' repros applied. A review-only request has no scratch: read the plan's worktree and run only commands that leave its `git status` unchanged. The review base is defined in [plan-verification.md](../../rules/plan-verification.md).
+Review an `implemented` plan's code independently under [review.md](../../rules/review.md). Run every command in the round's scratch ([plan-review-scratch.md](../../rules/plan-review-scratch.md)), which holds the plan's Branch tip with the open findings' repros applied. A review-only request has no scratch: read the plan's worktree and run only commands that leave its `git status` unchanged. The review base is defined in [plan-verification.md](../../rules/plan-verification.md).
 
 ## Behavior
 
-A re-review covers only what [artifact.md — Review](../../rules/artifact.md#review) lists for a delta review.
+A re-review covers only what [review.md — Rounds](../../rules/review.md#rounds) lists for a delta review.
 
 - Derive the required outcome from the Goal and contracts before treating the tests as the oracle. Run the TC tests and affected tests yourself at the final tip.
 - Trace each AC to assertions at the production boundary. A helper-level test cannot prove authorization, routing, or transaction behavior.
@@ -23,13 +23,13 @@ A re-review covers only what [artifact.md — Review](../../rules/artifact.md#re
 - Passing tests do not override a violated obligation. Code that departs from an AC, TC, step, or DD blocks, including a change of another unit of work under [scope.md](../../rules/scope.md); a needed spec change follows [plan-changes.md](../../rules/plan-changes.md). A difference from a DD's pseudo code alone is no departure ([artifact.md — Pseudo code](../../rules/artifact.md#pseudo-code)).
 - Check rationale under [plan-verification.md — Rationale](../../rules/plan-verification.md#rationale). An ID of this plan that the diff adds to code, tests, or commit messages, a missing comment for an invariant a DD's `Why:` states, or a missing decision record that plan-verification.md — Rationale requires, is `located` and blocks. A missing commit body is a note under plan-verification.md — Rationale.
 - Break the behavior, not only confirm it. Prove each runtime-behavior finding, including an AC violation, with a run: in the round's scratch, or, for a review-only request, an existing command with crafted inputs that changes no file or shared state. Give the command, its output, the output the contract requires, and the repro.
-- Label each finding under [artifact.md — Code review](../../rules/artifact.md#code-review).
+- Label each finding under [review.md — Code review](../../rules/review.md#code-review).
 
 ## Affected paths
 
 - Security, data integrity, concurrency, compatibility, and failure paths, under [CODING.md — Impact](../../rules/CODING.md#impact).
 - Unnecessary queries, repeated or unbounded work, reimplemented concepts, and shared code bent with flags. Report concrete impact; unbounded or repeated work on a production path, with a location and evidence, blocks.
-- Project rules: run the [artifact.md — Code review](../../rules/artifact.md#code-review) project-rules pass over the files the Branch changes from the review base; each broken rule, quoted, is `located` and blocks.
+- Project rules: run the [review.md — Code review](../../rules/review.md#code-review) project-rules pass over the files the Branch changes from the review base; each broken rule, quoted, is `located` and blocks.
 - Secrets and debug or conflict artifacts: run `node $DEV_LIB/bin/dev-check.js artifacts <review base> HEAD`, judge each line it lists for review, and read the diff.
 
 Report your conclusion on each AC and the Goal, the decisive evidence, and findings with their label, location, and proof, split into blocking and notes. Return `PASS` when nothing blocks, else `NEEDS CHANGES`.

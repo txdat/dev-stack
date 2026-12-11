@@ -831,7 +831,7 @@ class Stack {
       } else if (reason !== "") kind = "stopped";
       else if (statusRank(status) !== 0 && state === "stale") kind = "stale";
       else kind = status;
-      const revise = "skills/design-feature/SKILL.md#7-revise-after-review";
+      const revise = "skills/design-feature/SKILL.md#5-revise-after-review";
       switch (kind) {
         case "frozen":
           action = "blocked";
@@ -874,10 +874,10 @@ class Stack {
             reason = `${parent} has unknown status '${pstatus}'`;
           } else if (pr < 3) {
             action = "merge-forward";
-            reason = `${parent} is '${pstatus}'; merge it forward into this plan (rules/plan.md#worktree), set Status: implemented, and review-code once ${parent} is reviewed`;
+            reason = `${parent} is '${pstatus}'; merge it forward into this plan (rules/plan-stacks.md#merge-forward), set Status: implemented, and review-code once ${parent} is reviewed`;
           } else if (parent !== "" && !this.lib.containsParentGreen(plan, parent)) {
             action = "merge-forward";
-            reason = `its reviewed SHA does not contain ${parent}'s; merge it forward (rules/plan.md#worktree), set Status: implemented, and review-code`;
+            reason = `its reviewed SHA does not contain ${parent}'s; merge it forward (rules/plan-stacks.md#merge-forward), set Status: implemented, and review-code`;
           } else if (plan === root && all) skill = "create-pr";
           else {
             action = "done";

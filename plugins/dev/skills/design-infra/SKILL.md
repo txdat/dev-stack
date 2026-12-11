@@ -1,6 +1,6 @@
 ---
 name: design-infra
-description: "Design a runnable infrastructure runbook from live-state evidence, verification gates, and rollback requirements."
+description: "Design a runnable infrastructure runbook."
 model: sonnet
 effort: high
 ---
@@ -31,4 +31,4 @@ Time window: <duration, rollback deadline>
 
 Order phases so backups and baselines precede mutation, healthy replacements precede cutover and drain, and gated destruction comes last; keep the rollback target until cutover is verified. Mark irreversible actions; never promise rollback after its prerequisites are gone. Check source and target coexistence and duplicate processing, pinned versions, dependent resources, DNS and traffic mappings, IaC changes, and CI/CD placement. A destruction phase accounts for dependencies, deletion protection, backups, and the user's explicit confirmation.
 
-Finish when the operation is concrete and reviewable; hand off to [review-infra.md](../review-infra/SKILL.md). On `NEEDS CHANGES`, fix each blocking finding in the runbook, take a finding that needs a new decision to the user with options and a recommendation, and hand back to review-infra; [artifact.md — Review](../../rules/artifact.md#review) owns the round limit.
+Finish when the operation is concrete and reviewable; hand off to [review-infra.md](../review-infra/SKILL.md). On `NEEDS CHANGES`, revise under [documents.md — Revise](../../rules/documents.md#revise).

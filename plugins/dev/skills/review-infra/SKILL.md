@@ -1,13 +1,13 @@
 ---
 name: review-infra
-description: "Review an infra/devops runbook against live state with read-only commands: phase ordering, rollback safety, DNS/traffic cutover sequencing, IaC completeness, and CI/CD coverage."
+description: "Independently review an infra/devops runbook against live state."
 model: sonnet
 effort: high
 ---
 
 # /review-infra — Review a Runbook
 
-Review the exact `docs/runbook/<issue>_<slug>/rb.md` independently under [artifact.md — Review](../../rules/artifact.md#review), against [design-infra.md](../design-infra/SKILL.md), using read-only checks only.
+Review the exact `docs/runbook/<issue>_<slug>/rb.md` independently under [review.md](../../rules/review.md), against [design-infra.md](../design-infra/SKILL.md), using read-only checks only.
 
 ## Before execution
 
@@ -17,7 +17,7 @@ Validate each `CL-n` claim and `RS-n` resource against live workloads, images, n
 
 Failed collection is `UNVERIFIED`, never proof of absence. Check the phases against design-infra's ordering and gate rules, especially coexistence and duplicate processing, traffic dependencies, and whether rollback resources survive their promised window. Gates need observable pass and stop conditions: a phase's Prerequisites gate its Commands, and its Verification gates the next phase. Missing evidence that affects execution safety blocks.
 
-Return `READY` or `NEEDS CHANGES` with findings ranked by severity and the decisive command evidence; a re-review is a delta review under [artifact.md — Review](../../rules/artifact.md#review). Unless the request is review-only, the main agent records the verdict with `node $DEV_LIB/bin/dev-stack.js doc-review <runbook> ready|needs-changes` under [documents.md](../../rules/documents.md).
+Return `READY` or `NEEDS CHANGES` with findings ranked by severity and the decisive command evidence; a re-review is a delta review under [review.md — Rounds](../../rules/review.md#rounds). The main agent records it under [documents.md — Lifecycle](../../rules/documents.md#lifecycle).
 
 ## After execution
 

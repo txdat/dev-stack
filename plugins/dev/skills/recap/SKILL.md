@@ -1,6 +1,6 @@
 ---
 name: recap
-description: "Session lessons and workflow improvement proposals from a plan-based session."
+description: "After a plan-based session, extract its lessons and propose workflow improvements."
 model: haiku
 effort: medium
 ---

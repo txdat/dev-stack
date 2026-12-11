@@ -1,6 +1,6 @@
 ---
 name: fix-bug
-description: "Diagnose a bug from evidence, propose fix options and follow-ups, and route a requested fix: plan-backed delivery when asked, otherwise a direct edit."
+description: "Diagnose a bug from evidence, propose fix options, and route a requested fix."
 model: opus
 effort: medium
 ---
@@ -22,7 +22,7 @@ Write the reproduction test and any logging in `node $DEV_LIB/bin/dev-worktree.j
 - For a bug in uncommitted tracked changes, `<ref>` is `HEAD`. Run `scratch` from the worktree holding the changes (the main root or a plan's worktree), with `git diff --binary HEAD` saved in the task's temporary directory as the patch.
 - Otherwise, `<ref>` is the reported commit or the diagnostic base.
 
-Run `isolate-dep` before changing a dependency. Throwaway scripts go in the task's temporary directory ([CODING.md — Temporary files](../../rules/CODING.md#temporary-files)).
+Run `isolate-dep` before changing a dependency.
 
 Run a command that would write to a shared environment or data only when the user allows, naming the access it needs.
 

@@ -4,7 +4,7 @@
 
 Platform instructions and the user's task and existing authorization take precedence over these local defaults. Project configuration owns style, structure, and project commands. Each referenced file owns its stated policy; other files link to it rather than redefine it.
 
-These rules ship in the dev plugin, whose install root is `$DEV_LIB`, an absolute path given with these rules when they load; the rule files are in `$DEV_LIB/rules/`. The plugin injects [CODING.md](CODING.md) with this file; an agent whose context lacks it reads it before reading or writing code. Resolve relative references from each source file's directory.
+These rules ship in the dev plugin, whose install root is `$DEV_LIB`, an absolute path given with these rules when they load; the rule files are in `$DEV_LIB/rules/`. The plugin injects [CODING.md](CODING.md) and [GIT.md](GIT.md) with this file; an agent whose context lacks them reads them before reading or writing code or running Git. Resolve relative references from each source file's directory.
 
 ## Communication and judgment
 
@@ -16,31 +16,60 @@ Treat a delivered answer as settled. On later turns, address the current request
 
 ## Work
 
-Fit planning to the task: clear local edits, including application code, proceed directly; state a short plan for substantial work. [scope.md](scope.md) defines when the plan-backed workflow applies.
+Fit planning to the task: clear local edits, including application code, proceed directly; state a short plan for substantial work.
+
+Work directly by default. Delegate only a substantial, independent chunk, when a subagent is available and concurrent work justifies it.
 
 A direct edit is complete when the change is implemented, affected checks pass, and the result is reported. Report blocked or unrun required checks and what they leave unproven instead of claiming completion.
 
 Never end a turn to announce next steps or offer to continue while requested work remains; take the next authorized step of that work.
 
-Within authorized work, run local checks and read-only inspection, and fix in-scope failures without asking again, within attempt budgets and phase gates. Review-only requests stay read-only, except the stack-log record a `dev-check.js red` run writes ([artifact.md — Review](artifact.md#review)).
+Within authorized work, run local checks and read-only inspection, and fix in-scope failures without asking again, within attempt budgets and phase gates. Review-only requests stay read-only, except the stack-log record a `dev-check.js red` run writes ([review.md — Reviewer](review.md#reviewer)).
 
-Never wait on background work or CI. While something is pending, continue independent authorized work; when none remains, report what is pending and end the turn. Do not poll, loop on sleep, or hold the turn open; a bounded readiness probe for a service the current step needs is part of that step.
+A subagent whose task names no job or several jobs of its agent file, or lacks an input it needs, says so and returns.
+
+Never wait on background work, CI, or an agent you did not start. While something is pending, continue independent authorized work; when none remains, report what is pending and end the turn. Never poll, loop on sleep, or hold the turn open; a bounded readiness probe for a service the current step needs is part of that step.
 
 After a push or PR, cite known CI results or mark CI unverified. Monitor, retry, or repair CI only when the user asks in the current task, or asked before a handoff; a push, PR, or CI notification is not a request.
 
 When a fix fails in a way its assumed cause did not predict, or before a third fix on the same assumed cause, state that cause and run a check whose result would differ if it were false. Base the next fix on the result. The check is not a fix attempt.
 
-Failed fix-and-verify attempts at the same failure count against a limit of three; each grant from the user adds three. When the count reaches the limit, stop and report what you tried, what happened, and the evidence or decision you need; stop sooner when attempts yield no new evidence. Diagnosis that makes no lasting change and other authorized work may continue.
+Failed fix-and-verify attempts at the same failure count against a limit of three; each grant from the user adds three. When the count reaches the limit, stop and report `Failed fixes: <n>/<limit> — <failure>`, what you tried, what happened, and the evidence or decision you need. Stop sooner when attempts yield no new evidence. Diagnosis that makes no lasting change and other authorized work may continue.
 
-The failed-fix count persists across hypotheses, delegation, and sessions until verification passes. Record it as `Failed fixes: <n>/<limit> — <failure>`, such as `Failed fixes: 3/3`, in a [handoff](../skills/handoff/SKILL.md).
+The failed-fix count persists across hypotheses, delegation, and sessions until verification passes. A subagent continues from the count its task gives, and a [handoff](../skills/handoff/SKILL.md) records it.
 
 For a plan approved or later, [plan-review-rounds.md](plan-review-rounds.md) owns the count instead: `dev-stack.js fix-failed` logs it across every failure on the plan, and it restarts only where that file says.
+
+## Safety
+
+Preserve unrelated work. Confirm a destructive action, such as discarding uncommitted changes, deleting a branch or files the user created, or dropping database data, only when it exceeds existing authorization. Never bypass required checks or discard unfamiliar files to get past an obstacle; fix the failure or report the blocker.
+
+## Temporary files
+
+Put files that are not part of the change, such as throwaway scripts, logs, screenshots, and saved patches, in the task's temporary directory: one directory per task under `/tmp`, made with `mktemp -d /tmp/<slug>-XXXXXX`. When the agent passes an output or cache path to a test or tool run, it points that path there.
+
+Never write these files into the main root or into a worktree other than a scratch. A file whose path a rule or skill names goes to that path.
+
+A delegating agent passes its temporary directory to each subagent, which writes its files there and never removes the directory.
+
+Before reporting the task or ending the session with a handoff, the agent that made the task's temporary directory removes it, except files the report delivers or a later step reads. Report each kept path. When the session ends with a handoff, record each kept path in it; the session that resumes from it owns those files. Remove only files the current task created or received; never sweep `/tmp` by pattern.
+
+Report each file the tests themselves create and leave under `/tmp` outside the task's temporary directory, or untracked and not ignored in a worktree, as a test defect.
+
+## Skills
+
+Invoke a skill with the Skill tool and its arguments, such as `review-code <plan path>`, so any gate checks them. Without a Skill tool, read `$DEV_LIB/skills/<name>/SKILL.md` with the file-read tool, or with `cat` where the harness has no file-read tool, never another shell command. Read a gated phase's skill (review-feature, execute-feature, review-code, or create-pr) that way in a message that says `Starting <phase> on <plan path>` and names no other plan.
+
+When a gate blocks a subagent, the subagent returns the gate's reason and stops.
 
 ## Load on demand
 
 - [scope.md](scope.md): before choosing between a direct edit and plan-backed delivery, or splitting work into units.
+- [delegation.md](delegation.md): before delegating to a subagent, or running in this session a step a skill delegates.
+- [worktree.md](worktree.md): before creating, using, or removing a worktree or scratch with `dev-worktree.js`, or committing on a plan's Branch.
 - [plan.md](plan.md): for plan-backed development, or a gate failure that cites it, a `plan-*.md` file it lists, or no rules file.
-- [artifact.md](artifact.md): for any review, or a plan, runbook, or architecture document.
+- [review.md](review.md): for any review.
+- [artifact.md](artifact.md): for a plan, runbook, or architecture document.
 - [documents.md](documents.md): for a runbook or architecture document, or a gate failure that cites it.
 
 Reuse loaded guidance while it remains current.

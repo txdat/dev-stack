@@ -133,14 +133,14 @@ const FIELDS = {
   Branch: "feat/x",
 };
 
-test("SessionStart and SubagentStart inject $DEV_LIB, CORE.md, CODING.md, and codex-agents.md", () => {
+test("SessionStart and SubagentStart inject $DEV_LIB, CORE.md, CODING.md, GIT.md, and delegation-codex.md", () => {
   for (const event of ["SessionStart", "SubagentStart"]) {
     const out = runHook({ ...base(ROOT), hook_event_name: event, source: "startup" });
     const h = out?.["hookSpecificOutput"] as Record<string, string>;
     assert.equal(h["hookEventName"], event);
     const text = h["additionalContext"] ?? "";
     assert.ok(text.startsWith(`$DEV_LIB is ${PLUGIN}:`), event);
-    for (const name of ["CORE.md", "CODING.md", "codex-agents.md"])
+    for (const name of ["CORE.md", "CODING.md", "GIT.md", "delegation-codex.md"])
       assert.ok(text.includes(`Contents of ${PLUGIN}/rules/${name}:`), `${event}: ${name}`);
     assert.match(text, /# Codex Delegation/);
   }
@@ -462,18 +462,18 @@ test("scripts/build-codex.ts builds a Codex plugin", () => {
     assert.doesNotMatch(read(path.join(out, "skills", name, "SKILL.md")), /^(?:model|effort):/m);
   for (const name of fs.readdirSync(path.join(out, "agents")))
     assert.doesNotMatch(read(path.join(out, "agents", name)), /^(?:model|effort):/m);
-  assert.ok(!fs.existsSync(path.join(out, "rules/agy-swarm.md")));
-  assert.ok(!fs.existsSync(path.join(out, "rules/pi-swarm.md")));
-  assert.ok(!fs.existsSync(path.join(out, "rules/opencode-agents.md")));
-  assert.ok(!fs.existsSync(path.join(out, "rules/dsh-agents.md")));
+  assert.ok(!fs.existsSync(path.join(out, "rules/delegation-agy.md")));
+  assert.ok(!fs.existsSync(path.join(out, "rules/delegation-pi.md")));
+  assert.ok(!fs.existsSync(path.join(out, "rules/delegation-opencode.md")));
+  assert.ok(!fs.existsSync(path.join(out, "rules/delegation-dsh.md")));
   assert.ok(!fs.existsSync(path.join(out, ".claude-plugin")));
-  const rule = read(path.join(out, "rules/codex-agents.md"));
+  const rule = read(path.join(out, "rules/delegation-codex.md"));
   assert.doesNotMatch(rule, /\{\{[A-Z_]+\}\}/);
   assert.match(
     rule,
     /`code-reviewer`: `gpt-6\.1-terra` at `high`; `executor`: `gpt-6\.1-terra` at `medium`; `inspector`, `plan-reviewer`, `planner`: `gpt-6\.2-sol` at `medium`/,
   );
-  // A reviewer runs on its review skill's model and effort (rules/artifact.md#review).
+  // A reviewer runs on its review skill's model and effort (rules/review.md).
   assert.match(
     rule,
     /`review-change`, `review-code`, `review-infra`: `gpt-6\.1-terra` at `high`; `review-feature`, `review-system`: `gpt-6\.2-sol` at `medium`/,

@@ -145,7 +145,7 @@ export const devWorktree: Command = (ctx) => {
         });
         if (isProtectedBranch(branch))
           fail(
-            `Branch ${branch} is a protected branch (${PROTECTED_LABEL}); name the worktree's branch another way (rules/CODING.md#ownership).`,
+            `Branch ${branch} is a protected branch (${PROTECTED_LABEL}); name the worktree's branch another way (rules/GIT.md#branches).`,
           );
         if (parent === "") fail("An explicit parent is required.");
         if (

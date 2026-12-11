@@ -84,7 +84,7 @@ const inPlugin = (file: string, cwd: string, root: string): boolean => {
   return false;
 };
 
-/** Reads CORE.md and CODING.md and formats the SessionStart systemMessage step. */
+/** Reads the shared rules (RULE_FILES) and formats the SessionStart systemMessage step. */
 const sessionRules = (root: string): unknown => {
   const contents = RULE_FILES.map((name) => {
     const file = path.join(root, "rules", name);

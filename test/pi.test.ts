@@ -109,6 +109,7 @@ test("before_agent_start adds the rules once", async () => {
   assert.ok(added.systemPrompt.startsWith("base\n\n$DEV_LIB is "), added.systemPrompt.slice(0, 80));
   assert.ok(added.systemPrompt.includes(`Contents of ${PLUGIN}/rules/CORE.md:`));
   assert.ok(added.systemPrompt.includes(`Contents of ${PLUGIN}/rules/CODING.md:`));
+  assert.ok(added.systemPrompt.includes(`Contents of ${PLUGIN}/rules/GIT.md:`));
   // Without pi-swarm's `swarm` tool, a Pi session gets no Pi delegation rule.
   assert.ok(!added.systemPrompt.includes("# Pi Delegation"), added.systemPrompt.slice(-300));
   assert.equal(await fire("before_agent_start", { systemPrompt: added.systemPrompt }), undefined);
@@ -121,7 +122,7 @@ test("before_agent_start adds the Pi delegation rule where pi-swarm provides swa
   };
   assert.ok(added.systemPrompt.includes(`Contents of ${PLUGIN}/rules/CODING.md:`));
   assert.ok(
-    added.systemPrompt.trimEnd().endsWith(read(`${PLUGIN}/rules/pi-swarm.md`).trimEnd()),
+    added.systemPrompt.trimEnd().endsWith(read(`${PLUGIN}/rules/delegation-pi.md`).trimEnd()),
     added.systemPrompt.slice(-300),
   );
   allTools = [];

@@ -1,0 +1,26 @@
+# OpenCode Delegation (`subagent`)
+
+Use `subagent` for same-harness delegation on OpenCode: it starts a fresh child session. This rule authorizes `subagent` for each delegation the dev skills and rules call for. The no-subagent fallback in [delegation.md — Subagents](delegation.md#subagents) applies only when `subagent` is unavailable or the user asks not to use it.
+
+## Models
+
+| Roles | Env var | Fallback |
+| --- | --- | --- |
+| `planner` | `$PI_PLANNER_MODEL` | `opencode-go/deepseek-v4.1-flash#high` |
+| `executor` | `$PI_EXECUTOR_MODEL` | `opencode-go/deepseek-v4.1-flash#high` |
+| `plan-reviewer` | `$PI_PLAN_REVIEWER_MODEL` | `opencode-go/glm-5.3-flash#high` |
+| `code-reviewer` | `$PI_CODE_REVIEWER_MODEL` | `opencode-go/glm-5.3-flash#high` |
+| `inspector` | `$PI_INSPECTOR_MODEL` | `opencode-go/glm-5.3-flash#high` |
+| Every other role or step | `$PI_DEFAULT_MODEL` | `opencode-go/deepseek-v4.1-flash#high` |
+
+- Pass each row's model as `model` in the `subagent` call under [delegation.md — Models](delegation.md#models).
+- Append `#high` to a `model` value with no variant when the model's entry lists that variant; an env var defines the model only, not its effort. Look the model up with the models tool, never guess its ID.
+- When a spawn fails on that model, retry with the remaining models in order: the row's fallback, then `deepseek/deepseek-flash#high`; skip any model already tried.
+
+## Workers
+
+- Spawn each role with `subagent(agent="general", description=<3-5 words>, model=<model>, prompt=<...>)`; `agent` names a subagent-mode agent.
+- `general` starts no child subagents, so a `plan-reviewer` or `code-reviewer` runs the child reviews [review.md — Reviewer](review.md#reviewer) allows itself.
+- The `prompt` carries the [delegation.md — Handoff](delegation.md#handoff). The child gets the dev rules from the plugin's context hook, but not the conversation.
+- The call returns at once, and a `<background-result>` message arrives when the child goes idle.
+- The message or resume tool is `subagent` called again with the returned `sessionID`.

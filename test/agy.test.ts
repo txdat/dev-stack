@@ -23,7 +23,7 @@ const runHook = (
   return JSON.parse(r.out) as Record<string, unknown>;
 };
 
-test("SessionStart injects $DEV_LIB, CORE.md, and CODING.md", () => {
+test("SessionStart injects $DEV_LIB, CORE.md, CODING.md, and GIT.md", () => {
   const out = runHook(
     { hookEventName: "SessionStart", cwd: ROOT },
     { env: { ...process.env, PLUGIN_ROOT: PLUGIN } },
@@ -34,6 +34,7 @@ test("SessionStart injects $DEV_LIB, CORE.md, and CODING.md", () => {
   assert.ok(msg.startsWith(`$DEV_LIB is ${PLUGIN}:`));
   assert.ok(msg.includes(`${PLUGIN}/rules/CORE.md`));
   assert.ok(msg.includes(`${PLUGIN}/rules/CODING.md`));
+  assert.ok(msg.includes(`${PLUGIN}/rules/GIT.md`));
 });
 
 test("PreToolUse enforces serialCheck and recordGuard on run_command, edit_file, and write_file", () => {
@@ -635,14 +636,14 @@ test("scripts/build-agy.ts builds a valid Antigravity bundle", () => {
   const rule = read(path.join(out, "rules/CORE.md"));
   assert.ok(rule.startsWith("---\ntrigger: manual\n---\n"));
 
-  assert.ok(!fs.existsSync(path.join(out, "rules/codex-agents.md")));
-  assert.ok(!fs.existsSync(path.join(out, "rules/pi-swarm.md")));
-  assert.ok(!fs.existsSync(path.join(out, "rules/opencode-agents.md")));
-  assert.ok(!fs.existsSync(path.join(out, "rules/dsh-agents.md")));
-  const swarmRule = read(path.join(out, "rules/agy-swarm.md"));
+  assert.ok(!fs.existsSync(path.join(out, "rules/delegation-codex.md")));
+  assert.ok(!fs.existsSync(path.join(out, "rules/delegation-pi.md")));
+  assert.ok(!fs.existsSync(path.join(out, "rules/delegation-opencode.md")));
+  assert.ok(!fs.existsSync(path.join(out, "rules/delegation-dsh.md")));
+  const swarmRule = read(path.join(out, "rules/delegation-agy.md"));
   assert.ok(swarmRule.startsWith("---\ntrigger: always_on\n---\n"));
   assert.doesNotMatch(swarmRule, /\{\{[A-Z_]+\}\}/);
-  // A reviewer runs on its review skill's model and effort (rules/artifact.md#review).
+  // A reviewer runs on its review skill's model and effort (rules/review.md).
   assert.match(
     swarmRule,
     /`review-change`, `review-code`, `review-infra`: `gemini-4-hydrogen-high`; `review-feature`, `review-system`: `gemini-4-neon-medium`/,
@@ -651,8 +652,8 @@ test("scripts/build-agy.ts builds a valid Antigravity bundle", () => {
     swarmRule,
     /`code-reviewer`: `gemini-4-hydrogen-high`; `executor`: `gemini-4-hydrogen-medium`; `inspector`, `plan-reviewer`, `planner`: `gemini-4-neon-medium`/,
   );
-  assert.match(swarmRule, /\[artifact\.md — Review\]\(artifact\.md#review\)/);
-  assert.match(swarmRule, /\[CODING\.md\]\(CODING\.md\)/);
+  assert.match(swarmRule, /\[review\.md — Reviewer\]\(review\.md#reviewer\)/);
+  assert.match(swarmRule, /\[CORE\.md — Authority\]\(CORE\.md#authority\)/);
 });
 
 test("PreInvocation runs /dev-stack-* commands and terminates without calling the model", () => {

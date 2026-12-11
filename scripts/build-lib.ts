@@ -63,11 +63,11 @@ export interface Harness {
 
 /** The rules each harness build owns; every other build drops them. */
 const HARNESS_RULES = [
-  "pi-swarm.md",
-  "agy-swarm.md",
-  "codex-agents.md",
-  "opencode-agents.md",
-  "dsh-agents.md",
+  "delegation-pi.md",
+  "delegation-agy.md",
+  "delegation-codex.md",
+  "delegation-opencode.md",
+  "delegation-dsh.md",
 ];
 
 /** Removes from `work` every harness's rule but the one, or the ones, `own` names. */

@@ -2,6 +2,26 @@
 
 All notable changes to the `dev` plugin are recorded here. Versions follow the plugin manifests.
 
+## [1.1.0] - 2026-12-11
+
+### Added
+
+- **Git rules:** `rules/GIT.md`, injected on every harness with `CORE.md` and `CODING.md`, owns ownership, protected branches, history, post-task cleanup, and pull requests. When a task completes, the agent removes the worktrees `dev-worktree.js` made and deletes the local branches the task created or fetched, keeping any whose change would be lost, protected and checked-out branches, an unpublished plan's Branch, and everything on a stop or handoff. Only rebase-pr-stack rewrites pushed history, and agents never merge a PR.
+- **Review rules:** `rules/review.md`, loaded for any review, owns the reviewer, its rounds, findings, and code review, moved out of `artifact.md`. The main agent owns repairing each blocking finding; notes are reported.
+- **Delegation rules:** `rules/delegation.md`, loaded before delegating, owns the subagent choice, the handoff, and where each subagent's model and effort come from; without subagents, each delegated step runs in the session one at a time.
+- **Autopilot lanes:** `skills/autopilot/direct-edit.md` and `plan-backed.md` hold each route's handoff rows and steps, so a run loads only its own lane.
+- **Stacks and documents:** `plan-stacks.md` gains Split (from `plan-spec.md`) and Merge forward; `documents.md` gains Revise; `plan-stops.md` stops a plan when a revise returns a question for the user.
+- **AGENTS.md Goal:** every prose unit must be obvious, thin, easy to follow, loaded on demand, and never restated, and a reviewer blocks on a unit that fails one.
+
+### Changed
+
+- **Harness rules renamed:** `pi-swarm.md`, `opencode-agents.md`, `dsh-agents.md`, `agy-swarm.md`, and `codex-agents.md` are now `delegation-<harness>.md`, each linking `delegation.md` instead of restating it.
+- **Pi and OpenCode models:** every role falls back to `opencode-go/deepseek-v4.1-flash`, at `#high` on OpenCode; a failed spawn retries the row's fallback, then `deepseek/deepseek-flash` (`#high` on OpenCode), skipping any model already tried.
+- **Worktrees:** `worktree.md` is split into Commands, Scratches, and Plan worktrees (moved from `plan.md`); until a plan is `published`, its Branch is never rewritten, even before a push. Gate messages cite `worktree.md#plan-worktrees` and `plan-stacks.md#merge-forward`.
+- **design-feature:** Write the spec, Keep it simple, and Split PRs fold into 3. Write the plan; Finish and Revise are now sections 4 and 5.
+- **Thinner skills and agents:** skills, agents, and harness rules link the policy's owner instead of restating it, and every skill and agent description states only when to use it.
+- **README:** the layout lists `GIT.md`, `delegation.md`, `review.md`, and the `delegation-<harness>.md` files.
+
 ## [1.0.7] - 2026-12-10
 
 ### Changed

@@ -1,10 +1,10 @@
 # Design Documents
 
-The lifecycle of runbooks ([design-infra](../skills/design-infra/SKILL.md)) and architecture documents ([design-system](../skills/design-system/SKILL.md)). [artifact.md](artifact.md) owns their naming, prose language, pseudo code, and how their reviews run.
+The lifecycle of runbooks ([design-infra](../skills/design-infra/SKILL.md)) and architecture documents ([design-system](../skills/design-system/SKILL.md)). [artifact.md](artifact.md) owns their naming, prose language, and pseudo code, and [review.md](review.md) how their reviews run.
 
 ## Lifecycle
 
-Each document is named under [artifact.md — Naming and language](artifact.md#naming-and-language) and is committed. Its design skill creates it; the main agent commits each change an agent makes to it, on a branch that is not protected ([CODING.md — Ownership](CODING.md#ownership)), named by the project's convention. Its header is `Key: value` lines before the first section heading, outside code fences, each key once:
+Each document is named under [artifact.md — Naming and language](artifact.md#naming-and-language) and is committed. Its design skill creates it; the main agent commits each change an agent makes to it, on a branch that is not protected ([GIT.md — Branches](GIT.md#branches)), named by the project's convention. Its header is `Key: value` lines before the first section heading, outside code fences, each key once:
 
 ```text
 Status: draft
@@ -15,9 +15,11 @@ Issue: #N|none
 | Status | Set by |
 |---|---|
 | `draft` | the design skill when it creates the document, `doc-review` with `needs-changes`, or the user returning an approved document for a change |
-| `ready` | `node $DEV_LIB/bin/dev-stack.js doc-review <document> ready`, which the main agent runs on a passing review |
+| `ready` | `node $DEV_LIB/bin/dev-stack.js doc-review <document> ready` |
 | `approved` | the user only, from `ready` |
 | `executed` | a runbook only: the main agent, from `approved`, after [review-infra](../skills/review-infra/SKILL.md)'s after-execution audit, under [Runbook](#runbook) |
+
+Unless the request is review-only, the main agent records each review-system or review-infra verdict with `doc-review <document> ready|needs-changes`. A review that returns no verdict records nothing.
 
 `Spec:` starts as `-` and holds the hash of the document without its `Status:` and `Spec:` lines, line-ending carriage returns, and trailing blank lines. `doc-review` sets it, or resets it to `-` with `needs-changes`; an agent may also reset a draft's `Spec:` to `-`.
 
@@ -38,6 +40,10 @@ The [gate](../core/gate-check.js) refuses an agent's edit-tool call that:
 - writes a runbook's `log` below `approved`, or changes an entry already in it.
 
 The gate never checks a shell command against documents, as they are tracked files that Git operations change. `doc-check` catches a shell change to a reviewed body or to `Spec:`. Nothing catches a shell command that rewrites a runbook's `log`, or one that sets `Status:`, such as an agent approving or executing a document itself. Nothing gates an append or `executed` on a runbook whose Spec no longer holds.
+
+## Revise
+
+On `NEEDS CHANGES`, the agent running the design skill fixes each blocking finding in the document and takes a finding that needs a new decision to the user with options and a recommendation. The main agent then hands the document back to the review, within the rounds [review.md — Rounds](review.md#rounds) allows.
 
 ## Runbook
 

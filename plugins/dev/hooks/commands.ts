@@ -51,7 +51,7 @@ export const RULES_MARK = "$DEV_LIB is ";
 
 /** How the plugin runs its CLIs. */
 export const NODE = ["node"] as const;
-export const RULE_FILES = ["CORE.md", "CODING.md"] as const;
+export const RULE_FILES = ["CORE.md", "CODING.md", "GIT.md"] as const;
 
 /**
  * The rules with $DEV_LIB, the plugin's install root, which they and the skills cite. `contents`

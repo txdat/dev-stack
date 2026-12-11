@@ -1,6 +1,6 @@
 # autopilot flow
 
-Diagram of [autopilot](SKILL.md), which owns the rules.
+Diagram of [autopilot](SKILL.md), [direct-edit.md](direct-edit.md), and [plan-backed.md](plan-backed.md), which own the rules.
 
 ```mermaid
 flowchart TD

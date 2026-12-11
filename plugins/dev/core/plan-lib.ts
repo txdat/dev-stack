@@ -32,7 +32,7 @@ import {
   replaceBytes,
 } from "./sys.ts";
 
-/** Branches that take changes only through a PR, besides Base (rules/CODING.md#ownership). */
+/** Branches that take changes only through a PR, besides Base (rules/GIT.md#branches). */
 const PROTECTED_BRANCHES = new Set(["internal", "main", "master"]);
 const PROTECTED_PREFIX = "release";
 export const PROTECTED_LABEL = `${[...PROTECTED_BRANCHES].join(", ")}, ${PROTECTED_PREFIX}*`;

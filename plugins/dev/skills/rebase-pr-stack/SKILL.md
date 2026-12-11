@@ -1,6 +1,6 @@
 ---
 name: rebase-pr-stack
-description: "On explicit request only, rebuild an open PR chain so each unmerged PR is one commit on top of its parent, so merging one PR no longer forces conflicted rebases on the rest."
+description: "On explicit request only, rebuild an open PR chain so each unmerged PR is one commit on its parent and merging one PR no longer forces conflicted rebases on the rest."
 model: opus
 effort: medium
 ---
@@ -9,9 +9,9 @@ effort: medium
 
 Rebuild a chain of open PRs, each based on the one below, so each PR is exactly its own diff in one commit on its parent. Merging the bottom PR then needs no conflict resolution above it. Run only on the user's explicit request; no phase starts or suggests it. It fits a chain whose lower PR merged and left the rest `DIRTY`, or whose branches carry merge commits that pull trunk into each PR.
 
-Follow the project's Git rules from its AGENTS.md, CLAUDE.md, or the docs they reference. The rebuild force-pushes every open branch of the chain, which [plan.md — Worktree](../../rules/plan.md#worktree) forbids for an unpublished plan. Stop when an open PR's branch is the `Branch:` of a plan under `docs/plans` that is not `published`. Also stop when an open PR's branch is a protected branch ([CODING.md — Ownership](../../rules/CODING.md#ownership)).
+Follow the project's Git rules from its AGENTS.md, CLAUDE.md, or the docs they reference. The rebuild rewrites every open branch of the chain, which [worktree.md — Plan worktrees](../../rules/worktree.md#plan-worktrees) forbids for an unpublished plan. Stop when an open PR's branch is the `Branch:` of a plan under `docs/plans` that is not `published`. Also stop when an open PR's branch is a protected branch ([GIT.md — Branches](../../rules/GIT.md#branches)).
 
-A `published` plan is frozen ([plan.md — Sequence](../../rules/plan.md#sequence)): never edit it or run `dev-stack.js` or `dev-publish.js` on it. Its `Tip:` goes stale after the push; nothing reads it after publication.
+Never edit a `published` plan ([plan.md — Sequence](../../rules/plan.md#sequence)) or run `dev-stack.js` or `dev-publish.js` on it.
 
 ## 1. Resolve
 
@@ -41,7 +41,7 @@ gh api graphql -F o='{owner}' -F r='{repo}' -F n=<C> -f query='query($o:String!,
 
 ## 3. Extract each open PR's own diff
 
-`<dir>` is the task's temporary directory ([CODING.md — Temporary files](../../rules/CODING.md#temporary-files)). For each open PR `C`, let `P` be its parent's tip: `origin/<parent>` for an open parent, the newest merged parent's `headRefOid` from step 2, else trunk.
+`<dir>` is the task's temporary directory. For each open PR `C`, let `P` be its parent's tip: `origin/<parent>` for an open parent, the newest merged parent's `headRefOid` from step 2, else trunk.
 
 When `P` is the newest merged parent's `headRefOid` and that PR's `mergeCommit` is an ancestor of `$Tc`, set `base=$Tc` in place of the `merge-tree` line. `$Tc` then already holds that parent's change, and `merge-tree` would conflict wherever trunk later edited the parent's lines:
 
@@ -67,9 +67,10 @@ The planned diffstat is `git apply --stat <dir>/<pr>.patch` plus any approved ar
 
 - any per-PR artifact the project's rules require, such as a version bump, that trunk's progress invalidates, with its planned change;
 - each open PR whose base is a merged branch, with its retarget onto trunk or the open PR below;
-- each PR whose author is not the active `gh` user, since its new commit takes the configured identity ([CODING.md — Ownership](../../rules/CODING.md#ownership)).
+- each PR whose author is not the active `gh` user, since its new commit takes the configured identity ([GIT.md — Ownership](../../rules/GIT.md#ownership));
+- each local branch of a PR in the chain that step 8 deletes: `git merge-base --is-ancestor <branch> <that PR's headRefOid from step 1 or 2>` succeeds, and `git worktree list` shows no checkout of it, the main root included.
 
-Approval authorizes the listed force-pushes and retargets; any change to the proposal needs approval again.
+Approval authorizes the listed force-pushes, retargets, and branch deletions; any change to the proposal needs approval again.
 
 ## 5. Rebuild
 
@@ -120,8 +121,12 @@ Recheck each PR with `gh pr view <PR> --json baseRefName,mergeStateStatus,change
 
 ## 8. Clean up and report
 
-Remove the worktree under [worktree.md](../../rules/worktree.md) and the files this run put in `<dir>`, then `git branch -D` each `rebuild/<branch>`, whose commit is now on `origin/<branch>`. Report each local branch of an open PR, whose old commits a plain `git pull` would merge back; `git branch -f <branch> origin/<branch>` fixes one that is not checked out and still points at its step-1 `headRefOid`.
+When a step 7 recheck fails, stop with the worktree and refs kept; a PR still `UNKNOWN` does not fail it. Otherwise clean up:
 
-Never delete the `backup/<branch>` refs without the user's confirmation: they are the only named copy of the replaced commits.
+1. Remove the worktree under [worktree.md](../../rules/worktree.md) and the files this run put in `<dir>`.
+2. `git branch -D` each `rebuild/<branch>`, whose commit is now on `origin/<branch>`.
+3. `git branch -D` each `backup/<branch>`, unless step 7 left a PR unverified; then keep and report every backup.
+4. `git branch -D` each local branch step 4 listed for deletion, since its PR merged, or step 6 proved its PR's new commit carries the same content.
+5. Report each other local branch of a PR in the chain. When it is checked out, `git branch -D` refuses it, and a plain `git pull` there would merge its old commits back; `git reset --keep origin/<branch>` there needs the user's confirmation.
 
-Report the chain, each PR's diffstat before and after, the merge commits removed, the check results, the next-merge result, each replaced and new SHA, the backup refs, and CI as unverified unless results are known ([CORE.md — Work](../../rules/CORE.md#work)). After a later merge leaves the rest `DIRTY`, rerun /rebase-pr-stack.
+Report the chain, each PR's diffstat before and after, the merge commits removed, the check results, the next-merge result, each replaced and new SHA, any kept backup, and CI under [CORE.md — Work](../../rules/CORE.md#work). A deleted branch comes back with `git branch <name> <replaced SHA>`, or a merged parent's with its PR's `headRefOid`, until `git gc` prunes its commits. After a later merge leaves the rest `DIRTY`, rerun /rebase-pr-stack.

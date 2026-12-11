@@ -90,7 +90,7 @@ export const skillReadBlock = (mapped: HookInput, ctx: GateCtx): string | undefi
   // A plan the message names blocked the call while another plan can run this phase.
   const slug = skill.startsWith("dev:") ? skill.slice(4) : skill;
   const hint = runnable
-    ? ` To run ${slug} on a runnable plan, read its SKILL.md in a message that says \`Starting ${slug} on <plan path>\` and names no other plan (skills/run-stack/SKILL.md, step 2).`
+    ? ` To run ${slug} on a runnable plan, read its SKILL.md in a message that says \`Starting ${slug} on <plan path>\` and names no other plan (rules/CORE.md#skills).`
     : "";
   return verdict.block + hint;
 };

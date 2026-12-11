@@ -30,7 +30,7 @@ import { COMMANDS, RULE_FILES, rulesText } from "../hooks/commands.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 /** The delegation rule Codex loads with the shared rules; scripts/build-codex.ts renders it. */
-const CODEX_RULE = "codex-agents.md";
+const CODEX_RULE = "delegation-codex.md";
 /** How much of a transcript's end the hook reads for the latest messages. */
 const TRANSCRIPT_TAIL = 1 << 20;
 
@@ -52,7 +52,7 @@ const text = (v: Json | undefined): string => (typeof v === "string" ? v : "");
 
 const pluginRoot = (): string => process.env["PLUGIN_ROOT"] || ROOT;
 
-/** $DEV_LIB, CORE.md, CODING.md, and the delegation rule, as one context block. */
+/** $DEV_LIB, the shared rules (RULE_FILES), and the delegation rule, as one context block. */
 const sessionContext = (root: string): string => {
   const read = (name: string): string | { error: string } => {
     try {

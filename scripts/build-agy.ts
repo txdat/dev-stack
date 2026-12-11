@@ -1,5 +1,5 @@
 // Builds dist/dev-agy, the plugin for Antigravity: the common build plus its native manifest, root
-// hooks.json, mapped agent and skill frontmatter, and the agy-swarm rule rendered with each role's
+// hooks.json, mapped agent and skill frontmatter, and the delegation-agy rule rendered with each role's
 // and each review skill's model.
 // Usage: node scripts/build-agy.ts [--out <dir>]
 
@@ -7,10 +7,10 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { dropHarnessRules, formatRoles, main, SRC, stripClaudeOnly } from "./build-lib.ts";
 
-const AGY_SWARM_RULE = "rules/agy-swarm.md";
+const AGY_DELEGATION_RULE = "rules/delegation-agy.md";
 
-/** Renders `agy-swarm.md` with the role and review models and `always_on` trigger for Antigravity. */
-const renderAgySwarmRule = (
+/** Renders `delegation-agy.md` with the role and review models and `always_on` trigger for Antigravity. */
+const renderAgyDelegationRule = (
   rulePath: string,
   models: ReadonlyMap<string, string>,
   reviews: ReadonlyMap<string, string>,
@@ -97,7 +97,7 @@ const adaptForAgy = (work: string): void => {
     if (next !== text) fs.writeFileSync(file, next);
   }
 
-  // A reviewer runs on its review skill's model (rules/artifact.md#review), read before stripping.
+  // A reviewer runs on its review skill's model (rules/review.md), read before stripping.
   const reviewModels = new Map<string, string>();
   const skillsDir = path.join(work, "skills");
   for (const entry of fs
@@ -113,8 +113,11 @@ const adaptForAgy = (work: string): void => {
     if (next !== text) fs.writeFileSync(file, next);
   }
 
-  const swarmRulePath = path.join(work, AGY_SWARM_RULE);
-  fs.writeFileSync(swarmRulePath, renderAgySwarmRule(swarmRulePath, agentModels, reviewModels));
+  const delegationRulePath = path.join(work, AGY_DELEGATION_RULE);
+  fs.writeFileSync(
+    delegationRulePath,
+    renderAgyDelegationRule(delegationRulePath, agentModels, reviewModels),
+  );
 
   const rulesDir = path.join(work, "rules");
   for (const entry of fs.readdirSync(rulesDir, { withFileTypes: true })) {
@@ -130,7 +133,7 @@ main("build-agy.ts", "dev-agy", {
   finish: (work) => {
     fs.cpSync(path.join(SRC, "plugin.json"), path.join(work, "plugin.json"));
     fs.cpSync(path.join(SRC, "agy/hooks.json"), path.join(work, "hooks.json"));
-    dropHarnessRules(work, "agy-swarm.md");
+    dropHarnessRules(work, "delegation-agy.md");
     adaptForAgy(work);
   },
 });

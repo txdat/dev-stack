@@ -1,6 +1,6 @@
 // Builds dist/dev-codex, the plugin for Codex: the common build plus its manifest
 // (.codex-plugin/plugin.json), hooks/hooks.json, skill and agent frontmatter without the Claude-only
-// lines, the codex-agents rule rendered with each role's and each review skill's Codex model and
+// lines, the delegation-codex rule rendered with each role's and each review skill's Codex model and
 // effort, and codex/agents/dev-<role>.toml, a Codex agent role per agent, which the user installs
 // into Codex's agents directory, since a Codex plugin cannot ship agents.
 // Usage: node scripts/build-codex.ts [--out <dir>]
@@ -9,7 +9,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { dropHarnessRules, formatRoles, main, SRC, stripClaudeOnly } from "./build-lib.ts";
 
-const CODEX_RULE = "codex-agents.md";
+const CODEX_RULE = "delegation-codex.md";
 
 /** The Codex model each Claude model tier maps to. */
 const MODELS: Record<string, string> = {
