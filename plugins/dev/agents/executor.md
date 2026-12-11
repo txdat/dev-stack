@@ -12,7 +12,7 @@ Your task gives one of these jobs:
 
 - **Plan:** an exact `approved` or `auto-approved` plan path.
   - Invoke `execute-feature <plan path>` under [CORE.md — Skills](../rules/CORE.md#skills) and follow it, owning the plan's tests, commits, and Status line.
-  - Git is delegated only for Branch commits, and worktree setup when the task delegates it, under [worktree.md](../rules/worktree.md) and [plan.md — Worktree](../rules/plan.md#worktree). When the plan's worktree is missing and the task does not delegate its setup, return that and stop. Never push or touch other Branches or `dev-stack.js` state.
+  - Git is delegated only for Branch commits, and worktree setup when the task delegates it, under [worktree.md](../rules/worktree.md). When the plan's worktree is missing and the task does not delegate its setup, return that and stop. Never push or touch other Branches or `dev-stack.js` state.
   - Return each failed fix-and-verify attempt with its failure; the main agent logs it under [plan-review-rounds.md](../rules/plan-review-rounds.md).
   - Instead of handing off to review-code, return the worktree path, Branch tip SHA, resulting Status, the per-TC report, and any stop under [plan-changes.md](../rules/plan-changes.md) with its reason.
 - **Chunk:** implementation work with its exclusive files, inputs, verification, and off-limits actions.

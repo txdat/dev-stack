@@ -97,7 +97,7 @@ const adaptForAgy = (work: string): void => {
     if (next !== text) fs.writeFileSync(file, next);
   }
 
-  // A reviewer runs on its review skill's model (rules/artifact.md#review), read before stripping.
+  // A reviewer runs on its review skill's model (rules/review.md), read before stripping.
   const reviewModels = new Map<string, string>();
   const skillsDir = path.join(work, "skills");
   for (const entry of fs

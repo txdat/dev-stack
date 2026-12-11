@@ -16,9 +16,21 @@ A child uses the parent's Base. Its review requires the parent `approved` or lat
 
 The stack publishes at once as the last step: when every plan in it is `reviewed`, create-pr runs once, on the root, and publishes every plan. A published plan never becomes a parent; work that needs a published plan waits for its stack to merge and starts a new stack directory on Base.
 
+## Split
+
+Within one unit, use one plan and one PR unless review needs separable parts or the work holds both a refactor and a feature or fix; judge by distinct behaviors, contracts, and migration risks, not line count.
+
+A refactor is a restructuring of existing code that preserves behavior and could merge alone on Base. A refactor that a feature or fix needs stays in that unit, as its own `Type: refactor` plan below the feature or fix plan; never put both in one plan. A refactor nothing else needs is its own unit. Removing code that the feature or fix replaces or leaves unused belongs to the feature or fix plan.
+
+Each further PR is a plan stacked on the one it needs, correct and safe to merge after its parent alone, with incomplete behavior unexposed. The stack is dependency order and merge order.
+
+## Merge forward
+
+After a fix on a plan's Branch, the main agent merges it forward into each child whose Branch exists, then each changed child into its children, each in its own worktree once no phase runs there. It reruns each merged-into plan's local checks, TC tests, and affected tests, and sets each that was `reviewed` to `implemented`, so review-code runs again. `dev-stack.js next` names this merge `merge-forward`.
+
 ## Reshape
 
-The user, or autopilot, may split, merge, insert, or drop unapproved plans ([plan-changes.md](plan-changes.md)) whose Branch does not exist, that have no worktree, and that are not stopped. A plan executed once is revised instead, an approved plan stays as it is, and a stopped plan waits until its stop ends ([plan-stops.md](plan-stops.md)). A merge never combines a refactor plan with a feature or fix plan ([plan-spec.md — Split PRs](plan-spec.md#split-prs)).
+The user, or autopilot, may split, merge, insert, or drop unapproved plans ([plan-changes.md](plan-changes.md)) whose Branch does not exist, that have no worktree, and that are not stopped. A plan executed once is revised instead, an approved plan stays as it is, and a stopped plan waits until its stop ends ([plan-stops.md](plan-stops.md)). A merge never combines a refactor plan with a feature or fix plan ([Split](#split)).
 
 The main agent runs `node $DEV_LIB/bin/dev-stack.js` `renumber` and `drop`; the planner writes or folds the plans. The main agent removes a plan only through `drop`, which relabels its log lines.
 

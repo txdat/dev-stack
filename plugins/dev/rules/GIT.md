@@ -10,7 +10,7 @@ Base is the branch the task or its issue names, else the default branch. A plan 
 
 The protected branches are Base, `internal`, `main`, `master`, and every branch whose name starts with `release`, such as `release/1.2`, matched ignoring ASCII case, so `Main` is protected.
 
-Never commit, merge locally, or push a change onto a protected branch; a change reaches a protected branch only through a PR. When the checkout is on a protected branch, create a branch for a direct edit, or the plan's worktree under [plan.md — Worktree](plan.md#worktree), before the first commit. This rule authorizes no commit, push, or PR.
+Never commit, merge locally, or push a change onto a protected branch; a change reaches a protected branch only through a PR. When the checkout is on a protected branch, create a branch for a direct edit, or the plan's worktree under [worktree.md — Plan worktrees](worktree.md#plan-worktrees), before the first commit. This rule authorizes no commit, push, or PR.
 
 Never create a branch, including a worktree's, whose name is a protected branch; name it by the project's convention instead. `dev-worktree.js create` refuses `internal`, `main`, `master`, and `release*`; it cannot know Base.
 
@@ -37,7 +37,7 @@ Exceptions:
 
 - A local branch that existed before the task stays and is reported, unless the user's request covers deleting it ([CORE.md — Safety](CORE.md#safety)).
 - Never delete a protected branch, or a branch checked out in the main root or a remaining worktree; report it as kept.
-- A plan's worktree and `Branch:` stay until the plan is `published`; [create-pr](../skills/create-pr/SKILL.md) removes them.
+- A plan's worktree and `Branch:` stay under [worktree.md — Plan worktrees](worktree.md#plan-worktrees).
 - A stop or a handoff keeps every worktree other than a scratch, and every branch, for the session that resumes the work, and the handoff records each one.
 
 ## Pull requests

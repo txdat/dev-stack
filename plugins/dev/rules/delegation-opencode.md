@@ -20,7 +20,7 @@ Use `subagent` for same-harness delegation on OpenCode: it starts a fresh child 
 ## Workers
 
 - Spawn each role with `subagent(agent="general", description=<3-5 words>, model=<model>, prompt=<...>)`; `agent` names a subagent-mode agent.
-- `general` starts no child subagents, so a `plan-reviewer` or `code-reviewer` runs the child reviews [artifact.md — Review](artifact.md#review) allows itself.
+- `general` starts no child subagents, so a `plan-reviewer` or `code-reviewer` runs the child reviews [review.md — Reviewer](review.md#reviewer) allows itself.
 - The `prompt` carries the [delegation.md — Handoff](delegation.md#handoff). The child gets the dev rules from the plugin's context hook, but not the conversation.
 - The call returns at once, and a `<background-result>` message arrives when the child goes idle.
 - The message or resume tool is `subagent` called again with the returned `sessionID`.

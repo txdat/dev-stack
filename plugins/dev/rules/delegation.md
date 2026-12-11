@@ -6,7 +6,7 @@ How the main agent hands a chunk of work to a subagent. The harness's delegation
 
 Use the most specific agent type whose description and tools fit the chunk, else general-purpose. Where a named agent is not installed, the general-purpose agent gets that agent's md file as its instructions.
 
-Subagents run on the current harness only. A reviewer's isolation follows [artifact.md — Review](artifact.md#review).
+Subagents run on the current harness only. A reviewer's isolation follows [review.md — Reviewer](review.md#reviewer).
 
 Without subagents, run each delegated step in this session, one at a time, and say so.
 

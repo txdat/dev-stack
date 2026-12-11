@@ -95,7 +95,7 @@ Where the plan comes from the message, enter a gated phase by asking the model t
 ```
 plugins/dev/          the plugin's sources; their build ships alone
   skills/, agents/    skills and subagents
-  rules/              CORE.md, CODING.md, GIT.md, scope.md, delegation.md, worktree.md, design-principles.md, plan.md and the plan-*.md files it lists, artifact.md, documents.md, diagrams.md, frontend-design.md, delegation-pi.md, delegation-agy.md, delegation-codex.md, delegation-opencode.md, delegation-dsh.md
+  rules/              CORE.md, CODING.md, GIT.md, scope.md, delegation.md, worktree.md, design-principles.md, plan.md and the plan-*.md files it lists, artifact.md, review.md, documents.md, diagrams.md, frontend-design.md, delegation-pi.md, delegation-agy.md, delegation-codex.md, delegation-opencode.md, delegation-dsh.md
   core/               workflow logic: plans, stacks, gates
   bin/                CLIs over core; hook.ts, agy-hook.ts, and codex-hook.ts are the gates
   hooks/              Claude Code plugin module (no Node)

@@ -4,8 +4,8 @@ Use `subagent` for same-harness delegation on DSH: it starts a fresh child sessi
 
 ## Reviewers
 
-- Start a `plan-reviewer` or `code-reviewer` with `subagent`, never `subagent_fork`: the fork seeds the child with this conversation's completed turns, and [artifact.md — Review](artifact.md#review) requires a reviewer that has not seen it.
-- At the Host's default maximum depth of `1`, a child cannot start subagents, so the reviewer performs any review it would delegate itself. Where the user raised that depth, the reviewer may start child subagents for those reviews under [artifact.md — Review](artifact.md#review).
+- Start a `plan-reviewer` or `code-reviewer` with `subagent`, never `subagent_fork`: the fork seeds the child with this conversation's completed turns, and [review.md — Reviewer](review.md#reviewer) requires a reviewer that has not seen it.
+- At the Host's default maximum depth of `1`, a child cannot start subagents, so the reviewer performs any review it would delegate itself. Where the user raised that depth, the reviewer may start child subagents for those reviews under [review.md — Reviewer](review.md#reviewer).
 
 ## Models
 

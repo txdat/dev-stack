@@ -370,7 +370,7 @@ class Gate {
     const head = r.code === 0 ? stripNewlines(r.stdout) : "";
     if (head !== branch)
       block(
-        `Worktree ${this.tree} is on '${head || "a detached HEAD"}', not this plan's branch '${branch}'; switch it to '${branch}' before ${this.slug} (rules/plan.md#worktree).`,
+        `Worktree ${this.tree} is on '${head || "a detached HEAD"}', not this plan's branch '${branch}'; switch it to '${branch}' before ${this.slug} (rules/worktree.md#plan-worktrees).`,
       );
   }
 
@@ -660,7 +660,7 @@ class Gate {
     const base = this.lib.reviewBase(this.plan);
     if (base === undefined)
       block(
-        `The PR target '${target}' is missing or is not an ancestor of '${branch}'. If a repair landed on the parent plan's branch, merge it forward first (rules/plan.md#worktree).`,
+        `The PR target '${target}' is missing or is not an ancestor of '${branch}'. If a repair landed on the parent plan's branch, merge it forward first (rules/plan-stacks.md#merge-forward).`,
       );
     const kind = this.proofKind(this.plan);
     const proof = this.proofSequence(base, kind.re);
@@ -731,7 +731,7 @@ class Gate {
       // Reviewed on top of the parent's current reviewed tip, not an older one.
       if (!this.lib.containsParentGreen(plan, parent))
         block(
-          `Plan ${plan}'s reviewed SHA ${this.lib.greenOf(plan)} does not contain its parent ${parent}'s, ${this.lib.greenOf(parent)}. Merge the parent forward into ${plan} (rules/plan.md#worktree), return it to review-code, then run create-pr here.`,
+          `Plan ${plan}'s reviewed SHA ${this.lib.greenOf(plan)} does not contain its parent ${parent}'s, ${this.lib.greenOf(parent)}. Merge the parent forward into ${plan} (rules/plan-stacks.md#merge-forward), return it to review-code, then run create-pr here.`,
         );
       this.requireReviewedProof(plan, this.lib.greenOf(parent));
     }

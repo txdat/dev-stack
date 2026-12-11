@@ -11,13 +11,13 @@ Take one issue or requirement through triage and delivery to draft PRs. Pass the
 
 This session is the main agent. It locates edit points, routes, decides under [Decisions](decisions.md) every question the planner does not, and runs run-stack, create-issue, create-pr, and every worktree, push, PR, and merge forward itself. Subagents commit and create or remove scratch worktrees only where their skill or step delegates it. `Status:` changes stay with the phase that owns them under [plan.md — Sequence](../../rules/plan.md#sequence).
 
-Every other step runs in a subagent built from its row in [Handoffs](#handoffs). Each subagent is fresh, except that one planner serves each design-feature run and every revise step on the stacks it returns, and reviewers are kept under [artifact.md — Review](../../rules/artifact.md#review).
+Every other step runs in a subagent built from its row in [Handoffs](#handoffs). Each subagent is fresh, except that one planner serves each design-feature run and every revise step on the stacks it returns, and reviewers are kept under [review.md — Rounds](../../rules/review.md#rounds).
 
 ## Handoffs
 
 Each prompt follows [delegation.md — Handoff](../../rules/delegation.md#handoff) with its row's job, inputs, delegated and off-limits actions, and return, plus any wake mention the harness's delegation rule requires.
 
-A missing input is supplied before the subagent starts, never guessed; one no source has stops for the user. run-stack's phases take the inputs its step 2 and [artifact.md — Review](../../rules/artifact.md#review) list.
+A missing input is supplied before the subagent starts, never guessed; one no source has stops for the user. run-stack's phases take the inputs its step 2 and [review.md](../../rules/review.md) list.
 
 | Step | Agent, job | Inputs | Delegated | Off-limits | Returns |
 |---|---|---|---|---|---|
@@ -58,7 +58,7 @@ A missing input is supplied before the subagent starts, never guessed; one no so
 
 Before delivering each unit, run `git fetch origin +refs/heads/<Base>:refs/remotes/origin/<Base>`, so `origin/<Base>` exists. When it fails, stop under [Decisions](decisions.md): a draft PR needs Base on `origin`.
 
-**Plan-backed.** Run design-feature with the current unit's requirement, the issue, and for a bug `Type: fix` with the proposal and its regression patch. Pass design-feature, as taken, each branch an earlier unit of this input created. It decides its own questions under [Decisions](decisions.md) and returns one stack per unit of work it finds ([plan-spec.md — Split PRs](../../rules/plan-spec.md#split-prs)); a question it returns is a stop under Decisions. Keep it for run-stack's revise steps.
+**Plan-backed.** Run design-feature with the current unit's requirement, the issue, and for a bug `Type: fix` with the proposal and its regression patch. Pass design-feature, as taken, each branch an earlier unit of this input created. It decides its own questions under [Decisions](decisions.md) and returns one stack per unit of work it finds ([plan-stacks.md — Split](../../rules/plan-stacks.md#split)); a question it returns is a stop under Decisions. Keep it for run-stack's revise steps.
 
 For each stack in the order design-feature returns them, run [run-stack](../run-stack/SKILL.md) `<root> --auto-approve`. It publishes that stack as draft PRs and removes its worktrees once every plan is `reviewed`. Each stack is its own unit of work, which triage did not split out; it keeps the current unit's `Triage` section and route and is not triaged again.
 
@@ -100,9 +100,9 @@ The main agent checks the chunk's return:
 - When a check the chunk reports or the main agent runs fails, the main agent returns a change within its exclusive files to the chunk as a fix attempt. So does a report that lacks a proof commit's test command and names or a `config` check, or a proof commit that holds implementation.
 - When `sequence --type config` blocks a file that is neither config nor docs, the main agent stops under [Decisions](decisions.md) instead of a fix attempt: triage gave a code change `config`.
 
-Otherwise, when the project's instructions require a review of the change, the main agent runs it in a fresh subagent and returns its blocking findings to the chunk. The chunk repairs them as a review-fixes chunk does, and the main agent reruns that review on the repair, counting rounds under [artifact.md — Review](../../rules/artifact.md#review). Blocking findings at the round limit stop under [Decisions](decisions.md).
+Otherwise, when the project's instructions require a review of the change, the main agent runs it in a fresh subagent and returns its blocking findings to the chunk. The chunk repairs them as a review-fixes chunk does, and the main agent reruns that review on the repair, counting rounds under [review.md — Rounds](../../rules/review.md#rounds). Blocking findings at the round limit stop under [Decisions](decisions.md).
 
-Then run [review-change](../review-change/SKILL.md) on the branch in a reviewer under [artifact.md — Review](../../rules/artifact.md#review). Delegate its blocking findings, except a Unit of work finding, which stops under [Decisions](decisions.md), to a review-fixes chunk:
+Then run [review-change](../review-change/SKILL.md) on the branch in a reviewer under [review.md](../../rules/review.md). Delegate its blocking findings, except a Unit of work finding, which stops under [Decisions](decisions.md), to a review-fixes chunk:
 
 - Except on a `config` direct edit, for each finding about code behavior, the chunk commits a test that fails without the fix as `test(red): <scope>`, then the fix in its own commit on the branch. A finding only about a test is fixed in a `test(update): <scope>` commit.
 - On a `config` direct edit, the chunk fixes each finding in a config commit, with a check as in item 3.
@@ -111,7 +111,7 @@ Then run [review-change](../review-change/SKILL.md) on the branch in a reviewer 
 
 The main agent decides a finding the chunk returns with options under [Decisions](decisions.md), records the choice in the report, and returns the finding to the chunk. It returns a check failure the chunk reports or the main agent's checks find, or a proof commit's test command and names or a `config` check its report lacks, to the chunk as a fix attempt.
 
-Then send the diff of the repair to the same reviewer for a re-review, and repeat until `PASS`. The main agent counts rounds under [artifact.md — Review](../../rules/artifact.md#review), and a `NEEDS CHANGES` at the round limit stops under [Decisions](decisions.md). Notes are reported, not applied.
+Then send the diff of the repair to the same reviewer for a re-review, and repeat until `PASS`. The main agent counts rounds under [review.md — Rounds](../../rules/review.md#rounds), and a `NEEDS CHANGES` at the round limit stops under [Decisions](decisions.md). Notes are reported, not applied.
 
 When nothing blocks, check the branch tip:
 

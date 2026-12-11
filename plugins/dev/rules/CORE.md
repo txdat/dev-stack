@@ -24,7 +24,7 @@ A direct edit is complete when the change is implemented, affected checks pass, 
 
 Never end a turn to announce next steps or offer to continue while requested work remains; take the next authorized step of that work.
 
-Within authorized work, run local checks and read-only inspection, and fix in-scope failures without asking again, within attempt budgets and phase gates. Review-only requests stay read-only, except the stack-log record a `dev-check.js red` run writes ([artifact.md — Review](artifact.md#review)).
+Within authorized work, run local checks and read-only inspection, and fix in-scope failures without asking again, within attempt budgets and phase gates. Review-only requests stay read-only, except the stack-log record a `dev-check.js red` run writes ([review.md — Rounds](review.md#rounds)).
 
 A subagent whose task names no job or several jobs of its agent file, or lacks an input it needs, says so and returns.
 
@@ -68,7 +68,8 @@ When a gate blocks a subagent, the subagent returns the gate's reason and stops.
 - [delegation.md](delegation.md): before delegating to a subagent, or running in this session a step a skill delegates.
 - [worktree.md](worktree.md): before creating, using, or removing a worktree or scratch with `dev-worktree.js`.
 - [plan.md](plan.md): for plan-backed development, or a gate failure that cites it, a `plan-*.md` file it lists, or no rules file.
-- [artifact.md](artifact.md): for any review, or a plan, runbook, or architecture document.
+- [review.md](review.md): for any review.
+- [artifact.md](artifact.md): for a plan, runbook, or architecture document.
 - [documents.md](documents.md): for a runbook or architecture document, or a gate failure that cites it.
 
 Reuse loaded guidance while it remains current.

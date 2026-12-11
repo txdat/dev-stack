@@ -38,10 +38,3 @@ A contract of a plan below this one follows [plan-stacks.md](plan-stacks.md).
 
 Before removing an existing guard or behavior, find out why it exists.
 
-## Split PRs
-
-A request holding several units of work under [scope.md](scope.md) gets one stack per unit, each in its own directory. design-feature names the units in its brief ([design-feature — Brief the user](../skills/design-feature/SKILL.md#2-brief-the-user)), or, under autopilot, in the stacks it returns. Within one unit, use one plan and one PR unless review needs separable parts or the work holds both a refactor and a feature or fix; judge by distinct behaviors, contracts, and migration risks, not line count.
-
-A refactor is a restructuring of existing code that preserves behavior and could merge alone on Base. A refactor that a feature or fix needs stays in that unit, as its own `Type: refactor` plan below the feature or fix plan; never put both in one plan. A refactor nothing else needs is its own unit. Removing code that the feature or fix replaces or leaves unused belongs to the feature or fix plan.
-
-Each further PR is a plan stacked on the one it needs, correct and safe to merge after its parent alone, with incomplete behavior unexposed. The stack is dependency order and merge order.

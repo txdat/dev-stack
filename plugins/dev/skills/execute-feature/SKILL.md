@@ -7,7 +7,7 @@ effort: medium
 
 # /execute-feature — Implement an Approved or Auto-Approved Plan
 
-Implement an `approved` or `auto-approved` plan test-first under [plan-verification.md](../../rules/plan-verification.md), in the plan's worktree under [plan.md — Worktree](../../rules/plan.md#worktree), with plan paths under [plan.md — Artifact](../../rules/plan.md#artifact).
+Implement an `approved` or `auto-approved` plan test-first under [plan-verification.md](../../rules/plan-verification.md), in the plan's worktree under [worktree.md — Plan worktrees](../../rules/worktree.md#plan-worktrees), with plan paths under [plan.md — Artifact](../../rules/plan.md#artifact).
 
 1. Without the plan's worktree, create it under [worktree.md](../../rules/worktree.md). With one, resume in it on the plan's Branch: finish the RED then implementation commits, or for `Type: config` the change, and rerun the checks. When the Branch already holds commits of an earlier revision of the plan, update its tests under the revised-plan rule in [plan-verification.md](../../rules/plan-verification.md) before implementing.
 2. Before each step, run its PC Checks; a failure stops that step and everything depending on it under [plan-changes.md](../../rules/plan-changes.md).

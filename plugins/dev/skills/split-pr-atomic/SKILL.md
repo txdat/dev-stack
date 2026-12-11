@@ -24,7 +24,7 @@ The project's atomic-PR rules, from its AGENTS.md, CLAUDE.md, or the docs they r
 - One PR carries its behavior's tests, docs, and version notes.
 - These come apart, the prerequisite first: a behavior-preserving refactor from the change it enables; a flag, contract, schema, or generated code from its consumers; a data migration or dependency upgrade from the rest.
 - Call-sites that must change together for one behavior to stay consistent stay together; say what splitting them would break.
-- Each PR meets the merge rule of [plan-spec.md — Split PRs](../../rules/plan-spec.md#split-prs), with the PRs below it in place of parent plans.
+- Each PR meets the merge rule of [plan-stacks.md — Split](../../rules/plan-stacks.md#split), with the PRs below it in place of parent plans.
 
 ## 3. Propose
 

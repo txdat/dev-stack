@@ -1,6 +1,6 @@
 # Design Documents
 
-The lifecycle of runbooks ([design-infra](../skills/design-infra/SKILL.md)) and architecture documents ([design-system](../skills/design-system/SKILL.md)). [artifact.md](artifact.md) owns their naming, prose language, pseudo code, and how their reviews run.
+The lifecycle of runbooks ([design-infra](../skills/design-infra/SKILL.md)) and architecture documents ([design-system](../skills/design-system/SKILL.md)). [artifact.md](artifact.md) owns their naming, prose language, and pseudo code, and [review.md](review.md) how their reviews run.
 
 ## Lifecycle
 
@@ -38,6 +38,12 @@ The [gate](../core/gate-check.js) refuses an agent's edit-tool call that:
 - writes a runbook's `log` below `approved`, or changes an entry already in it.
 
 The gate never checks a shell command against documents, as they are tracked files that Git operations change. `doc-check` catches a shell change to a reviewed body or to `Spec:`. Nothing catches a shell command that rewrites a runbook's `log`, or one that sets `Status:`, such as an agent approving or executing a document itself. Nothing gates an append or `executed` on a runbook whose Spec no longer holds.
+
+## Revise
+
+Unless the request is review-only, the main agent records each review-system or review-infra verdict with `node $DEV_LIB/bin/dev-stack.js doc-review <document> ready|needs-changes`. A review that returns no verdict records nothing.
+
+On `NEEDS CHANGES`, the design skill fixes each blocking finding in the document, takes a finding that needs a new decision to the user with options and a recommendation, and hands back to the review.
 
 ## Runbook
 

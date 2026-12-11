@@ -1,8 +1,20 @@
 # Worktrees
 
+## Commands
+
 - Create any worktree only with `node $DEV_LIB/bin/dev-worktree.js create <name> <branch> <target>`. A plan's is `create <issue>_<slug>-pr<N> <Branch> <target>`, where target is the PR target: `origin/<Base>` (local Base without one), or the parent plan's Branch for a stacked plan. On an existing Branch it reattaches that Branch as it is, so a worktree that went missing is recreated the same way.
 - When a plan's `Branch:` is first set, or autopilot names a direct edit's branch, the name must exist neither locally nor on `origin`, checked with `git ls-remote --exit-code --heads origin <branch>`, since `create` reattaches an existing branch with its commits. It must differ from every other plan's `Branch:` under `docs/plans`. When the convention's name is taken, pick another under the convention.
 - Remove any worktree `dev-worktree.js create` made, including a plan's, only with `node $DEV_LIB/bin/dev-worktree.js remove <worktree>`. It deletes a clean worktree, then its local branch only when `origin` has the same tip, and prints `deleted <branch>` or `kept <branch>`. When it lists ignored files, check them for unrelated work, then rerun it with `--ignored-checked`. Report each `kept <branch>` with its reason and each worktree it refuses, which stays; never discard its changes.
-- Scratches are never resumed. Before reporting the task or ending the session with a handoff, remove each scratch the task created that `git worktree list` still shows, with `node $DEV_LIB/bin/dev-worktree.js scratch-remove <scratch>`. Never remove a scratch a running agent still uses. When a later step reads a scratch's uncommitted changes, first save `dev-worktree.js scratch-diff <scratch>` in the task's temporary directory.
 - `dev-worktree.js link-deps <worktree>` links installed dependencies from the main root. Before any command that changes a linked dependency directory, run `dev-worktree.js isolate-dep <worktree> <name>`; installing through the symlink corrupts the main root.
 - Run code, tests, and branch Git operations in the worktree. Never stash, reset, or clean to get past unrelated changes in the worktree or the main root.
+
+## Scratches
+
+Scratches are never resumed. Before reporting the task or ending the session with a handoff, remove each scratch the task created that `git worktree list` still shows, with `node $DEV_LIB/bin/dev-worktree.js scratch-remove <scratch>`. Never remove a scratch a running agent still uses. When a later step reads a scratch's uncommitted changes, first save `dev-worktree.js scratch-diff <scratch>` in the task's temporary directory.
+
+## Plan worktrees
+
+Each plan has its own worktree at `~/wt/<repo>-<issue>_<slug>-pr<N>`, found by that path, never recorded.
+
+- One phase runs in a worktree at a time, on the plan's own Branch. The worktree stays until create-pr removes it after publishing the whole stack.
+- Fix a plan on its own Branch with new commits; never rebase, reset, or force-push it. [plan-stacks.md — Merge forward](plan-stacks.md#merge-forward) carries the fix into its children.

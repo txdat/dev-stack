@@ -43,6 +43,6 @@ Issue: #N|none
 
 Finish when the recommendation meets the constraints, every contract has an owner, and migration and decomposition can deliver the measured outcome. Hand off to [review-system.md](../review-system/SKILL.md).
 
-On `NEEDS CHANGES`, fix each blocking finding in the draft, take a finding that needs a new decision to the user with options and a recommendation, and hand back to review-system; [artifact.md — Review](../../rules/artifact.md#review) owns the round limit.
+On `NEEDS CHANGES`, revise under [documents.md — Revise](../../rules/documents.md#revise).
 
 [documents.md](../../rules/documents.md) owns approval and freezing; a needed change to an approved document goes to the user with options and a recommendation.
