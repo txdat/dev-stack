@@ -67,9 +67,10 @@ The planned diffstat is `git apply --stat <dir>/<pr>.patch` plus any approved ar
 
 - any per-PR artifact the project's rules require, such as a version bump, that trunk's progress invalidates, with its planned change;
 - each open PR whose base is a merged branch, with its retarget onto trunk or the open PR below;
-- each PR whose author is not the active `gh` user, since its new commit takes the configured identity ([CODING.md — Ownership](../../rules/CODING.md#ownership)).
+- each PR whose author is not the active `gh` user, since its new commit takes the configured identity ([CODING.md — Ownership](../../rules/CODING.md#ownership));
+- each local branch of a PR in the chain that step 8 deletes: `git merge-base --is-ancestor <branch> <that PR's headRefOid from step 1 or 2>` succeeds, and `git worktree list` shows no checkout of it, the main root included.
 
-Approval authorizes the listed force-pushes and retargets; any change to the proposal needs approval again.
+Approval authorizes the listed force-pushes, retargets, and branch deletions; any change to the proposal needs approval again.
 
 ## 5. Rebuild
 
@@ -120,8 +121,12 @@ Recheck each PR with `gh pr view <PR> --json baseRefName,mergeStateStatus,change
 
 ## 8. Clean up and report
 
-Remove the worktree under [worktree.md](../../rules/worktree.md) and the files this run put in `<dir>`, then `git branch -D` each `rebuild/<branch>`, whose commit is now on `origin/<branch>`. Report each local branch of an open PR, whose old commits a plain `git pull` would merge back; `git branch -f <branch> origin/<branch>` fixes one that is not checked out and still points at its step-1 `headRefOid`.
+When a step 7 recheck fails, stop with the worktree and refs kept; a PR still `UNKNOWN` does not fail it. Otherwise clean up:
 
-Never delete the `backup/<branch>` refs without the user's confirmation: they are the only named copy of the replaced commits.
+1. Remove the worktree under [worktree.md](../../rules/worktree.md) and the files this run put in `<dir>`.
+2. `git branch -D` each `rebuild/<branch>`, whose commit is now on `origin/<branch>`.
+3. `git branch -D` each `backup/<branch>`, unless step 7 left a PR unverified; then keep and report every backup.
+4. `git branch -D` each local branch step 4 listed for deletion, since its PR merged, or step 6 proved its PR's new commit carries the same content.
+5. Report each other local branch of a PR in the chain. When it is checked out, `git branch -D` refuses it, and a plain `git pull` there would merge its old commits back; `git reset --keep origin/<branch>` there needs the user's confirmation.
 
-Report the chain, each PR's diffstat before and after, the merge commits removed, the check results, the next-merge result, each replaced and new SHA, the backup refs, and CI as unverified unless results are known ([CORE.md — Work](../../rules/CORE.md#work)). After a later merge leaves the rest `DIRTY`, rerun /rebase-pr-stack.
+Report the chain, each PR's diffstat before and after, the merge commits removed, the check results, the next-merge result, each replaced and new SHA, any kept backup, and CI as unverified unless results are known ([CORE.md — Work](../../rules/CORE.md#work)). A deleted branch comes back with `git branch <name> <replaced SHA>`, or a merged parent's with its PR's `headRefOid`, until `git gc` prunes its commits. After a later merge leaves the rest `DIRTY`, rerun /rebase-pr-stack.

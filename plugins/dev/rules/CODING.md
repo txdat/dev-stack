@@ -77,6 +77,8 @@ Never commit, merge locally, or push a change onto a protected branch, in a dire
 
 Never create a branch, including a worktree's, whose name is a protected branch; name it by the project's convention instead. `dev-worktree.js create` refuses `internal`, `main`, `master`, and `release*`; it cannot know Base.
 
+Once the task's work completes, the main agent cleans up the worktrees and local branches the task created under [worktree.md — Cleanup](worktree.md#cleanup).
+
 Work directly by default. Delegate only a substantial, independent chunk, when a subagent is available and concurrent work justifies it. Use the most specific agent type whose description and tools fit the chunk, else general-purpose.
 
 Subagents run on the current harness only.
