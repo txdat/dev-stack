@@ -1,6 +1,6 @@
 // Mechanical checks for the dev phases: a test-first proof commit, a TC test's run at it, a diff's
 // artifacts, and a plan's PC Checks (../rules/plan-verification.md,
-// ../skills/design-feature/SKILL.md#6-finish).
+// ../skills/design-feature/SKILL.md#4-finish).
 
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";

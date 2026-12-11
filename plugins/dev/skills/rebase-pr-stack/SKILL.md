@@ -11,7 +11,7 @@ Rebuild a chain of open PRs, each based on the one below, so each PR is exactly 
 
 Follow the project's Git rules from its AGENTS.md, CLAUDE.md, or the docs they reference. The rebuild rewrites every open branch of the chain, which [worktree.md — Plan worktrees](../../rules/worktree.md#plan-worktrees) forbids for an unpublished plan. Stop when an open PR's branch is the `Branch:` of a plan under `docs/plans` that is not `published`. Also stop when an open PR's branch is a protected branch ([GIT.md — Branches](../../rules/GIT.md#branches)).
 
-A `published` plan is frozen ([plan.md — Sequence](../../rules/plan.md#sequence)): never edit it or run `dev-stack.js` or `dev-publish.js` on it. Its `Tip:` goes stale after the push; nothing reads it after publication.
+Never edit a `published` plan, frozen under [plan-changes.md](../../rules/plan-changes.md), or run `dev-stack.js` or `dev-publish.js` on it.
 
 ## 1. Resolve
 
@@ -129,4 +129,4 @@ When a step 7 recheck fails, stop with the worktree and refs kept; a PR still `U
 4. `git branch -D` each local branch step 4 listed for deletion, since its PR merged, or step 6 proved its PR's new commit carries the same content.
 5. Report each other local branch of a PR in the chain. When it is checked out, `git branch -D` refuses it, and a plain `git pull` there would merge its old commits back; `git reset --keep origin/<branch>` there needs the user's confirmation.
 
-Report the chain, each PR's diffstat before and after, the merge commits removed, the check results, the next-merge result, each replaced and new SHA, any kept backup, and CI as unverified unless results are known ([CORE.md — Work](../../rules/CORE.md#work)). A deleted branch comes back with `git branch <name> <replaced SHA>`, or a merged parent's with its PR's `headRefOid`, until `git gc` prunes its commits. After a later merge leaves the rest `DIRTY`, rerun /rebase-pr-stack.
+Report the chain, each PR's diffstat before and after, the merge commits removed, the check results, the next-merge result, each replaced and new SHA, any kept backup, and CI under [CORE.md — Work](../../rules/CORE.md#work). A deleted branch comes back with `git branch <name> <replaced SHA>`, or a merged parent's with its PR's `headRefOid`, until `git gc` prunes its commits. After a later merge leaves the rest `DIRTY`, rerun /rebase-pr-stack.

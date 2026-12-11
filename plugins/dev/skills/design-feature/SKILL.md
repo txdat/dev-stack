@@ -37,21 +37,15 @@ When the task says you decide for the user under [autopilot — Decisions](../au
 
 Record every decision as a `DD-n` and cite it rather than repeating it.
 
-## 3. Write the spec
+## 3. Write the plan
 
-Write the spec under [plan-spec.md — Write the spec](../../rules/plan-spec.md#write-the-spec).
-
-## 4. Keep it simple
-
-Keep the design to [design-principles.md — Keep it simple](../../rules/design-principles.md#keep-it-simple).
-
-## 5. Split PRs
+Write the spec under [plan-spec.md — Write the spec](../../rules/plan-spec.md#write-the-spec), keeping the design to [design-principles.md — Keep it simple](../../rules/design-principles.md#keep-it-simple).
 
 Split the work into units under [scope.md](../../rules/scope.md), one stack per unit, then split each unit under [plan-stacks.md — Split](../../rules/plan-stacks.md#split).
 
 Propose the stack in the brief; beyond the unit and refactor splits, the user chooses the split, or you when the task says you decide for the user. Write its plans root first under [plan-stacks.md](../../rules/plan-stacks.md); a later split, merge, insert, or drop follows [plan-stacks.md — Reshape](../../rules/plan-stacks.md#reshape).
 
-## 6. Finish
+## 4. Finish
 
 Link the issue the user supplied, or record `Issue: none` and `0` in the directory name. Before handoff, run every PC Check in one batch, `node $DEV_LIB/bin/dev-check.js pcs <plan> --cwd <checkout>`, against the inspected branch: the PR target, or Base while that branch does not exist. A Check may fail only when an earlier step establishes its fact; read each FAIL against that step. Save the plan at its [plan.md — Artifact](../../rules/plan.md#artifact) path with `Status: planning`.
 
@@ -59,12 +53,12 @@ Then, from the repository, run `node $DEV_LIB/bin/dev-stack.js check <root plan>
 
 Hand each stack to [review-feature.md](../review-feature/SKILL.md) only after it passes.
 
-## 7. Revise after review
+## 5. Revise after review
 
 Revise only an unapproved plan; an approved plan follows [plan-changes.md](../../rules/plan-changes.md). On NEEDS CHANGES or a stop's findings:
 
 1. Correct each blocking finding within the recorded DDs and the user's answers.
-2. Rerun the PC Checks the change touches with `dev-check.js pcs <plan> --cwd <checkout> PC-<n> ...`, and the stack check from step 6.
+2. Rerun the PC Checks the change touches with `dev-check.js pcs <plan> --cwd <checkout> PC-<n> ...`, and the stack check from step 4.
 3. Re-review under [review.md](../../rules/review.md).
 
 A finding that needs a new or changed decision goes to the user with options as in [Brief the user](#2-brief-the-user). When the task says you decide for the user, decide it under [autopilot — Decisions](../autopilot/decisions.md) and return it with its options.

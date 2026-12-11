@@ -9,7 +9,7 @@ effort: medium
 
 Split one open PR into smaller PRs, one stack per unit of work, that together carry exactly its diff, then close the original with a link to them. Run only on the user's explicit request; no phase starts or suggests it. Write PR bodies and comments under [artifact.md — Naming and language](../../rules/artifact.md#naming-and-language).
 
-Pass a PR number or URL, or a `published` plan path, whose PR is `gh pr list --head <Branch> --state open`. A published plan is frozen ([plan.md — Sequence](../../rules/plan.md#sequence)): read it, never edit it or run `dev-stack.js` or `dev-publish.js` on it. Slices are PRs, not plans.
+Pass a PR number or URL, or a `published` plan path, whose PR is `gh pr list --head <Branch> --state open`. Read a published plan, frozen under [plan-changes.md](../../rules/plan-changes.md); never edit it or run `dev-stack.js` or `dev-publish.js` on it. Slices are PRs, not plans.
 
 ## 1. Resolve
 
@@ -89,4 +89,4 @@ Confirm `headRefOid` is still `H`, else stop, then run `gh pr close <original> -
 
 Remove the worktree under [worktree.md](../../rules/worktree.md) and the files this run put in `<dir>`, then delete each other local slice branch whose tip matches `origin`.
 
-Report the PR URLs of each unit in merge order, the original's closure, and each slice's check results against the baseline, noting they ran on the base at `M`. Also report each PR's mergeable state, any glue and artifacts, and CI as unverified unless results are known ([CORE.md — Work](../../rules/CORE.md#work)).
+Report the PR URLs of each unit in merge order, the original's closure, and each slice's check results against the baseline, noting they ran on the base at `M`. Also report each PR's mergeable state, any glue and artifacts, and CI under [CORE.md — Work](../../rules/CORE.md#work).

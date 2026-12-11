@@ -831,7 +831,7 @@ class Stack {
       } else if (reason !== "") kind = "stopped";
       else if (statusRank(status) !== 0 && state === "stale") kind = "stale";
       else kind = status;
-      const revise = "skills/design-feature/SKILL.md#7-revise-after-review";
+      const revise = "skills/design-feature/SKILL.md#5-revise-after-review";
       switch (kind) {
         case "frozen":
           action = "blocked";
