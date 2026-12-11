@@ -26,7 +26,7 @@ The user invoking or asking for run-stack authorizes create-pr's pushes and pull
      - The planner is one [planner](../../agents/planner.md) where installed, kept for every revision in the stack the way [review.md — Rounds](../../rules/review.md#rounds) keeps its reviewer.
      - Give it the review's or stop's findings and the user's answers, labeled as the user's. If the findings are lost, run review-feature again to get them.
      - Under `--auto-approve`, also give it the main agent's choices, labeled as autopilot's, and the statement that it decides for the user under [autopilot — Decisions](../autopilot/decisions.md).
-     - A decision the planner returns stops the plan.
+     - A question the planner returns stops the plan.
      - For a reshape the planner returns, run its `renumber` or `drop`, resume the planner, then rerun `next`.
    - **execute-feature:** this session first creates the plan's worktree under [worktree.md](../../rules/worktree.md) when it has none. A subagent, [executor](../../agents/executor.md) where installed, then invokes `execute-feature <plan>` in that worktree, with its Branch commits delegated.
    - **review-code:** the plan's review-code reviewer under [review.md](../../rules/review.md). Finalize each round under [review-code.md — Finalize](../review-code/SKILL.md#finalize), which records the verdict.
@@ -44,8 +44,8 @@ The user invoking or asking for run-stack authorizes create-pr's pushes and pull
 
 ## Continue after a stop
 
-The user continues a stopped plan in one of three ways, each ending the stop as [plan-stops.md](../../rules/plan-stops.md)'s table says, then the main agent reruns run-stack on the root.
+The user continues a stopped plan in one of three ways, each changing the stop as [plan-stops.md](../../rules/plan-stops.md)'s table says, then the main agent reruns run-stack on the root.
 
-- **Answer a decision on an unapproved plan** in the conversation: the main agent runs revise on the plan with the answers, labeled as the user's; `next` then names review-feature.
+- **Answer a decision on an unapproved plan** in the conversation: the main agent runs revise on the plan with the answers, labeled as the user's; `next` then names review-feature. Under a held stop, the user also runs `dev-stack.js resume <plan>`.
 - **Reopen an approved plan:** the user runs `dev-stack.js reopen <plan>` and answers what the revision needs; `next` then names revise.
 - **Grant more rounds or fix attempts, or retry with nothing to change:** the user runs `dev-stack.js resume <plan>`.

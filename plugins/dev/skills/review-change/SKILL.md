@@ -26,7 +26,7 @@ Run three passes over the change. With 10 or fewer changed files, untracked file
 2. **Context bugs:** read the changed code with its callers, callees, and the contracts it relies on under [CODING.md — Impact](../../rules/CODING.md#impact). Report security, data-integrity, concurrency, and failure-path defects, a wrong result or crash for a concrete input or state the changed code can receive, and unbounded or repeated work on a production path.
 3. **Project rules:** under [review.md — Code review](../../rules/review.md#code-review).
 
-When the change has more than 10 changed files, untracked files included, split each pass into groups:
+When the change has more than 10 changed files, untracked files included, split each pass into groups, which take the place of per-pass subagents:
 
 - A group holds at most 10 related files, such as an interface with its implementations or a resource with its locale variants.
 - Give each group the author's intent, this file, the list of its files, and only the diff hunks and untracked contents of its files.
@@ -50,7 +50,7 @@ Never report:
 
 Merge candidates that name the same defect at the same `file:line` into one, keeping the evidence of each. Then check each candidate before reporting it:
 
-1. Give each check the diff, the author's intent, and the candidate alone, and check it against the code, not against the reasoning that found it.
+1. Check each candidate against the code, not against the reasoning that found it; a check's subagent gets only the diff, the author's intent, and the candidate.
 2. Confirm that the cited code does what the finding says, and that the failure follows for a concrete input or state. For a project rule, confirm that the rule applies to the file and the change breaks it.
    - For a Unit of work candidate, confirm from the code that no chain of needs under scope.md connects the two named changes, through the change's other changes or, for a PR, the PRs stacked on it. The finding cites one hunk of each change.
 3. Prove runtime behavior with a run where an existing command, such as an affected test with crafted inputs, shows it without changing a file or shared state. For a PR, run it only when the current checkout is at `headRefOid`; otherwise the finding is at most `traced`.

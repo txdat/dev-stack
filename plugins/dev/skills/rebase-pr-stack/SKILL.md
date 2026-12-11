@@ -11,7 +11,7 @@ Rebuild a chain of open PRs, each based on the one below, so each PR is exactly 
 
 Follow the project's Git rules from its AGENTS.md, CLAUDE.md, or the docs they reference. The rebuild rewrites every open branch of the chain, which [worktree.md — Plan worktrees](../../rules/worktree.md#plan-worktrees) forbids for an unpublished plan. Stop when an open PR's branch is the `Branch:` of a plan under `docs/plans` that is not `published`. Also stop when an open PR's branch is a protected branch ([GIT.md — Branches](../../rules/GIT.md#branches)).
 
-Never edit a `published` plan, frozen under [plan-changes.md](../../rules/plan-changes.md), or run `dev-stack.js` or `dev-publish.js` on it.
+Never edit a `published` plan, frozen under [plan.md — Sequence](../../rules/plan.md#sequence), or run `dev-stack.js` or `dev-publish.js` on it.
 
 ## 1. Resolve
 
