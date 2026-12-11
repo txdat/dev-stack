@@ -1,6 +1,6 @@
 # DeepSeek Harness Delegation (`subagent`)
 
-Use `subagent` for same-harness delegation on DSH: it starts a fresh child session. This rule authorizes `subagent` for each delegation the dev skills and rules call for. [artifact.md — Review](artifact.md#review)'s "no subagent available" fallback applies only when `subagent` is unavailable or the user asks not to use it.
+Use `subagent` for same-harness delegation on DSH: it starts a fresh child session. This rule authorizes `subagent` for each delegation the dev skills and rules call for. The no-subagent fallback in [delegation.md — Subagents](delegation.md#subagents) applies only when `subagent` is unavailable or the user asks not to use it.
 
 ## Reviewers
 
@@ -11,7 +11,7 @@ Use `subagent` for same-harness delegation on DSH: it starts a fresh child sessi
 
 - The `model` and `effort` in an agent file or a skill's frontmatter are Claude tiers, not DSH routes: omit them from the call.
 - By default, the child inherits this session's provider, model, and reasoning effort. Pass `provider`, `model`, and `reasoning_effort` only when `list_subagent_models` lists the route and the user names it; otherwise omit them.
-- When a call fails on a named route, retry without it.
+- When a call fails on a named route, retry without it. Reporting follows [delegation.md — Models](delegation.md#models).
 
 ## Workers
 

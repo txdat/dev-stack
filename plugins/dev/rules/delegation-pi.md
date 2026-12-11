@@ -1,6 +1,6 @@
 # Pi Delegation (`swarm`)
 
-Use `swarm` for same-harness delegation on Pi: it is this harness's subagent mechanism. This rule authorizes `swarm` without `/swarm` for each delegation the dev skills and rules call for. [artifact.md — Review](artifact.md#review)'s "no subagent available" fallback applies only when `swarm` is unavailable or the user asks not to use it.
+Use `swarm` for same-harness delegation on Pi: it is this harness's subagent mechanism. This rule authorizes `swarm` without `/swarm` for each delegation the dev skills and rules call for. The no-subagent fallback in [delegation.md — Subagents](delegation.md#subagents) applies only when `swarm` is unavailable or the user asks not to use it.
 
 Pi delegation requires pi-swarm 0.3.5 or later, whose waiting guidance matches [Workers](#workers).
 
@@ -24,7 +24,7 @@ Pi delegation requires pi-swarm 0.3.5 or later, whose waiting guidance matches [
 
 - Spawn each delegated role with `swarm(action="add", name=<role-or-step>, workspace="inherit", brief=<...>)`. The `add` starts the swarm and turns the board tools on.
 - Use `workspace: "inherit"` for all workers, since `dev-worktree.js` isolates each plan or direct-edit branch in its own worktree under `~/wt/`. An `executor` works in the worktree path the main agent passes.
-- A `plan-reviewer` or `code-reviewer` worker starts the child subagents [artifact.md — Review](artifact.md#review) allows with `swarm`.
+- A `plan-reviewer` or `code-reviewer` worker may start the child subagents [artifact.md — Review](artifact.md#review) allows with `swarm`.
 - The `brief` carries the [delegation.md — Handoff](delegation.md#handoff); the gate reads the plan the latest message names, and the `brief` is that message. It also tells the worker that its result post must mention the member that spawned it: `@coordinator` for the main agent's workers.
 - Coordinate on the board, which is where a worker's result arrives: `post_message` to post, `read_board` to collect results, `swarm_wait` to park. The main agent, the board member `coordinator`, posts `[done]` when the run ends.
 - `swarm_wait` defaults to `mentions_only: true`, under which only a post that mentions the member, its group prefix, or `@all` wakes it. A result post without the mention wakes only a member parked with `mentions_only: false`.
@@ -35,4 +35,4 @@ Pi delegation requires pi-swarm 0.3.5 or later, whose waiting guidance matches [
 - Call `read_board` with `since`, the `#seq` of the last post read, and a small `limit`, never rereading posts already handled. A `since` read returns the oldest posts after `since`, so while a read returns `limit` posts, read again from its last `#seq`.
 - A worker that expects another round posts its result and ends its turn. The runtime parks a worker that settles idle without a park with `mentions_only: true` from the board's latest post, so the next mention wakes it without a trailing `swarm_wait`.
 - A reload returns each live worker as stopped; the next post that would wake it revives it with its conversation.
-- A kept worker gets each next round as a board post that mentions it, which wakes it from its park. `kill` workers only after their work lands or the run ends.
+- The message or resume tool is a board post that mentions the worker, which wakes it from its park. `kill` workers only after their work lands or the run ends.

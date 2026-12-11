@@ -22,7 +22,7 @@ In a plan, put pseudo code in a fenced code block after its DD's fields. An arch
 
 ## Review
 
-These rules apply to every review skill. When this session wrote the artifact, run the review in a subagent that has not seen the conversation, on the model and effort the harness sets for a reviewer. Where installed, that is the [code-reviewer](../agents/code-reviewer.md) agent for review-code and review-change and the [plan-reviewer](../agents/plan-reviewer.md) agent for the other review skills. If no subagent is available, review directly and say so.
+These rules apply to every review skill. When this session wrote the artifact, run the review in a subagent that has not seen the conversation, on the model and effort the harness sets for a reviewer. Where installed, that is the [code-reviewer](../agents/code-reviewer.md) agent for review-code and review-change and the [plan-reviewer](../agents/plan-reviewer.md) agent for the other review skills. If no subagent is available, the fallback in [delegation.md — Subagents](delegation.md#subagents) applies.
 
 Give the reviewer only:
 
@@ -33,7 +33,7 @@ Give the reviewer only:
 
 A stacked plan's reviewer also reads the plans below it.
 
-The main agent keeps one reviewer for each of these and sends each next plan or round to it through the harness's message or resume tool:
+The main agent keeps one reviewer for each of these and sends each next plan or round to it under [delegation.md — Handoff](delegation.md#handoff):
 
 - a stack's review-feature rounds, its plans in dependency order;
 - one plan's review-code rounds;

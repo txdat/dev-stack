@@ -1,6 +1,6 @@
 # OpenCode Delegation (`subagent`)
 
-Use `subagent` for same-harness delegation on OpenCode: it starts a fresh child session. This rule authorizes `subagent` for each delegation the dev skills and rules call for. [artifact.md — Review](artifact.md#review)'s "no subagent available" fallback applies only when `subagent` is unavailable or the user asks not to use it.
+Use `subagent` for same-harness delegation on OpenCode: it starts a fresh child session. This rule authorizes `subagent` for each delegation the dev skills and rules call for. The no-subagent fallback in [delegation.md — Subagents](delegation.md#subagents) applies only when `subagent` is unavailable or the user asks not to use it.
 
 ## Models
 
