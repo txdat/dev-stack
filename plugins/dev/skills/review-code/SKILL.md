@@ -1,6 +1,6 @@
 ---
 name: review-code
-description: "Independently review an implemented plan for TDD proof, test results, correctness, security, scope, and hygiene."
+description: "Independently review an implemented plan before create-pr."
 model: sonnet
 effort: high
 ---

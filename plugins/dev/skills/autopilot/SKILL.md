@@ -1,6 +1,6 @@
 ---
 name: autopilot
-description: "Drive an issue or requirement, auto-approving its plans, from triage through fix-bug, create-issue, and a direct edit reviewed by review-change or a plan-backed stack to draft PRs, stopping where a decision needs the user."
+description: "Drive an issue or requirement, auto-approving its plans, from triage through fix-bug, create-issue, and either a direct edit reviewed by review-change or a plan-backed stack to draft PRs, stopping where a decision needs the user."
 model: opus
 effort: medium
 ---
