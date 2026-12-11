@@ -46,6 +46,6 @@ The user invoking or asking for run-stack authorizes create-pr's pushes and pull
 
 The user continues a stopped plan in one of three ways, each changing the stop as [plan-stops.md](../../rules/plan-stops.md)'s table says, then the main agent reruns run-stack on the root.
 
-- **Answer a decision on an unapproved plan** in the conversation: the main agent runs revise on the plan with the answers, labeled as the user's; `next` then names review-feature. Under a held stop, the user also runs `dev-stack.js resume <plan>`.
+- **Answer a decision on an unapproved plan** in the conversation: the main agent runs revise on the plan with the answers, labeled as the user's; under a held stop, the user also runs `dev-stack.js resume <plan>`. `next` then names review-feature.
 - **Reopen an approved plan:** the user runs `dev-stack.js reopen <plan>` and answers what the revision needs; `next` then names revise.
 - **Grant more rounds or fix attempts, or retry with nothing to change:** the user runs `dev-stack.js resume <plan>`.
