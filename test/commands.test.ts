@@ -176,3 +176,20 @@ test("no output reads as (no output)", () => {
     "(no output)",
   );
 });
+
+test("leading ~/ in a plan path expands against io.home", () => {
+  const seen: string[][] = [];
+  const home = "/home/user";
+  const plansRoot = `${home}/repo/docs/plans`;
+  const res = runCommand(command("dev-stack-list"), "~/repo/docs/plans/1_x/pr1.spec.md", {
+    cwd: `${home}/repo`,
+    plansRoot: () => plansRoot,
+    home,
+    devStack: (argv) => {
+      seen.push(argv);
+      return { code: 0, stdout: "ok\n", stderr: "" };
+    },
+  });
+  assert.equal(res.text, "ok");
+  assert.deepEqual(seen, [["stack", `${plansRoot}/1_x/pr1.spec.md`]]);
+});

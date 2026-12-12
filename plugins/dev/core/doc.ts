@@ -106,9 +106,11 @@ export const parseDoc = (text: string, kind: DocKind): Doc => {
   return { status, spec, isDoc, dupes, body, statusRow, specRow, rows };
 };
 
-/** git hash-object of a document's body. */
-export const docHash = (doc: Doc, cwd: string, env: Env): string =>
-  stripNewlines(git(["hash-object", "--stdin"], { cwd, env, input: doc.body }).stdout);
+/** git hash-object of a document's body; "" when git fails. */
+export const docHash = (doc: Doc, cwd: string, env: Env): string => {
+  const r = git(["hash-object", "--stdin"], { cwd, env, input: doc.body });
+  return r.code === 0 ? stripNewlines(r.stdout) : "";
+};
 
 /** The document's text with its Status and Spec values replaced, keeping each line's ending. */
 export const withHeader = (doc: Doc, status: string, spec: string): string => {

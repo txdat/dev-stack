@@ -222,7 +222,13 @@ const beforeTool = async (ctx: OpenCodeContext, event: ToolHookBefore): Promise<
   const workdir = stringOf(objectOf(event.input)["workdir"]);
   const at = tool === "shell" && workdir !== "" ? path.resolve(cwd, workdir) : cwd;
   if (tool === "shell") {
-    const serial = serialDeny(event.input);
+    let serial: string | undefined;
+    try {
+      serial = serialDeny(event.input);
+    } catch (e) {
+      const why = e instanceof Error ? e.message : String(e);
+      await warn(ctx, sessionID, `the serial-test check failed, shell ran unchecked: ${why}`);
+    }
     if (serial !== undefined) throw new Error(`[dev] ${serial}`);
   }
   const input = toolCall(tool, event.input, id);
@@ -252,7 +258,9 @@ const reportAfter = (event: ToolHookAfter, report: string): void => {
 const afterTool = async (ctx: OpenCodeContext, event: ToolHookAfter): Promise<void> => {
   if (event.tool !== "shell" && event.tool !== "patch") return;
   const cwd = await cwdOf(ctx, event.sessionID);
-  const verdict = check(bashPostCall(event.id, event.status === "error"), cwd);
+  const workdir = stringOf(objectOf(event.input)["workdir"]);
+  const at = event.tool === "shell" && workdir !== "" ? path.resolve(cwd, workdir) : cwd;
+  const verdict = check(bashPostCall(event.id, event.status === "error"), at);
   if (verdict === undefined) return;
   if ("postBlock" in verdict) reportAfter(event, `[dev] ${utf8(verdict.postBlock)}`);
   else if ("error" in verdict)
@@ -410,6 +418,7 @@ export const setup = async (ctx: OpenCodeContext): Promise<(() => Promise<void>)
   await register(ctx);
 
   return async () => {
+    phases.clear();
     for (const registration of registrations) await registration.dispose();
   };
 };

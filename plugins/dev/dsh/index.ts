@@ -158,13 +158,20 @@ const gateMutator = (ctx: DshContext, exec: ToolExecution): PreToolDecision | un
   if (tool !== "bash" && tool !== "write" && tool !== "edit") return undefined;
   const cwd = ctx.workingDirectory.get(agent.session);
   if (tool === "bash") {
-    const serial = serialDeny(exec.arguments);
+    let serial: string | undefined;
+    try {
+      serial = serialDeny(exec.arguments);
+    } catch (e) {
+      const why = e instanceof Error ? e.message : String(e);
+      agent.inject(note(`[dev] the serial-test check failed, bash ran unchecked: ${why}`));
+    }
     if (serial !== undefined) return { kind: "deny", reason: `[dev] ${serial}` };
   }
   const verdict = check(toolCall(tool, exec.arguments, exec.callId), cwd);
   if (verdict !== undefined && "block" in verdict)
     return { kind: "deny", reason: `[dev] ${verdict.block}` };
-  // A guard or check that could not run passes the call with a warning, as a failed hook does.
+  if (verdict !== undefined && "error" in verdict)
+    agent.inject(note(`[dev] the record guard failed, ${tool} ran unguarded: ${verdict.error}`));
   return undefined;
 };
 
@@ -249,7 +256,15 @@ export function apply(ctx: DshContext): void {
       bashPostCall(exec.callId, result.isError === true),
       ctx.workingDirectory.get(exec.agent.session),
     );
-    if (verdict === undefined || !("postBlock" in verdict)) return decision;
+    if (verdict === undefined) return decision;
+    if ("error" in verdict) {
+      const warnText = {
+        type: "text" as const,
+        text: `[dev] the plan check after the bash call failed, its changes went unchecked: ${verdict.error}`,
+      };
+      return { kind: "accept", content: [...(result.content ?? []), warnText] };
+    }
+    if (!("postBlock" in verdict)) return decision;
     // The report joins the call's own output, so the model learns what was restored.
     const report = { type: "text" as const, text: `[dev] ${verdict.postBlock}` };
     return { kind: "accept", content: [...(result.content ?? []), report] };

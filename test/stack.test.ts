@@ -1097,3 +1097,24 @@ test("autopilot claim: idempotent, release", () => {
     fs.rmSync(O, { recursive: true, force: true });
   }
 });
+
+test("audit 1B regressions: stray non-numeric pr*.spec.md ignored and empty HOME safe", () => {
+  const D = `${REPO}/docs/plans/98_audit1b`;
+  const p1 = `${D}/pr1.spec.md`;
+  writePlan(p1, "planning", "feat/audit1b");
+  write(`${D}/pr-notes.spec.md`, "Stacks On: pr1\n");
+  try {
+    // Non-numeric pr-notes.spec.md (even with Stacks On) does not break rootPlans, childPlans, or tree.
+    assert.match(ok("stack", p1), /pr1\.spec\.md/);
+    assert.match(ok("tree", "#98"), /98_audit1b\npr1 /);
+    // Empty HOME does not misformat planFormat as ~/...
+    const emptyHome = run(devStack, ["stack", "/nonexistent/pr1.spec.md"], {
+      cwd: REPO,
+      env: { ...ENV, HOME: "" },
+    });
+    assert.notEqual(emptyHome.code, 0);
+    assert.doesNotMatch(emptyHome.err, /~\/.*docs\/plans/);
+  } finally {
+    fs.rmSync(D, { recursive: true, force: true });
+  }
+});

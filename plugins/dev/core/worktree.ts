@@ -212,14 +212,15 @@ export const devWorktree: Command = (ctx) => {
         if (n !== 4) fail("create takes slug, branch, and parent.");
         const [, slug = "", branch = "", parent = ""] = argv;
         validName(slug);
-        sh(o, ["git", "check-ref-format", "--branch", branch], {
-          cwd: ctx.cwd,
-          env,
-          stdout: "drop",
-        });
-        if (isProtectedBranch(branch))
+        const fmt = git(["check-ref-format", "--branch", branch], { cwd: MAIN, env });
+        o.err(fmt.stderr);
+        if (fmt.code !== 0) fail(`Invalid branch name: ${branch}`);
+        const normalized = stripNewlines(fmt.stdout);
+        if (normalized !== branch || /^refs\//i.test(normalized))
+          fail(`Branch name must be a plain branch name, not '${branch}'.`);
+        if (isProtectedBranch(normalized))
           fail(
-            `Branch ${branch} is a protected branch (${PROTECTED_LABEL}); name the worktree's branch another way (rules/GIT.md#branches).`,
+            `Branch ${normalized} is a protected branch (${PROTECTED_LABEL}); name the worktree's branch another way (rules/GIT.md#branches).`,
           );
         if (parent === "") fail("An explicit parent is required.");
         if (
@@ -314,6 +315,7 @@ export const devWorktree: Command = (ctx) => {
           },
         );
         if (fetched.code !== 0) {
+          o.err(fetched.stderr);
           o.err(
             `Cannot fetch origin/${branch} (never pushed, deleted on origin, or origin unreachable); keeping the branch.\n`,
           );
@@ -326,8 +328,19 @@ export const devWorktree: Command = (ctx) => {
           env,
         });
         o.err(local.stderr + remote.stderr);
-        if (stripNewlines(local.stdout) !== stripNewlines(remote.stdout)) {
+        if (
+          local.code !== 0 ||
+          remote.code !== 0 ||
+          stripNewlines(local.stdout) !== stripNewlines(remote.stdout)
+        ) {
           o.err(`Local ${branch} differs from origin/${branch}; keeping the branch.\n`);
+          o.out(`kept ${branch}\n`);
+          return o.done();
+        }
+        if (isProtectedBranch(branch)) {
+          o.err(
+            `Branch ${branch} is a protected branch (${PROTECTED_LABEL}); keeping the branch.\n`,
+          );
           o.out(`kept ${branch}\n`);
           return o.done();
         }
@@ -362,29 +375,32 @@ export const devWorktree: Command = (ctx) => {
           env,
           stdout: "err",
         });
-        const gitDir = stripNewlines(
-          sh(o, ["git", "-C", dest, "rev-parse", "--absolute-git-dir"], { env, stdout: "keep" })
-            .stdout,
-        );
-        writeBytes(`${gitDir}/scratch-base`, `${base}\n`);
-        // Patches go in before the links, so none writes through one into the main root;
-        // three-way, so a repro whose test the ref already has still applies.
-        for (const patch of patches) {
-          if (!nonEmpty(patch)) continue;
-          const applied = git(["apply", "--3way", "--binary", "--whitespace=nowarn", "--", patch], {
-            cwd: dest,
-            env,
-          });
-          o.err(applied.stderr + applied.stdout);
-          if (applied.code !== 0) {
-            sh(o, ["git", "-C", MAIN, "worktree", "remove", "--force", dest], {
-              env,
-              stdout: "err",
-            });
-            fail(`Patch does not apply at ${ref}: ${patch}; removed ${dest}.`);
+        try {
+          const gitDir = stripNewlines(
+            sh(o, ["git", "-C", dest, "rev-parse", "--absolute-git-dir"], { env, stdout: "keep" })
+              .stdout,
+          );
+          writeBytes(`${gitDir}/scratch-base`, `${base}\n`);
+          // Patches go in before the links, so none writes through one into the main root;
+          // three-way, so a repro whose test the ref already has still applies.
+          for (const patch of patches) {
+            if (!nonEmpty(patch)) continue;
+            const applied = git(
+              ["apply", "--3way", "--binary", "--whitespace=nowarn", "--", patch],
+              {
+                cwd: dest,
+                env,
+              },
+            );
+            o.err(applied.stderr + applied.stdout);
+            if (applied.code !== 0)
+              fail(`Patch does not apply at ${ref}: ${patch}; removed ${dest}.`);
           }
+          linkDeps(dest, []);
+        } catch (e) {
+          git(["-C", MAIN, "worktree", "remove", "--force", dest], { env });
+          throw e;
         }
-        linkDeps(dest, []);
         o.out(`${dest}\n`);
         return o.done();
       }

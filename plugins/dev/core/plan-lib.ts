@@ -248,9 +248,10 @@ export class PlanLib {
     this.repoPlans = realpathM(`${repoRoot}/docs/plans`, ctx.cwd);
     this.cwd = realpathM(ctx.cwd, "/");
     const format = `${this.repoPlans}/<issue>_<slug>/pr<N>.spec.md`;
-    this.planFormat = format.startsWith(`${this.home}/`)
-      ? `~/${format.slice(this.home.length + 1)}`
-      : format;
+    this.planFormat =
+      this.home !== "" && format.startsWith(`${this.home}/`)
+        ? `~/${format.slice(this.home.length + 1)}`
+        : format;
   }
 
   // ── paths ────────────────────────────────────────────────────────────
@@ -265,8 +266,10 @@ export class PlanLib {
   canonicalPlan(input: string, at = false): string | undefined {
     const mention = at || input.startsWith("@");
     let p = input.startsWith("@") ? input.slice(1) : input;
-    if (p.startsWith("~/")) p = `${this.home}/${p.slice(2)}`;
-    else if (mention && !p.startsWith("/")) p = `${this.cwd}/${p}`;
+    if (p.startsWith("~/")) {
+      if (this.home === "") return undefined;
+      p = `${this.home}/${p.slice(2)}`;
+    } else if (mention && !p.startsWith("/")) p = `${this.cwd}/${p}`;
     if (!p.startsWith("/") || p.endsWith("/")) return undefined;
     const real = `${realpathM(dirname(p), "/")}/${basename(p)}`;
     if (!real.startsWith(`${this.repoPlans}/`)) return undefined;
@@ -314,14 +317,18 @@ export class PlanLib {
   private dirPlans(dir: string): string[] {
     return (
       this.planFiles.get(dir) ??
-      globNames(dir, "pr", ".spec.md").sort((x, y) => versionCompare(x, y))
+      globNames(dir, "pr", ".spec.md")
+        .filter((f) => /^pr[1-9][0-9]*\.spec\.md$/.test(basename(f)))
+        .sort((x, y) => versionCompare(x, y))
     );
   }
 
   /** Reads every plan in plan's directory, the worktrees, and the local branches once. */
   indexStack(plan: string): void {
     const dir = dirname(plan);
-    const files = globNames(dir, "pr", ".spec.md").sort((x, y) => versionCompare(x, y));
+    const files = globNames(dir, "pr", ".spec.md")
+      .filter((f) => /^pr[1-9][0-9]*\.spec\.md$/.test(basename(f)))
+      .sort((x, y) => versionCompare(x, y));
     this.planFiles.set(dir, files);
     this.load(files.filter((f) => isFile(f) && readable(f)));
     const wt = git(["worktree", "list", "--porcelain"], { cwd: this.repoRoot, env: this.env });
@@ -525,7 +532,13 @@ export class PlanLib {
   rootPlans(plan: string): string[] {
     return globNames(dirname(plan), "pr", ".spec.md")
       .sort(byteCompare)
-      .filter((f) => isFile(f) && !isLink(f) && this.parent(f) === "");
+      .filter(
+        (f) =>
+          /^pr[1-9][0-9]*\.spec\.md$/.test(basename(f)) &&
+          isFile(f) &&
+          !isLink(f) &&
+          this.parent(f) === "",
+      );
   }
 
   /** The branch plan's PR targets: its parent's Branch, or its Base for a root; undefined on failure. */
@@ -622,14 +635,13 @@ export class PlanLib {
     return stripNewlines(this.loaded(plan)?.spec ?? "");
   }
 
-  /** git hash-object of a byte string. */
+  /** git hash-object of a byte string; "" when git fails. */
   hashObject(text: string): string {
-    return stripNewlines(
-      git(["hash-object", "--stdin"], { cwd: this.repoRoot, env: this.env, input: text }).stdout,
-    );
+    const r = git(["hash-object", "--stdin"], { cwd: this.repoRoot, env: this.env, input: text });
+    return r.code === 0 ? stripNewlines(r.stdout) : "";
   }
 
-  /** A hash of plan's spec and the specs below it; undefined on a missing plan or bad line. */
+  /** A hash of plan's spec and the specs below it; undefined on a missing plan, bad line, or git error. */
   planHash(plan: string): string | undefined {
     let text = "";
     let cur = plan;
@@ -640,7 +652,8 @@ export class PlanLib {
       if (parent === undefined) return undefined;
       cur = parent;
     }
-    return this.hashObject(text);
+    const h = this.hashObject(text);
+    return h === "" ? undefined : h;
   }
 
   /** The Spec value verdict records for spec hash. */
@@ -655,7 +668,9 @@ export class PlanLib {
     const hash = this.planHash(plan);
     if (hash === undefined) return undefined;
     if (rec === hash) return "ready";
-    if (rec === this.verdictHash(hash, "needs-changes")) return "needs-changes";
+    const nc = this.verdictHash(hash, "needs-changes");
+    if (nc === "") return undefined;
+    if (rec === nc) return "needs-changes";
     return "stale";
   }
 
@@ -693,7 +708,8 @@ export class PlanLib {
     }
     let status = this.fieldOr(plan, "Status");
     if (statusRank(status) === 0) status = "planning";
-    return this.hashObject(`${status} ${this.fieldOr(plan, "Tip")}\n${hash}\n${tip}\n`);
+    const h = this.hashObject(`${status} ${this.fieldOr(plan, "Tip")}\n${hash}\n${tip}\n`);
+    return h === "" ? undefined : h;
   }
 
   /** Plan's stop reasons since its last resume. */
@@ -788,12 +804,15 @@ export class PlanLib {
     return { round: k, limit: l };
   }
 
-  /** Whether plan's last review-code verdict is a pass logged at its Tip. */
+  /** Whether plan's last review-code verdict since its last reopen is a pass logged at its Tip. */
   passedAtTip(plan: string): boolean {
     const tip = this.greenOf(plan);
     if (tip === "") return false;
     let last = "";
-    for (const l of this.logLines(plan)) if (fields(l)[0] === "code-review") last = l;
+    for (const l of this.logLines(plan)) {
+      if (l === "reopened" || l === "auto-reopened") last = "";
+      else if (fields(l)[0] === "code-review") last = l;
+    }
     const m = /^code-review pass \([0-9]+\/[0-9]+\) at ([0-9a-f]{7,64})$/.exec(last);
     return !!m?.[1] && (m[1].startsWith(tip) || tip.startsWith(m[1]));
   }

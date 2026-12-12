@@ -410,11 +410,19 @@ export default function devExtension(pi: ExtensionAPI) {
       // checked, but a plan published, frozen, or stopped since still blocks.
       const continued = continuedPlans(ctx, slug, args);
       if (continued !== undefined) {
-        const v = GATED_PHASES.includes(slug)
-          ? gateContinue(slug, continued.map(b), gateCtx(ctx.cwd))
-          : undefined;
-        if (v !== undefined && "block" in v)
-          return { block: true, reason: `[dev] ${utf8(v.block)}` };
+        if (GATED_PHASES.includes(slug)) {
+          try {
+            const v = gateContinue(slug, continued.map(b), gateCtx(ctx.cwd));
+            if (v !== undefined && "block" in v)
+              return { block: true, reason: `[dev] ${utf8(v.block)}` };
+          } catch (e) {
+            const why = e instanceof Error ? e.message : String(e);
+            return {
+              block: true,
+              reason: `[dev] The phase gate failed (${why}) before reaching a verdict; this blocks rather than passing.`,
+            };
+          }
+        }
         return;
       }
       const v = check(

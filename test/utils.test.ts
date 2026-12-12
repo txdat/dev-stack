@@ -7,7 +7,7 @@ import * as path from "node:path";
 import { test } from "node:test";
 import { devUtils } from "../plugins/dev/core/utils.ts";
 import { devWorktree } from "../plugins/dev/core/worktree.ts";
-import { exec, git, gitOk, read, run, tmp, withEnv, write } from "./helpers.ts";
+import { exec, git, gitOk, read, repo, run, tmp, withEnv, write } from "./helpers.ts";
 
 const ROOT = tmp("dev-utils-test");
 const WT = `${ROOT}/worktrees`;
@@ -699,4 +699,25 @@ test("scratch-name prints a review-code round's scratch name", () => {
   rejects(wt(["scratch-name", "docs/plans/x/pr1.md", "1"]), "a non-plan path");
   rejects(wt(["scratch-name", plan, "0"]), "round 0");
   for (const kind of ["v0", "x", "f"]) rejects(wt(["scratch-name", plan, "1", kind]), kind);
+});
+
+test("audit 1B regressions: create rejects non-plain branch refs and remove keeps protected branches", () => {
+  rejects(wt(["create", "bad-ref", "refs/heads/main", "HEAD"]), "refs/heads/main");
+  // Create a worktree on a release/* branch pushed to origin and verify remove keeps the branch.
+  const bare = tmp("wt-prot-origin");
+  exec(["git", "init", "--bare", bare]);
+  const r = repo(tmp("wt-prot-repo"));
+  exec(["git", "-C", r, "remote", "add", "origin", bare]);
+  exec(["git", "-C", r, "checkout", "-b", "release/1.0"]);
+  exec(["git", "-C", r, "push", "-u", "origin", "release/1.0"]);
+  exec(["git", "-C", r, "checkout", "main"]);
+  const wtDir = path.join(tmp("wt-prot-wt"), "rel");
+  exec(["git", "-C", r, "worktree", "add", wtDir, "release/1.0"]);
+  const removed = run(devWorktree, ["remove", wtDir], {
+    cwd: r,
+    env: { AI_WORKTREES_ROOT: path.dirname(wtDir) },
+  });
+  assert.equal(removed.code, 0, removed.all);
+  assert.equal(out(removed), "kept release/1.0");
+  assert.equal(exec(["git", "-C", r, "show-ref", "--verify", "refs/heads/release/1.0"]).code, 0);
 });
