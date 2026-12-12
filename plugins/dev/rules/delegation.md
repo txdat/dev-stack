@@ -24,8 +24,8 @@ The main agent integrates the result and verifies it, unless the skill that dele
 When a gate blocks a subagent under [CORE.md — Skills](CORE.md#skills), the main agent takes the first case that holds:
 
 1. The subagent's job runs no gated phase, such as a Chunk: resume it, telling it to do its job without that phase.
-2. Its prompt lacked the plan path or the plan's worktree: supply it and resume the subagent.
-3. The job is a phase on a plan: rerun `node $DEV_LIB/bin/dev-stack.js next <root>` and act on what it names under [run-stack](../skills/run-stack/SKILL.md), instead of resuming.
+2. Its prompt or its skill call lacked or misnamed the plan path, or the plan has no worktree: give it the exact path, or create the worktree under [worktree.md](worktree.md), and resume the subagent.
+3. The job is a phase on a plan: run `node $DEV_LIB/bin/dev-stack.js next` on the plan's stack root ([plan-stacks.md](plan-stacks.md)) instead of resuming. While running [run-stack](../skills/run-stack/SKILL.md), act on what it names there; otherwise report the plan's row to the user.
 4. Otherwise, report the block to the user.
 
 Resume through the harness's message or resume tool, or where it has none, start a new subagent with the corrected prompt. Never repeat the prompt the gate blocked; the gate blocks it again.
