@@ -21,11 +21,14 @@ A subagent starts without the conversation, so its prompt carries the whole hand
 
 The main agent integrates the result and verifies it, unless the skill that delegates the chunk assigns the verification to the chunk.
 
-When a gate blocks a subagent under [CORE.md — Skills](CORE.md#skills), the main agent acts on the gate's reason:
+When a gate blocks a subagent under [CORE.md — Skills](CORE.md#skills), the main agent reads the gate's reason against the subagent's job:
 
-- When the reason names a missing or wrong input, such as the plan path, correct it and resume that subagent through the harness's message or resume tool. Never respawn it with the same prompt; the gate blocks it again.
-- When the reason names another phase to run next, run that phase instead.
+- When the subagent invoked a phase its job does not run, resume it with that correction.
+- When the job lacks an input or setup the main agent supplies, such as the plan path or the plan's worktree, supply it and resume the subagent.
+- When the plan's Status does not allow the job, act on that Status under [plan.md — Sequence](plan.md#sequence) instead of resuming.
 - Otherwise, report the block to the user.
+
+Resume through the harness's message or resume tool, or where it has none, start a new subagent with the corrected prompt. Never repeat the prompt the gate blocked; the gate blocks it again.
 
 Where a skill or a rule keeps a subagent across rounds, send each next round through the harness's message or resume tool instead of starting a new subagent.
 

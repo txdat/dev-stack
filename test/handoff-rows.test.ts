@@ -34,7 +34,8 @@ test("handoff tables exist to check", () => {
 
 test("no handoff row gives a Chunk job a gated phase", () => {
   const bad = agentJobCells().filter(
-    ({ cell }) => /\bChunk\b/.test(cell) && GATED_PHASES.some((p) => cell.includes(p)),
+    ({ cell }) =>
+      /\bChunk\b/.test(cell) && GATED_PHASES.some((p) => cell.toLowerCase().includes(p)),
   );
   assert.deepEqual(bad, []);
 });
