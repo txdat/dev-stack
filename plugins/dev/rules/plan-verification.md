@@ -13,7 +13,7 @@ Rules:
 - If a fixture cannot be built or an expected result would need invented semantics, stop under [plan-changes.md](plan-changes.md). Never take an expected result from production output, and never relax an obligation to make a test pass.
 - Never move a TC's test into an implementation commit to make it load; stub what it lacks under step 2, and when no stub makes it load, stop under [plan-changes.md](plan-changes.md).
 - A refactor's baseline test must call only code present where it must pass, since a throwing stub would make it fail. When it cannot, stop under [plan-changes.md](plan-changes.md).
-- A change to an existing test that no TC holds goes in a proof commit or a later `test(update)` commit. A refactor's `test(update)` never changes a file its baseline commit changed.
+- A test change that no TC holds, new or existing, goes in a proof commit or a later `test(update)` commit.
 - Restructuring test code must keep each scenario's distinguishing conditions and expected result.
 - Assertions must tell the required result from a plausible wrong one. Snapshots, mock-call checks, and mocked adapters standing in for queries or transactions are weak evidence.
 - At the plan's tip, run the project's local checks (such as lint, build, and the checks CI runs), its TC tests, and affected tests, selected under [CODING.md — Tests](CODING.md#tests).
