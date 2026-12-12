@@ -135,7 +135,8 @@ export const devWorktree: Command = (ctx) => {
     const abs = (p: string): string => (p.startsWith("/") ? p : `${ctx.cwd}/${p}`);
 
     const registered = (requested: string): string => {
-      if (!isDir(abs(requested))) fail(`Worktree directory does not exist: ${requested}`);
+      if (requested === "" || !isDir(abs(requested)))
+        fail(`Worktree directory does not exist: ${requested}`);
       const wt = realpathM(requested, ctx.cwd);
       if (wt === MAIN) fail("Dependency operations may not target the main working tree.");
       const listing = stripNewlines(

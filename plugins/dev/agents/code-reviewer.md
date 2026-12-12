@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: "Review code independently of its author through review-code on an implemented plan or review-change on a direct edit or PR."
+description: "Review code independently of its author through review-code on an implemented plan, review-change on a direct edit or PR, or a project-instruction review."
 tools: Read, Grep, Glob, Bash, Skill, Edit, Write, Agent
 model: sonnet
 effort: high

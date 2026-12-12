@@ -21,7 +21,7 @@ When the reported surface is out of reach, reproduce on an equivalent surface re
 
 When the bug was seen in a client, ask the user for the reporter's client evidence: a network capture, HAR file, or screenshot.
 
-Write the reproduction test and any logging in `node $DEV_LIB/bin/dev-worktree.js scratch bug-<slug> <ref>`:
+Write the reproduction test and any logging in `node $DEV_LIB/bin/dev-worktree.js scratch bug-<slug> <ref> [<patch>]`:
 
 - For a bug in uncommitted tracked changes, `<ref>` is `HEAD`. Run `scratch` from the worktree holding the changes (the main root or a plan's worktree), with `git diff --binary HEAD` saved in the task's temporary directory as the patch.
 - Otherwise, `<ref>` is the reported commit or the diagnostic base.

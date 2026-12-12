@@ -47,7 +47,7 @@ Propose the stack in the brief; beyond the unit and refactor splits, the user ch
 
 ## 4. Finish
 
-Link the issue the user supplied, or record `Issue: none` and `0` in the directory name. Before handoff, run every PC Check in one batch, `node $DEV_LIB/bin/dev-check.js pcs <plan> --cwd <checkout>`, against the inspected branch: the PR target, or Base while that branch does not exist. A Check may fail only when an earlier step establishes its fact; read each FAIL against that step. Save the plan at its [plan.md — Artifact](../../rules/plan.md#artifact) path with `Status: planning`.
+Link the issue the user supplied, or record `Issue: none` and `0` in the directory name. Save the plan at its [plan.md — Artifact](../../rules/plan.md#artifact) path with `Status: planning`. Before handoff, run every PC Check in one batch, `node $DEV_LIB/bin/dev-check.js pcs <plan> --cwd <checkout>`, against the inspected branch: the PR target, or Base while that branch does not exist. A Check may fail only when an earlier step establishes its fact; read each FAIL against that step.
 
 Then, from the repository, run `node $DEV_LIB/bin/dev-stack.js check <root plan>` for each unit's stack: the review-feature gate, minus its parent-approval and stop checks, on every plan in the stack not yet approved. Fix each reported block within the recorded DDs and rerun until every plan passes, under the attempt limit in [CORE.md — Work](../../rules/CORE.md#work). A pass proves shape, not correctness.
 

@@ -37,8 +37,8 @@ Add a column for each field the project's atomic-PR rules require of every PR, s
 
 Also list:
 
-- any **glue** a slice needs to build that the diff lacks, with the later slice that removes it;
-- any **per-PR artifact** the project requires in every PR, such as a version bump, with how it is handled and the lines it leaves in the final tree (step 5);
+- any glue a slice needs to build that the diff lacks, with the later slice that removes it;
+- any per-PR artifact the project requires in every PR, such as a version bump, with how it is handled and the lines it leaves in the final tree (step 5);
 - each stacked PR's merge of the last slice and retarget onto it;
 - the author, when it is not the active `gh` user.
 

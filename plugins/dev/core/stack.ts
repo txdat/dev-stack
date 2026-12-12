@@ -8,7 +8,7 @@
 // it. The rest only read, and `tree` reads every stack of one issue without writing.
 
 import * as fs from "node:fs";
-import { b, byteCompare, rowsOf, versionCompare } from "./bytes.ts";
+import { b, byteCompare, rowsOf, stripNewlines, versionCompare } from "./bytes.ts";
 import { type Command, type Ctx, Exit, fail, guard, Output } from "./cli.ts";
 import { gateIndexed } from "./gate-check.ts";
 import {
@@ -952,7 +952,7 @@ class Stack {
         this.next(root, (r) => rows.push(r), false);
       } catch (e) {
         ok = false;
-        this.o.err(`${name(dir)}: ${e instanceof Exit ? e.text.trimEnd() : String(e)}\n`);
+        this.o.err(`${name(dir)}: ${e instanceof Exit ? stripNewlines(e.text) : String(e)}\n`);
         continue;
       }
       this.o.out(`${name(dir)}\n${treeView(rows, `${plans}/`)}`);

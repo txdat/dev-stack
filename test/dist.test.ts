@@ -224,6 +224,16 @@ const brokenReferences = (root: string, coreDir: string): string[] => {
 test("the rules' and skills' links, anchors, and CLI paths resolve in the built plugin", () => {
   assert.deepEqual(brokenReferences(OUT, path.join(PLUGIN, "core")), []);
 
+  for (const [script, slug] of [
+    ["scripts/build-agy.ts", "dev-agy"],
+    ["scripts/build-codex.ts", "dev-codex"],
+  ] as const) {
+    const out = path.join(tmp(`dev-dist-${slug}`), slug);
+    const r = exec([...NODE, path.join(ROOT, script), "--out", out]);
+    assert.equal(r.code, 0, r.all);
+    assert.deepEqual(brokenReferences(out, path.join(PLUGIN, "core")), [], slug);
+  }
+
   const fakeRoot = tmp("dev-dist-anchors-root");
   const fakeCore = tmp("dev-dist-anchors-core");
   fs.mkdirSync(path.join(fakeRoot, "rules"), { recursive: true });
