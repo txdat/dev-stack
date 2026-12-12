@@ -3,12 +3,12 @@
 // guard judges it as it judges a Write. A delete or move of a guarded file, or a patch it cannot
 // model that names one, is refused.
 
-import * as fs from "node:fs";
 import * as path from "node:path";
-import { utf8 } from "./bytes.ts";
+import { b, utf8 } from "./bytes.ts";
 import { gateCheck } from "./gate-check.ts";
 import type { GateCtx } from "./hook-input.ts";
 import { GUARDED_PATH, snapshotPlans } from "./record-guard.ts";
+import { readBytes, realpathM } from "./sys.ts";
 
 /** One file a patch call writes, as the Write call that leaves the same text. */
 export type PatchWrite = { file: string; content: string };
@@ -41,7 +41,7 @@ export const patchOps = (patch: string, cwd: string): PatchOps | undefined => {
       while (i < lines.length - 1 && !(lines[i] ?? "").startsWith("*** ")) {
         const l = lines[i++] ?? "";
         if (!l.startsWith("+")) return undefined;
-        body.push(l.slice(1));
+        body.push(b(l.slice(1)));
       }
       writes.push({ file: add, content: body.length === 0 ? "" : `${body.join("\n")}\n` });
     } else if (del !== undefined) {
@@ -52,20 +52,18 @@ export const patchOps = (patch: string, cwd: string): PatchOps | undefined => {
         i++;
         removes.push(upd);
       }
-      let current: string;
-      try {
-        current = fs.readFileSync(path.resolve(cwd, upd), "utf8");
-      } catch {
-        return undefined;
-      }
-      const eol = current.endsWith("\n");
-      const fileLines = (eol ? current.slice(0, -1) : current).split("\n");
+      const raw = readBytes(b(path.resolve(cwd, upd)));
+      if (raw === undefined) return undefined;
+      const crlf = raw.includes("\r\n");
+      const current = crlf ? raw.replace(/\r\n/g, "\n") : raw;
+      let eol = current.endsWith("\n");
+      const fileLines = current === "" ? [] : (eol ? current.slice(0, -1) : current).split("\n");
       let at = 0;
       while (i < lines.length - 1 && !(lines[i] ?? "").startsWith("*** ")) {
         const hunkHead = lines[i] ?? "";
         if (!hunkHead.startsWith("@@")) return undefined;
         i++;
-        const anchor = hunkHead.slice(2).trim();
+        const anchor = b(hunkHead.slice(2).trim());
         if (anchor !== "") {
           const found = fileLines.findIndex((l, k) => k >= at && l.trim() === anchor);
           if (found === -1) return undefined;
@@ -84,7 +82,7 @@ export const patchOps = (patch: string, cwd: string): PatchOps | undefined => {
           if (l.startsWith("@@") || l.startsWith("*** ")) break;
           i++;
           const sign = l[0] ?? " ";
-          const body = l.slice(1);
+          const body = b(l.slice(1));
           if (sign === " " || l === "") {
             old.push(body);
             next.push(body);
@@ -93,6 +91,7 @@ export const patchOps = (patch: string, cwd: string): PatchOps | undefined => {
           else return undefined;
         }
         if (old.length === 0) {
+          if (current === "" && next.length > 0) eol = true;
           fileLines.splice(fileLines.length, 0, ...next);
           at = fileLines.length;
           continue;
@@ -114,7 +113,9 @@ export const patchOps = (patch: string, cwd: string): PatchOps | undefined => {
         fileLines.splice(pos, old.length, ...next);
         at = pos + next.length;
       }
-      writes.push({ file: moveTo ?? upd, content: fileLines.join("\n") + (eol ? "\n" : "") });
+      const sep = crlf ? "\r\n" : "\n";
+      const out = fileLines.length === 0 ? "" : fileLines.join(sep) + (eol ? sep : "");
+      writes.push({ file: moveTo ?? upd, content: out });
     } else if (line.trim() !== "") return undefined;
   }
   return { writes, removes };
@@ -126,9 +127,9 @@ const patchFiles = (patch: string): string[] =>
     (m[1] ?? "").trim(),
   );
 
-/** Whether `file`, resolved from `cwd`, is under a directory family the record guard judges. */
+/** Whether `file`, resolved from `cwd` through symlinks, is under a guarded directory family. */
 const guarded = (file: string, cwd: string): boolean =>
-  GUARDED_PATH.test(path.resolve(cwd, file).replace(/\\/g, "/"));
+  GUARDED_PATH.test(realpathM(b(file), b(cwd)).replace(/\\/g, "/"));
 
 /**
  * The record guard's refusal of a patch call named `tool`, such as `apply_patch`; undefined to
@@ -158,7 +159,7 @@ export const patchBlock = (
         hook_event_name: "PreToolUse",
         tool_name: "Write",
         tool_use_id: callId,
-        tool_input: { file_path: w.file, content: w.content },
+        tool_input: { file_path: w.file, content: w.content, raw_latin1: true },
       },
       ctx,
     );

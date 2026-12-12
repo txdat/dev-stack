@@ -17,7 +17,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { b, utf8 } from "../core/bytes.ts";
+import { asciiLower, b, utf8 } from "../core/bytes.ts";
 import { processCtx } from "../core/cli.ts";
 import { gateCheck, isPhaseCall } from "../core/gate-check.ts";
 import { type GateCtx, type HookInput, type Json, member } from "../core/hook-input.ts";
@@ -26,7 +26,7 @@ import { planMentions } from "../core/plan-lib.ts";
 import { serialCheck } from "../core/serial-check.ts";
 import { skillFromPath, skillReadBlock } from "../core/skill-read.ts";
 import { stackCommand } from "../core/stack-command.ts";
-import { COMMANDS, RULE_FILES, rulesText } from "../hooks/commands.ts";
+import { COMMANDS, GATED_PHASES, RULE_FILES, rulesText } from "../hooks/commands.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 /** The delegation rule Codex loads with the shared rules; scripts/build-codex.ts renders it. */
@@ -156,21 +156,39 @@ const promptText = (prompt: string): string => {
   return first === undefined ? prompt : asCommand(first, prompt);
 };
 
+const real = (p: string): string => {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return path.resolve(p);
+  }
+};
+
+/** Expands plugin and home prefixes that shell commands use to name files. */
+const expandPath = (file: string): string => {
+  const root = pluginRoot();
+  if (/^\$(?:DEV_LIB|\{DEV_LIB\}|PLUGIN_ROOT|\{PLUGIN_ROOT\})\//.test(file))
+    return file.replace(/^\$(?:DEV_LIB|\{DEV_LIB\}|PLUGIN_ROOT|\{PLUGIN_ROOT\})/, root);
+  const home = process.env["HOME"] ?? "";
+  if (home !== "" && /^(?:~|\$HOME|\$\{HOME\})\//.test(file))
+    return file.replace(/^(?:~|\$HOME|\$\{HOME\})/, home);
+  return file;
+};
+
 /**
- * Whether `file`, resolved from `cwd`, is inside the plugin's install root. A leading `$DEV_LIB`
- * names that root, as the rules write it, though Codex's shell does not define it.
+ * The canonical plugin-local path of `file` if it resolves inside the plugin's install root, or ""
+ * otherwise.
  */
-const inPlugin = (file: string, cwd: string): boolean => {
-  if (/^\$(?:DEV_LIB|\{DEV_LIB\})\//.test(file)) return true;
-  const real = (p: string) => {
-    try {
-      return fs.realpathSync(p);
-    } catch {
-      return path.resolve(p);
+const pluginPath = (file: string, cwd: string): string => {
+  const resolved = path.resolve(cwd, expandPath(file));
+  const canonical = real(resolved);
+  for (const r of new Set([path.resolve(pluginRoot()), real(pluginRoot())])) {
+    for (const t of new Set([canonical, resolved])) {
+      const rel = path.relative(r, t);
+      if (rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel)) return t;
     }
-  };
-  const rel = path.relative(real(pluginRoot()), real(path.resolve(cwd, file)));
-  return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
+  }
+  return "";
 };
 
 /**
@@ -180,10 +198,20 @@ const inPlugin = (file: string, cwd: string): boolean => {
  * file elsewhere, such as this repository's sources, is no skill load.
  */
 const skillRead = (input: HookInput, command: string, cwd: string): HookInput | undefined => {
-  const re =
-    /(?:^|[^A-Za-z0-9_.-])([^ \t\r\n'"`;&|<>]*skills\/[a-z0-9-]+\/SKILL\.md)(?![A-Za-z0-9_.-])/gi;
-  const file = [...command.matchAll(re)].map((m) => m[1] ?? "").find((f) => inPlugin(f, cwd));
-  const slug = skillFromPath(file ?? "");
+  let slug = "";
+  for (const m of command.matchAll(/[^ \t\r\n;|&<>()]+/g)) {
+    const clean = m[0].replace(/['"`]/g, "");
+    if (clean === "") continue;
+    const target = pluginPath(clean, cwd);
+    if (target === "") continue;
+    const found = skillFromPath(target);
+    if (found === "") continue;
+    if (GATED_PHASES.includes(asciiLower(found))) {
+      slug = found;
+      break;
+    }
+    if (slug === "") slug = found;
+  }
   if (slug === "") return undefined;
   const { assistant, user } = latestMessages(text(input["transcript_path"]));
   const said = planMentions(b(assistant)).length > 0 ? assistant : promptText(user);

@@ -2133,7 +2133,7 @@ test("record guard: shell commands are checked after they run", () => {
   assert.ok(fs.existsSync(P), "deleted plan not restored");
   passes(
     shellRun(
-      `sed -i 's/^Status: approved/Status: implemented/' ${P}; cat ${P} > /dev/null; cp ${P} /tmp/copy`,
+      `sed -i 's/^Status: approved/Status: implemented/' ${P}; cat ${P} > /dev/null; cp ${P} ${tmp("gate-copy")}/copy`,
     ),
     "an approved plan's Status moves forward by shell, and reads pass",
   );
@@ -2951,4 +2951,87 @@ test("stack log lock: a lock dated in the future is broken", () => {
   stack("stop", P, "needs a decision");
   assert.ok(Date.now() - t < 4000, "no lock wait");
   assert.ok(read(L).includes("pr1: stop needs a decision"), read(L));
+});
+
+test("audit 1A regressions: frozen approved restore, anchored LOG_VERBS, and shell/record guards", () => {
+  useRepo();
+  const D = `${PD}/99_audit`;
+  const P1 = `${D}/pr1.spec.md`;
+  const L = `${D}/log`;
+  writePlan(P1, "planning");
+  stack("review", P1, "ready");
+  stack("autopilot", P1);
+  stack("approve", P1);
+  assert.ok(hasLine(P1, "Status: auto-approved"));
+
+  // Shell command cannot turn an already-approved plan into Status: approved.
+  blocks(
+    shellRun(`sed -i 's/^Status: auto-approved/Status: approved/' ${P1}`),
+    "only the user sets",
+    "shell cannot escalate auto-approved to approved",
+  );
+  assert.ok(hasLine(P1, "Status: auto-approved"), "auto-approved restored");
+
+  // Decoy line matching /: stop / cannot mask deletion of pr1: stop ...
+  stack("stop", P1, "blocked on choice");
+  const beforeLog = read(L);
+  const c = openCall("true");
+  write(L, "fake: stop x\n");
+  blocks(c.finish(), "lost a line", "decoy stop line cannot mask deleted pr1 stop");
+  assert.ok(read(L).includes("pr1: stop blocked on choice"), `restored stop: ${read(L)}`);
+  assert.ok(beforeLog.includes("pr1: stop blocked on choice"));
+
+  // USER_RE wrapper, quote, and brace-group bypasses.
+  for (const cmd of [
+    `node --require ./x.js ${PLUGIN}/bin/dev-stack.ts resume ${P1}`,
+    `env -u FOO ${PLUGIN}/bin/dev-stack.ts resume ${P1}`,
+    `bash -c "node ${PLUGIN}/bin/dev-stack.ts resume ${P1}"`,
+    `node ${PLUGIN}/bin/dev-stack.ts 'resume' ${P1}`,
+    `{ ${PLUGIN}/bin/dev-stack.ts resume ${P1}; }`,
+  ]) {
+    blocks(
+      gate(
+        { hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: cmd } },
+        { cwd: repo, env: ENV },
+      ),
+      "user's alone",
+      cmd,
+    );
+  }
+
+  // Non-canonical log paths blocked; $DEV_LIB CLI chain & cross-segment sed --in-place pass.
+  for (const cmd of [`echo x >> docs/plans/99_audit/./log`, `echo x >> docs/plans//99_audit/log`]) {
+    blocks(
+      gate(
+        { hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: cmd } },
+        { cwd: repo, env: ENV },
+      ),
+      "never write it",
+      cmd,
+    );
+  }
+  passes(
+    gate(
+      {
+        hook_event_name: "PreToolUse",
+        tool_name: "Bash",
+        tool_input: {
+          command: `node "$DEV_LIB/bin/dev-stack.ts" next ${P1} && cat docs/plans/99_audit/log`,
+        },
+      },
+      { cwd: repo, env: { ...ENV, DEV_LIB: PLUGIN } },
+    ),
+    "$DEV_LIB dev CLI chain with cat log passes",
+  );
+  passes(
+    gate(
+      {
+        hook_event_name: "PreToolUse",
+        tool_name: "Bash",
+        tool_input: { command: `sed -n '1p' docs/plans/99_audit/log; echo "--in-place"` },
+      },
+      { cwd: repo, env: ENV },
+    ),
+    "cross-segment sed --in-place passes",
+  );
 });

@@ -21,23 +21,24 @@ const NSP = "[^ \\t\\n\\v\\f\\r]";
 // --config=x but not --config x; also dev-stack-command dev-stack-resume or -reopen, the same
 // writes as the Claude Code module runs them. Either extension matches: the sources are .ts, the
 // built plugin .js. A mention inside an argument, such as a grep pattern or a message, passes.
+const FLAG_ARG = "(?:--require|-r|--import|--env-file|--cwd|-C|-u|-g|--rcfile|--init-file)";
 const USER_RE = new RegExp(
-  `(^|[;&|(]|\\n)${SP}*((bash|sh|exec|env|command|sudo|time|nohup|node|bun|run|-${NSP}*)${SP}+|[A-Za-z_][A-Za-z0-9_]*=${NSP}*${SP}+)*['"]?[^ \\t\\n\\v\\f\\r;&|'"]*(dev-stack(\\.(sh|ts|js))?['"]?${SP}+|dev-stack-command\\.(ts|js)['"]?${SP}+['"]?dev-stack-)(resume|reopen)([^A-Za-z0-9_-]|$)`,
+  `(^|[;&|({]|\\n)${SP}*((?:bash|sh|zsh|dash|ksh)${SP}+(?:-${NSP}*${SP}+)*['"]?|(?:exec|env|command|sudo|time|nohup|node|bun|run|-${NSP}*)${SP}+|${FLAG_ARG}${SP}+${NSP}+${SP}+|[A-Za-z_][A-Za-z0-9_]*=${NSP}*${SP}+)*['"]?[^ \\t\\n\\v\\f\\r;&|'"]*(dev-stack(\\.(sh|ts|js))?['"]?${SP}+|dev-stack-command\\.(ts|js)['"]?${SP}+['"]?dev-stack-)['"]?(resume|reopen)['"]?([^A-Za-z0-9_-]|$)`,
 );
 
 // A stack log path under a repository's docs/plans (a worktree's log/ directory is not one): under
 // plans/, or relative from a word's start (cd'd into docs/plans or a stack directory's parent);
 // never followed by "/", as a log/ directory is.
-const LOG_PATH = "plans/[0-9]+_[a-z0-9-]+/log";
-const REL_PATH = `((\\.\\./)*|\\./)?([^/ \\t\\n\\v\\f\\r'"]+/)?[0-9]+_[a-z0-9-]+/log`;
+const SLASH = "/+(?:\\./+)*";
+const LOG_PATH = `plans${SLASH}[0-9]+_[a-z0-9-]+${SLASH}log`;
+const REL_PATH = `((\\.\\./)*|\\./)?([^/ \\t\\n\\v\\f\\r'"]+${SLASH})?[0-9]+_[a-z0-9-]+${SLASH}log`;
 const END = "([^A-Za-z0-9_./-]|$)";
 const LOG_RE = new RegExp(`${LOG_PATH}${END}|(^|[ \\t\\n\\v\\f\\r'"=<>])${REL_PATH}${END}`);
 const REDIR_RE = new RegExp(
   `[0-9]*(>>?\\|?|>&|&>>?)${SP}*['"]?([^ \\t\\n\\v\\f\\r'"]*${LOG_PATH}|${REL_PATH})${END}`,
 );
 const WRITE_RE = new RegExp(
-  `(^|[^A-Za-z0-9_-])(tee|rm|mv|cp|truncate|dd|install|ln|perl|python3?|ruby|node|bun)(${SP}|$)|sed${SP}+(-[A-Za-z]+${SP}+)*-[A-Za-z]*i|sed${SP}.*--in-place`,
-  "s",
+  `(^|[^A-Za-z0-9_-])(tee|rm|mv|cp|truncate|dd|install|ln|perl|python3?|ruby|node|bun)(${SP}|$)|sed${SP}+(-[A-Za-z]+${SP}+)*-[A-Za-z]*i|sed${SP}+[^;&|\\n]*--in-place`,
 );
 
 /** `node <path>` in command position, the path's quote, and the path. */
@@ -65,9 +66,15 @@ const DEV_CLIS = new Set(
  * would expand, is any other script.
  */
 const isDevCli = (path: string, ctx: GateCtx): boolean => {
-  if (!DEV_CLIS.has(basename(path)) || /[$`*?[\\]/.test(path)) return false;
+  const devLib = ctx.env["DEV_LIB"] ?? "";
+  const expanded =
+    devLib !== "" && /^\$(?:DEV_LIB|\{DEV_LIB\})\//.test(path)
+      ? path.replace(/^\$(?:DEV_LIB|\{DEV_LIB\})/, devLib)
+      : path;
+  if (!DEV_CLIS.has(basename(expanded)) || /[$`*?[\\]/.test(expanded)) return false;
   const home = ctx.env["HOME"] ?? "";
-  const named = path.startsWith("~/") ? `${home}/${path.slice(2)}` : path;
+  const named =
+    expanded.startsWith("~/") && home !== "" ? `${home}/${expanded.slice(2)}` : expanded;
   if (named.startsWith("~")) return false;
   const real = (p: string): string => {
     try {

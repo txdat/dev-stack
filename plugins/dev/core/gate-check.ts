@@ -673,10 +673,17 @@ class Gate {
         `Proof is out of sequence: each ${kind.what} commit needs at least one implementation commit after it, and nothing may come before the first (rules/plan-verification.md).`,
       );
     if (kind.re === undefined) {
-      const r = git(["diff", "--name-only", "--no-renames", base, "HEAD"], {
-        cwd: this.tree,
-        env: this.lib.env,
-      });
+      const r = git(
+        ["-c", "core.quotePath=false", "diff", "--name-only", "--no-renames", base, "HEAD"],
+        {
+          cwd: this.tree,
+          env: this.lib.env,
+        },
+      );
+      if (r.code !== 0)
+        block(
+          `Could not diff ${base}..HEAD for Type: config check: ${stripNewlines(r.stderr) || `git diff exited ${r.code}`}`,
+        );
       const other = rowsOf(r.stdout).filter((p) => p !== "" && !configChangePath(p));
       if (other.length > 0)
         block(

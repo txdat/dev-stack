@@ -11,6 +11,14 @@ export const OLD_LF = "\u0000old";
 
 export const lf = (text: string): string => text.replace(/\r\n?/g, "\n");
 
+/** A Write call's content as a byte string (already latin1 when `raw_latin1: true`). */
+export const writeBytes = (t: Json | undefined): string | undefined => {
+  const c = member(t, "content");
+  if (c === undefined || c === null) return "";
+  if (typeof c !== "string") return undefined;
+  return member(t, "raw_latin1") === true ? c : str(c);
+};
+
 /**
  * Edit's or MultiEdit's replacements applied as literal strings, each string passed through
  * `norm` first; undefined when one cannot apply.

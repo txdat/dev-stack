@@ -16,6 +16,7 @@ import { planMentions } from "../core/plan-lib.ts";
 import { serialCheck } from "../core/serial-check.ts";
 import { skillFromPath, skillReadBlock } from "../core/skill-read.ts";
 import { stackCommand } from "../core/stack-command.ts";
+import { readBytes } from "../core/sys.ts";
 import { COMMANDS, RULE_FILES, rulesText } from "../hooks/commands.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -142,11 +143,27 @@ const toHookInput = (raw: HookInput, event: string): HookInput | undefined => {
   if (event !== "PreToolUse") return undefined;
 
   if (name === "edit_file") {
+    const filePath = jsonText(member(args, "Path")) ?? "";
+    const edits = member(args, "Edits");
+    if (Array.isArray(edits)) {
+      return {
+        ...base,
+        tool_name: "Edit",
+        tool_input: {
+          file_path: filePath,
+          edits: edits.map((e) => ({
+            old_string: jsonText(member(e, "Target")) ?? "",
+            new_string: jsonText(member(e, "Replacement")) ?? "",
+            replace_all: true,
+          })),
+        },
+      };
+    }
     return {
       ...base,
       tool_name: "Edit",
       tool_input: {
-        file_path: jsonText(member(args, "Path")) ?? "",
+        file_path: filePath,
         old_string: jsonText(member(args, "Target")) ?? "",
         new_string: jsonText(member(args, "Replacement")) ?? "",
         replace_all: true,
@@ -155,12 +172,17 @@ const toHookInput = (raw: HookInput, event: string): HookInput | undefined => {
   }
   if (name === "write_file") {
     const filePath = jsonText(member(args, "Path")) ?? "";
-    let content = jsonText(member(args, "Content")) ?? "";
+    const content = jsonText(member(args, "Content")) ?? "";
     if (member(args, "Append") === true && filePath !== "") {
-      try {
-        content =
-          fs.readFileSync(path.resolve(jsonText(raw["cwd"]) ?? "", filePath), "utf8") + content;
-      } catch {}
+      const cwd = jsonText(raw["cwd"]) || process.cwd();
+      const existing = readBytes(b(path.resolve(cwd, filePath)));
+      if (existing !== undefined) {
+        return {
+          ...base,
+          tool_name: "Write",
+          tool_input: { file_path: filePath, content: existing + b(content), raw_latin1: true },
+        };
+      }
     }
     return {
       ...base,
@@ -171,7 +193,11 @@ const toHookInput = (raw: HookInput, event: string): HookInput | undefined => {
   if (name === "read_file") {
     const filePath = jsonText(member(args, "Path")) ?? "";
     const cwd = jsonText(raw["cwd"]) || process.cwd();
-    const slug = inPlugin(filePath, cwd, pluginRoot(process.env)) ? skillFromPath(filePath) : "";
+    const resolved = path.resolve(cwd, filePath);
+    const canonical = real(resolved);
+    const slug = inPlugin(filePath, cwd, pluginRoot(process.env))
+      ? skillFromPath(canonical) || skillFromPath(resolved)
+      : "";
     if (slug === "") return undefined;
     const assistant =
       jsonText(raw["lastAssistantMessage"]) ??
@@ -204,22 +230,27 @@ const run = (raw: HookInput): void => {
   }
 
   if (event === "PreInvocation") {
-    const cmd = parseStackCommand(jsonText(raw["lastUserInput"]) ?? "");
-    if (cmd === undefined) {
+    try {
+      const cmd = parseStackCommand(jsonText(raw["lastUserInput"]) ?? "");
+      if (cmd === undefined) {
+        writeJson({});
+        return;
+      }
+      const cwd = jsonText(raw["cwd"]) || process.cwd();
+      const result = stackCommand(cmd.name, cmd.args, cwd, process.env);
+      if (result === undefined) {
+        writeJson({});
+        return;
+      }
+      const text = result.note ? `${result.text}\n\n${result.note}` : result.text;
+      writeJson({
+        injectSteps: [{ systemMessage: { systemMessage: text } }],
+        terminationBehavior: "terminate",
+      });
+    } catch (e) {
+      process.stderr.write(`agy-hook.js: ${e instanceof Error ? e.message : String(e)}\n`);
       writeJson({});
-      return;
     }
-    const cwd = jsonText(raw["cwd"]) || process.cwd();
-    const result = stackCommand(cmd.name, cmd.args, cwd, process.env);
-    if (result === undefined) {
-      writeJson({});
-      return;
-    }
-    const text = result.note ? `${result.text}\n\n${result.note}` : result.text;
-    writeJson({
-      injectSteps: [{ systemMessage: { systemMessage: text } }],
-      terminationBehavior: "terminate",
-    });
     return;
   }
 
@@ -242,30 +273,36 @@ const run = (raw: HookInput): void => {
     return;
   }
 
-  const mapped = toHookInput(raw, event);
   if (event === "PostToolUse") {
-    if (mapped !== undefined) {
-      try {
+    try {
+      const mapped = toHookInput(raw, event);
+      if (mapped !== undefined) {
         const result = gateCheck(mapped, ctx);
         if (result && "postBlock" in result) {
           const text = utf8(result.postBlock);
           pushNotice(conversationId, text);
           process.stderr.write(`[dev] ${text}\n`);
         }
-      } catch (e) {
-        process.stderr.write(`agy-hook.js: ${e instanceof Error ? e.message : String(e)}\n`);
       }
+    } catch (e) {
+      process.stderr.write(`agy-hook.js: ${e instanceof Error ? e.message : String(e)}\n`);
     }
     writeJson({});
     return;
   }
 
-  if (event !== "PreToolUse" || mapped === undefined) {
+  if (event !== "PreToolUse") {
     writeJson({ decision: "allow" });
     return;
   }
 
+  let mapped: HookInput | undefined;
   try {
+    mapped = toHookInput(raw, event);
+    if (mapped === undefined) {
+      writeJson({ decision: "allow" });
+      return;
+    }
     const serial = serialCheck(mapped);
     if (serial !== undefined) {
       writeJson({ decision: "deny", reason: utf8(serial) });
@@ -279,7 +316,8 @@ const run = (raw: HookInput): void => {
     writeJson({ decision: "allow" });
   } catch (e) {
     const why = e instanceof Error ? e.message : String(e);
-    if (isPhaseCall(mapped)) {
+    const callName = str(member(raw["toolCall"], "name")) ?? "";
+    if ((mapped !== undefined && isPhaseCall(mapped)) || callName === "read_file") {
       writeJson({
         decision: "deny",
         reason: `agy-hook.js failed (${why}) before reaching a verdict; this blocks rather than passing.`,
@@ -300,5 +338,10 @@ if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
   process.stderr.write("agy-hook.js: the hook input is not a JSON object\n");
   writeJson({ decision: "allow" });
 } else {
-  run(parsed as { [key: string]: Json });
+  try {
+    run(parsed as { [key: string]: Json });
+  } catch (e) {
+    process.stderr.write(`agy-hook.js: ${e instanceof Error ? e.message : String(e)}\n`);
+    writeJson({ decision: "allow" });
+  }
 }
