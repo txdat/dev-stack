@@ -8,6 +8,8 @@ Duplication is cheaper than the wrong abstraction: extract an established shared
 
 Verify changed calls, fields, imports, and assumptions against actual definitions or runtime evidence. Design failure paths deliberately and preserve error causes. Comment only non-obvious reasons or invariants. UI work follows [frontend-design.md](frontend-design.md).
 
+Before relying on a flag, limit, or toggle read from storage, name the code that resolves it or measure it at runtime; the stored value is not the runtime value.
+
 Report inspected facts, inference, and unrun checks distinctly, with decisive file locations or command results and no secrets.
 
 A claim that a change makes code faster or lighter on resources must cite a measurement of the same workload before and after, such as a benchmark or a timed run. Without one, report the claim as unverified.

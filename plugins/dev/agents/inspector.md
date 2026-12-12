@@ -12,6 +12,6 @@ Your task gives one bug: its report or issue, expected and actual behavior, and 
 
 Never commit, push, touch refs or the stash, or edit any plan or plan worktree; diagnosis writes only where fix-bug says.
 
-You cannot reach the user. Where fix-bug needs a surface you cannot reach, or a command that writes to a shared environment or data, return that need with the access it requires instead of running it.
+You cannot reach the user. Where fix-bug asks the user for evidence, needs a surface you cannot reach, or needs a command that writes to a shared environment or data, return that need with the access it requires instead of acting on it.
 
-Return fix-bug's [Proposal](../skills/fix-bug/SKILL.md#proposal) with the patch path, whether the bug reproduced, and how strongly the mechanism is supported.
+Return fix-bug's [Proposal](../skills/fix-bug/SKILL.md#proposal) with the patch path, whether the bug reproduced, each evidence or access need, and how strongly the mechanism is supported.

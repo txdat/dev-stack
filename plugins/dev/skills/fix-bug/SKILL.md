@@ -15,7 +15,11 @@ When the task carries a grill-me brief, take it under [grill-me — Using the br
 
 ## Reproduce
 
-Reproduce the bug where it was reported — test, CLI, API, or UI — before ranking causes. If it does not reproduce, build the trigger, narrow the conditions, or add logging until it does; ask the user only for a surface you cannot reach. If it never reproduces, say so: later claims are unconfirmed.
+Reproduce the bug where it was reported — test, CLI, API, or UI — before ranking causes. If it does not reproduce, build the trigger, narrow the conditions, or add logging until it does. If it never reproduces, say so: later claims are unconfirmed.
+
+When the reported surface is out of reach, reproduce on an equivalent surface reachable now, such as an existing build or test harness. When none exists, ask the user for access to the reported surface. An unreachable device or proxy never blocks reproduction while an equivalent surface exists.
+
+When the bug was seen in a client, ask the user for the reporter's client evidence: a network capture, HAR file, or screenshot.
 
 Write the reproduction test and any logging in `node $DEV_LIB/bin/dev-worktree.js scratch bug-<slug> <ref>`:
 
@@ -30,10 +34,13 @@ When diagnosis ends, keep the test as `scratch-diff <scratch> -- <test path>`, s
 
 ## Diagnose
 
-Rank plausible causes and test the strongest with focused runtime evidence. If causality stays uncertain, run the next discriminating check, or name it and the access it needs. Propose no root-cause fix until the mechanism is supported; ongoing impact may justify a labeled containment step such as a rollback or flag-off.
+Rank plausible causes and test the strongest with focused runtime evidence. If causality stays uncertain, run the next check that tells the causes apart under [CORE.md — Work](../../rules/CORE.md#work). Propose no root-cause fix until the mechanism is supported; ongoing impact may justify a labeled containment step such as a rollback or flag-off.
+
+Rule out a cause only by citing the command, test, or log whose result contradicts it; report an exclusion without one as `unverified`. Never rank causes or fix options on an `unverified` exclusion.
 
 ## Proposal
 
+- **Causes:** each ranked cause with its verdict and the command, test, or log behind it, or `unverified` for an exclusion without one.
 - **Fix options:** up to three that remove the root cause and leave no way back in, or none when nothing does. Labeled mitigations follow them. Each names where it changes and why it ranks there; the first is the recommendation.
   - Rank the fix options narrowest first under [design-principles.md — Keep it simple](../../rules/design-principles.md#keep-it-simple), then by blast radius, rollout risk, and effort; a wider option ranks first only when that section's rule keeps it.
   - An option that carries a cost, such as unbounded or repeated work on a production path, ranks below one without it.
