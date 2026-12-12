@@ -4,7 +4,7 @@ Diagram of [autopilot](SKILL.md), [direct-edit.md](direct-edit.md), and [plan-ba
 
 ```mermaid
 flowchart TD
-  IN([issue or requirement]) --> T1
+  IN([issue, requirement, or grill-me brief]) --> T1
 
   subgraph TRIAGE["Step 1: Triage"]
     T1[read input] --> T2{bug or non-bug?}

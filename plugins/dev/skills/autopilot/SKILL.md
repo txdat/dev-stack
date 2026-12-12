@@ -1,17 +1,31 @@
 ---
 name: autopilot
-description: "Drive an issue or requirement, auto-approving its plans, from triage through fix-bug, create-issue, and either a direct edit reviewed by review-change or a plan-backed stack to draft PRs, stopping where a decision needs the user."
+description: "Drive an issue, a requirement, or this session's grill-me brief, auto-approving its plans, from triage through fix-bug, create-issue, and either a direct edit reviewed by review-change or a plan-backed stack to draft PRs, stopping where a decision needs the user."
 model: opus
 effort: medium
 ---
 
 # /autopilot — Requirement to Draft PRs
 
-Take one issue or requirement through triage and delivery to draft PRs. Pass the issue or requirement, or, after a stop, its handoff path and the user's answers ([Resume](resume.md)); any other option or value is reported before triage, and nothing starts. Invoking it authorizes the issues it creates, pushes without force, draft PRs, and `auto-approved` plans; never set `Status: approved`, which is the user's.
+Take one issue or requirement through triage and delivery to draft PRs. Pass the issue or requirement, nothing, or, after a stop, its handoff path and the user's answers ([Resume](resume.md)); a grill-me brief from this session applies under [Grill-me brief](#grill-me-brief). Any other option or value is reported before triage, and nothing starts. Invoking it authorizes the issues it creates, pushes without force, draft PRs, and `auto-approved` plans; never set `Status: approved`, which is the user's.
 
 This session is the main agent. It locates edit points, routes, decides under [Decisions](decisions.md) every question the planner does not, and runs run-stack, create-issue, create-pr, and every worktree, push, PR, and merge forward itself. Subagents commit and create or remove scratch worktrees only where their skill or step delegates it. `Status:` changes stay with the phase that owns them under [plan.md — Sequence](../../rules/plan.md#sequence).
 
 Every other step runs in a subagent built from its row in a handoff table: this file's or the one opening [direct-edit.md](direct-edit.md) or [plan-backed.md](plan-backed.md). Each subagent is fresh, except design-feature's planner, kept under [plan-backed.md](plan-backed.md), and reviewers kept under [review.md — Rounds](../../rules/review.md#rounds).
+
+## Grill-me brief
+
+When the user invokes autopilot after a [grill-me](../grill-me/SKILL.md) brief in this session, the main agent takes that brief under [grill-me — Using the brief](../grill-me/SKILL.md#4-using-the-brief), deciding for the user under [Decisions](decisions.md):
+
+- With no input, the brief's Goal, Scope, and Outcomes are the requirement.
+- With an issue, the brief adds to the issue's text and takes precedence where the two conflict.
+- A requirement text replaces the brief.
+- Triage's Kind and Route decide by their own rules; the brief's Next step never decides them.
+- Where Locate reads the code, it starts from the brief's Codebase facts and confirms each edit point.
+- Before delegating a direct edit, the main agent decides each deferred question it relies on under Decisions and passes each choice as a decision taken for it. fix-bug's inspector returns the deferred questions its fix relies on; design-feature's planner decides its own.
+- Pass the brief verbatim to each subagent whose row lists it. When the input splits, name the other units as out of scope.
+
+With no input and no brief, report it and start nothing.
 
 ## Handoffs
 
@@ -21,7 +35,7 @@ A missing input is supplied before the subagent starts, never guessed; one no so
 
 | Step | Agent, job | Inputs | Delegated | Off-limits | Returns |
 |---|---|---|---|---|---|
-| fix-bug | [inspector](../../agents/inspector.md); fix-bug | report or issue, expected and actual behavior, where it was seen; that autopilot decides for the user under [Decisions](decisions.md), so none needs confirming | fix-bug's scratch, the task's temporary directory | applying a fix, commits, refs, plan worktrees, shared-environment writes | whether it reproduced, mechanism support, the Proposal, regression patch path |
+| fix-bug | [inspector](../../agents/inspector.md); fix-bug | report or issue, expected and actual behavior, where it was seen; the brief under [Grill-me brief](#grill-me-brief); that the main agent, not the inspector, decides for the user under [Decisions](decisions.md), so the inspector confirms nothing and returns each open question | fix-bug's scratch, the task's temporary directory | applying a fix, commits, refs, plan worktrees, shared-environment writes | whether it reproduced, mechanism support, the Proposal, regression patch path, each open question with its options, including each deferred brief question the fix relies on |
 
 ## 1. Triage
 
@@ -61,7 +75,7 @@ When every step the run includes completes, remove, under [worktree.md](../../ru
 
 Any other outcome is a stop and ends the run with its worktrees kept. That covers a stop under [Decisions](decisions.md), fixes reaching their limit under [CORE.md — Work](../../rules/CORE.md#work), a resume's failed `remove` or `git branch -m`, or run-stack ending with a plan not `published`.
 
-On a stop, write a [handoff](../handoff/SKILL.md) recording the input, the options, the kind and route with their reasons, the step that stopped, and any `Failed fixes: <n>/<limit>`. Also record:
+On a stop, write a [handoff](../handoff/SKILL.md) recording the input, any brief verbatim, the options, the kind and route with their reasons, the step that stopped, and any `Failed fixes: <n>/<limit>`. Also record:
 
 - for a plan-backed run, each stack's root plan path, marking the roots run-stack has not run on, or, before any plan is saved, the planner's open questions with their options;
 - for a direct edit, its Type, edit points and test files, proof commits with their test commands, worktree, branch, any PR, its review-change round, and its open blocking findings with their evidence;

@@ -11,7 +11,7 @@ Diagnose a bug from runtime evidence, propose a fix, and route it. Diagnosis mak
 
 Establish expected behavior, actual behavior, and any tracking issue. A fix the report proposes is a hypothesis under [design-principles.md — Understand](../../rules/design-principles.md#understand). For a comparison base without a plan, use `node $DEV_LIB/bin/dev-utils.js diagnostic-base`.
 
-When the task carries a grill-me brief, take it under [grill-me — Using the brief](../grill-me/SKILL.md#4-using-the-brief). Its Definitions and Outcomes state the expected behavior, and its Constraints and non-goals bound the fix options. The brief never replaces reproduction or diagnosis. Before the fix relies on a deferred question, ask the user about it, with [Route](#route)'s ask-first question when Route asks one. Without a fix request, name it in Route's decision needed.
+When the task carries a grill-me brief, take it under [grill-me — Using the brief](../grill-me/SKILL.md#4-using-the-brief). Its Definitions and Outcomes state the expected behavior, and its Constraints and non-goals bound the fix options. The brief never replaces reproduction or diagnosis. Before the fix relies on a deferred question, handle it under grill-me — Using the brief. When that section asks the user, ask with [Route](#route)'s ask-first question when Route asks one. Without a fix request, name it in Route's decision needed.
 
 ## Reproduce
 

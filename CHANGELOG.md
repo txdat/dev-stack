@@ -2,6 +2,17 @@
 
 All notable changes to the `dev` plugin are recorded here. Versions follow the plugin manifests.
 
+## [1.1.1] - 2026-12-12
+
+### Added
+
+- **grill-me to autopilot in one session:** autopilot invoked after a grill-me brief in the same session takes that brief under `grill-me — Using the brief`, deciding for the user under autopilot's Decisions. With no input the brief is the requirement; with an issue it adds to the issue and wins where they conflict; a requirement text replaces it. autopilot passes the brief verbatim to fix-bug, design-feature, the direct edit, and review-change, and records it in a stop's handoff for resume.
+- **grill-me offers autopilot:** when the recommended next step is fix-bug, design-feature, or a direct edit, grill-me also offers autopilot in the same session.
+
+### Changed
+
+- **Deferred brief questions under autopilot:** before delegating a direct edit, the main agent decides each deferred question it relies on; fix-bug's inspector returns them as open questions; design-feature's planner decides its own. fix-bug handles a deferred question under `grill-me — Using the brief` instead of restating it.
+
 ## [1.1.0] - 2026-12-11
 
 ### Added
