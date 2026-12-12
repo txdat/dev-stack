@@ -27,7 +27,7 @@ For each new boundary, stored state, or asynchronous result, cover each applicab
 
 **Pseudo code.** Pseudo code follows [artifact.md — Pseudo code](artifact.md#pseudo-code).
 
-**Steps.** Order steps by dependency. For new state, record its invariant and initialization in the DD that introduces it. Turn performance, security, and other non-functional commitments into measurable ACs.
+**Steps.** Order steps by dependency. Never plan a TC's test in an implementation commit; [plan-verification.md](plan-verification.md) names the commit that holds it, including for a revised plan. For new state, record its invariant and initialization in the DD that introduces it. Turn performance, security, and other non-functional commitments into measurable ACs.
 
 Do not write facts that unrelated merges can falsify: line numbers, counts, "the only caller", current config values. When the design depends on a fact about current code, record it as a `PC-n` under the first step that relies on it, with a Check that fails when the fact is false:
 

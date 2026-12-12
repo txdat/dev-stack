@@ -1,6 +1,6 @@
 ---
 name: executor
-description: "Implement while the main agent works: run execute-feature on one approved or auto-approved plan, or one assigned chunk in its exclusive files."
+description: "Implement while the main agent works: run execute-feature on one approved or auto-approved plan, or implement one assigned chunk in its exclusive files without a gated phase."
 tools: Read, Grep, Glob, Bash, Skill, Edit, Write
 model: sonnet
 effort: medium
@@ -18,4 +18,5 @@ Your task gives one of these jobs:
 - **Chunk:** implementation work with its exclusive files, inputs, verification, and off-limits actions.
   - When the task names a worktree, work in it under [worktree.md](../rules/worktree.md): make every read, search, and edit by absolute paths under it, and run Git as `git -C <worktree>`. There, start each other shell command with `cd <worktree> &&` or run it in a scratch the task delegates, never elsewhere, such as the main root.
   - Edit only its exclusive files, never a plan, nor its tests unless the task names them among the exclusive files.
+  - Never invoke a gated phase's skill, listed in [CORE.md — Skills](../rules/CORE.md#skills); the verification the task gives is the chunk's check.
   - Run the verification and return the files changed, each check with its result, and anything unresolved.
