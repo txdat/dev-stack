@@ -28,8 +28,9 @@ Where a skill or a rule keeps a subagent across rounds, send each next round thr
 Take each of a subagent's model and effort from the first of these sources that sets it:
 
 1. the model and effort the user names;
-2. the harness's delegation rule, where the harness has one;
-3. the agent file's frontmatter.
+2. for a reviewer's child subagent, the reviewer's model and effort from its handoff ([review.md — Reviewer](review.md#reviewer));
+3. the harness's delegation rule, where the harness has one;
+4. the agent file's frontmatter.
 
 From a harness's delegation rule:
 
