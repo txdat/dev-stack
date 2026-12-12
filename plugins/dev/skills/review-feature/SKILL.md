@@ -22,6 +22,7 @@ Before reading the plan's decisions, ACs, and TCs, derive from the Goal, the req
 - **Decisions.** A choice that belongs to the user under [plan-spec.md — Decisions](../../rules/plan-spec.md#decisions) blocks without a DD, or with a DD whose `Choice:` does not name the user or autopilot as its chooser. Never relitigate a DD; check that the plan applies it consistently.
 - **Tests.** Resolve each fixture, derive its expected result from the contract yourself, and check that `Proves:` matches the TC's real purpose. Challenge the set with plausible wrong implementations. To propose a missing scenario, name the obligation it protects, why it is reachable, the wrong behavior current TCs would accept, and a distinguishing fixture with its expected result. Redundant TCs call for consolidation, not a block.
 - **Delivery.** Check step order against the contracts and invariants, step-to-TC mapping, and impacts under [CODING.md — Impact](../../rules/CODING.md#impact). Each PC meets the PC rules of [plan-spec.md — Write the spec](../../rules/plan-spec.md#write-the-spec) and [design-feature.md — Finish](../design-feature/SKILL.md#4-finish); run the Checks yourself in one batch, `node $DEV_LIB/bin/dev-check.js pcs <plan> --cwd <checkout>`.
+  - Except for a `Type: config` plan, check that each TC's test can run where [plan-verification.md](../../rules/plan-verification.md) runs it, with only the throwing stubs the plan names under [plan-spec.md — Write the spec](../../rules/plan-spec.md#write-the-spec). There it must give the result that plan-verification.md step 1 or its revised-plan rule requires.
   - For a stacked plan, check its contract PCs against the specs below it under [plan-stacks.md](../../rules/plan-stacks.md), and that it changes no file that a plan of its stack neither below nor above it changes.
   - Check that the stack holds one unit of work under [scope.md](../../rules/scope.md).
   - Check that no plan holds both a refactor and a feature or fix, and that each refactor plan sits below the feature or fix plan that needs it, under [plan-stacks.md — Split](../../rules/plan-stacks.md#split).
@@ -41,6 +42,7 @@ A finding blocks when the defect is in the contract or design:
 - a plan not safe to merge after the plans below it alone;
 - a plan or stack holding more than one unit of work (section 2);
 - a wrong implementation that every TC accepts;
+- a TC whose test cannot run as the Delivery check in section 2 requires;
 - pseudo code that contradicts its DD's prose, an AC, or a TC, shows an obligation the prose omits, copies a `CT-n`'s pseudo code, or illustrates what [artifact.md — Pseudo code](../../rules/artifact.md#pseudo-code) does not allow.
 
 An implementation mistake that an existing TC would catch during test-first execution is a non-blocking risk; name that TC. Optional hardening and redundant TCs never block.

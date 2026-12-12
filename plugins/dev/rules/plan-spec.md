@@ -29,6 +29,8 @@ For each new boundary, stored state, or asynchronous result, cover each applicab
 
 **Steps.** Order steps by dependency. For new state, record its invariant and initialization in the DD that introduces it. Turn performance, security, and other non-functional commitments into measurable ACs.
 
+When a TC's test needs code missing where [plan-verification.md](plan-verification.md) runs it, such as a generated client or a new export, the step that adds that code names each throwing stub that the proof or `test(update)` commit holding the test carries. When no throwing stub can stand in, change the TC or its steps.
+
 Do not write facts that unrelated merges can falsify: line numbers, counts, "the only caller", current config values. When the design depends on a fact about current code, record it as a `PC-n` under the first step that relies on it, with a Check that fails when the fact is false:
 
 - A Check tests structure, never a count: a definition with `grep -q`, or a forbidden use with `! grep -q`. The gate refuses a count of matches, such as `grep -c`, `rg -c`, or `wc -l`, and a Check that is not on the PC's own line.
