@@ -5,12 +5,13 @@ The review base is where the Branch leaves its PR target: for Base, the merge-ba
 Test-first:
 
 1. **RED.** Turn each TC's fixture, action, and expected result into a test. Run it at the review base: it must fail for the intended missing behavior — fixture, import, and syntax failures do not count. A refactor instead gives each TC a test, new or edited from an existing one, that passes at the review base.
-2. Commit only the tests, plus throwing stubs where a new API needs them, as `test(red): <scope>`, or `test(baseline): <scope>` for a refactor. The gate counts these subjects. Run `node $DEV_LIB/bin/dev-check.js proof <commit> [--test <path>] [--stub <path>]` and read the diff.
+2. Commit only the tests, plus throwing stubs where a new API, including generated code, needs them, as `test(red): <scope>`, or `test(baseline): <scope>` for a refactor. The gate counts these subjects. Run `node $DEV_LIB/bin/dev-check.js proof <commit> [--test <path>] [--stub <path>]` and read the diff.
 3. **GREEN.** Implement, run the tests, and commit the implementation separately. When it is unclear whether an assertion really depends on the behavior, break the behavior briefly and confirm the test fails.
 
 Rules:
 
 - If a fixture cannot be built or an expected result would need invented semantics, stop under [plan-changes.md](plan-changes.md). Never take an expected result from production output, and never relax an obligation to make a test pass.
+- When a TC's test cannot load where it must fail, such as one that needs generated code, add throwing stubs to the commit that holds it. Never move the test into an implementation commit; when no stub makes it load, stop under [plan-changes.md](plan-changes.md).
 - Restructuring test code must keep each scenario's distinguishing conditions and expected result.
 - Assertions must tell the required result from a plausible wrong one. Snapshots, mock-call checks, and mocked adapters standing in for queries or transactions are weak evidence.
 - At the plan's tip, run the project's local checks (such as lint, build, and the checks CI runs), its TC tests, and affected tests, selected under [CODING.md — Tests](CODING.md#tests).
