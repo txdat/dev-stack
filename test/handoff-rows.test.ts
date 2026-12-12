@@ -20,9 +20,13 @@ const agentJobCells = (): { file: string; cell: string }[] => {
         continue;
       }
       const row = line.split("|").map((c) => c.trim());
+      // The header row sets the column; a table without one has none.
+      if (column < 0) {
+        column = row.indexOf("Agent, job");
+        continue;
+      }
       const cell = row[column];
-      if (column < 0) column = row.indexOf("Agent, job");
-      else if (cell !== undefined && !/^-+$/.test(cell)) cells.push({ file: rel, cell });
+      if (cell !== undefined && !/^-+$/.test(cell)) cells.push({ file: rel, cell });
     }
   }
   return cells;

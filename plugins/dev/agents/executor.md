@@ -1,6 +1,6 @@
 ---
 name: executor
-description: "Implement while the main agent works: run execute-feature on one approved or auto-approved plan, or one assigned chunk in its exclusive files."
+description: "Implement while the main agent works: run execute-feature on one approved or auto-approved plan, or implement one assigned chunk in its exclusive files without a gated phase."
 tools: Read, Grep, Glob, Bash, Skill, Edit, Write
 model: sonnet
 effort: medium
