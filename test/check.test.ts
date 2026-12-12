@@ -645,3 +645,74 @@ test("red: a config plan's TC check fails at the review base and passes at the B
   ok("red", base, "--plan", plan, "--tc", "TC-1", ...check);
   assert.equal(recorded(), `pr1: red pass ${tip} TC-1 -- grep -q cache config.json\n`);
 });
+
+test("red: a monorepo test runs in its project with the project's dependencies", () => {
+  const { dir, ok, bad, commit } = setup();
+  fs.appendFileSync(`${dir}/.git/info/exclude`, "node_modules/\n");
+  write(`${dir}/api/node_modules/dep.txt`, "dep\n");
+  const plan = `${dir}/docs/plans/13_mono/pr1.spec.md`;
+  write(
+    plan,
+    "# Mono\nStatus: implemented\nType: feature\nBase: main\nBranch: feat/mono\nIssue: #13\n\n## Test Cases\nTC-1 — adds\n  Proves: AC-1\n  Fixture: f\n  Action: a\n  Expected: e\n",
+  );
+  const log = `${dir}/docs/plans/13_mono/log`;
+  // The runner reads its project's dependency by a path relative to the project directory.
+  const runner = 'echo "test: adds"; test -f node_modules/dep.txt && grep -q add src.txt\n';
+  commit("test(red): adds", { "api/package.json": "{}\n", "api/a_test.sh": runner });
+  const proof = git(dir, "rev-parse", "HEAD");
+  commit("feat: adds", { "api/src.txt": "add\n" });
+  const cmd = ["--", "sh", "a_test.sh"];
+  const direct = (...args: string[]) => [
+    "red",
+    proof,
+    "--type",
+    "feature",
+    ...args,
+    "--expect",
+    "test: adds",
+    ...cmd,
+  ];
+
+  const r = ok(
+    "red",
+    proof,
+    "--plan",
+    plan,
+    "--tc",
+    "TC-1",
+    "--cwd",
+    "api",
+    "--expect",
+    "test: adds",
+    ...cmd,
+  );
+  assert.match(r.out, /PASS .*: the test fails/);
+  assert.match(
+    fs.readFileSync(log, "utf8"),
+    new RegExp(`^pr1: red pass ${proof} TC-1 -- cd api && sh a_test.sh$`, "m"),
+    "the record names the directory",
+  );
+  // Red runs only at a test(red) commit.
+  assert.match(
+    bad("red", "HEAD", "--type", "feature", "--cwd", "api", "--expect", "test: adds", ...cmd).all,
+    /not a test\(red\) commit/,
+  );
+  // A check that passes at HEAD only through the project's linked dependency.
+  const needsDep = ["--", "sh", "-c", "test -f node_modules/dep.txt && test -f src.txt"];
+  ok("red", proof, "--type", "config", "--cwd", "api", ...needsDep);
+  fs.rmSync(`${dir}/api/node_modules`, { recursive: true });
+  assert.match(
+    bad("red", proof, "--type", "config", "--cwd", "api", ...needsDep).all,
+    /fails at HEAD/,
+  );
+  write(`${dir}/api/node_modules/dep.txt`, "dep\n");
+  ok(...direct("--cwd", "api"));
+  for (const d of ["/abs", "../api", "api/../api", "api//x", ".", "my api", ".hidden", "-P"])
+    assert.match(bad(...direct("--cwd", d)).all, /--cwd takes a directory/);
+  assert.match(bad(...direct("--cwd", "web")).all, /no directory web at/);
+  // --cwd never enters a dependency link, which would run in the main root.
+  assert.match(
+    bad(...direct("--cwd", "api/node_modules")).all,
+    /no directory api\/node_modules at/,
+  );
+});

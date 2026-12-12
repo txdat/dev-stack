@@ -3,11 +3,12 @@
 
 import * as fs from "node:fs";
 import * as os from "node:os";
-import { b, byteCompare, lines, stripNewlines } from "./bytes.ts";
+import { b, byteCompare, stripNewlines } from "./bytes.ts";
 import { type Command, fail, guard, Output, sh } from "./cli.ts";
 import { isProtectedBranch, PlanLib, PROTECTED_LABEL } from "./plan-lib.ts";
 import {
   basename,
+  type Env,
   exists,
   git,
   isDir,
@@ -23,8 +24,8 @@ import { mainRoot } from "./utils.ts";
 
 const USAGE = [
   "Usage: dev-worktree.js create <slug> <branch> <parent>",
-  "       dev-worktree.js link-deps <worktree> [dependency-name ...]",
-  "       dev-worktree.js isolate-dep <worktree> <dependency-name>",
+  "       dev-worktree.js link-deps <worktree> [dependency-path ...]",
+  "       dev-worktree.js isolate-dep <worktree> <dependency-path>",
   "       dev-worktree.js remove <worktree> [--ignored-checked]",
   "       dev-worktree.js scratch <name> <ref> [patch ...]",
   "       dev-worktree.js scratch-diff <scratch> [-- <path> ...]",
@@ -32,8 +33,9 @@ const USAGE = [
   "       dev-worktree.js scratch-name <plan> <round> [fix|v|v<k>|f<k>]",
   "create makes <repo>-<slug> under $AI_WORKTREES_ROOT, or $HOME/wt, on <branch> from <parent>,",
   "or on <branch> as it is when it exists, and prints the new path.",
-  "link-deps defaults to node_modules vendor .venv venv Pods.",
-  "Dependencies must be direct-child directory names. Existing local content is preserved.",
+  "link-deps defaults to node_modules vendor .venv venv Pods at the root and beside each tracked manifest",
+  "(package.json, composer.json, Gemfile, pyproject.toml, requirements.txt, Pipfile, Podfile).",
+  "A dependency is a path of directory names inside the worktree. Existing local content is preserved.",
   "remove first lists any ignored content and exits 4 until rerun with --ignored-checked, since removal deletes it;",
   "then it unlinks link-deps links, deletes a clean worktree, then its local branch only when origin/<branch> has the",
   'same tip, and prints "deleted <branch>" or "kept <branch>", with the reason for keeping on stderr.',
@@ -56,9 +58,62 @@ const SCRATCH_KIND = /^(|fix|v|v[1-9][0-9]*|f[1-9][0-9]*)$/;
 
 export const DEFAULT_DEPS = ["node_modules", "vendor", ".venv", "venv", "Pods"];
 
+/** Manifests beside which a project keeps its installed dependencies. */
+const MANIFESTS = [
+  "package.json",
+  "composer.json",
+  "Gemfile",
+  "pyproject.toml",
+  "requirements.txt",
+  "Pipfile",
+  "Podfile",
+];
+
+/**
+ * Where tree can hold an installed dependency directory, as paths relative to it: each
+ * DEFAULT_DEPS name at the root and beside each manifest tree tracks, whose directory tree has. A
+ * monorepo keeps them per project, such as `api/node_modules`. Callers keep the ones whose source
+ * has them.
+ */
+export const dependencyPaths = (tree: string, env: Env): string[] => {
+  const parents = new Set<string>([""]);
+  const r = git(["ls-files", "-z", "--", ...MANIFESTS.map((m) => `:(glob)**/${m}`)], {
+    cwd: tree,
+    env,
+  });
+  if (r.code === 0)
+    for (const f of r.stdout.split("\0")) {
+      const dirs = f.split("/").slice(0, -1);
+      if (dirs.length === 0 || dirs.some((d) => DEFAULT_DEPS.includes(d))) continue;
+      const dir = dirs.join("/");
+      if (realParents(tree, `${dir}/x`)) parents.add(dir);
+    }
+  return [...parents]
+    .sort(byteCompare)
+    .flatMap((p) => DEFAULT_DEPS.map((d) => (p === "" ? d : `${p}/${d}`)));
+};
+
 const validName = (name: string): void => {
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name) && !/^\.[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name))
     fail(`Invalid directory name: ${name}`);
+};
+
+/** A dependency path relative to a worktree: valid names joined by `/`, so never `..`. */
+const validPath = (path: string): void => {
+  for (const name of path.split("/")) validName(name === "" ? path : name);
+};
+
+/**
+ * Whether each directory above path inside tree is a real directory, never a link, so writing
+ * path cannot reach through a dependency link into the main root.
+ */
+export const realParents = (tree: string, path: string): boolean => {
+  const names = path.split("/").slice(0, -1);
+  for (let i = 1; i <= names.length; i++) {
+    const dir = `${tree}/${names.slice(0, i).join("/")}`;
+    if (isLink(dir) || !isDir(dir)) return false;
+  }
+  return true;
 };
 
 export const devWorktree: Command = (ctx) => {
@@ -93,10 +148,18 @@ export const devWorktree: Command = (ctx) => {
     };
 
     const linkDeps = (worktree: string, names: readonly string[]): void => {
-      const deps = names.length > 0 ? names : DEFAULT_DEPS;
-      for (const d of deps) validName(d);
+      for (const d of names) {
+        validPath(d);
+        if (!realParents(worktree, d)) fail(`A directory above ${d} is missing or a link.`);
+      }
+      const deps = names.length > 0 ? names : dependencyPaths(worktree, env);
       for (const d of deps)
-        if (isDir(`${MAIN}/${d}`) && !exists(`${worktree}/${d}`) && !isLink(`${worktree}/${d}`))
+        if (
+          isDir(`${MAIN}/${d}`) &&
+          realParents(worktree, d) &&
+          !exists(`${worktree}/${d}`) &&
+          !isLink(`${worktree}/${d}`)
+        )
           fs.symlinkSync(P(`${MAIN}/${d}`), P(`${worktree}/${d}`));
     };
 
@@ -109,16 +172,27 @@ export const devWorktree: Command = (ctx) => {
       }
       const plain = names.filter((n) => !n.startsWith(".")).sort(byteCompare);
       const dot = names.filter((n) => /^\.[^.]/.test(n)).sort(byteCompare);
-      return [...plain, ...dot]
-        .map((n) => `${worktree}/${n}`)
-        .filter((e) => {
-          if (!isLink(e)) return false;
-          try {
-            return fs.readlinkSync(P(e), { encoding: "latin1" }) === `${MAIN}/${basename(e)}`;
-          } catch {
-            return false;
-          }
-        });
+      // Nested links: the default places, and any other untracked path link-deps was given.
+      const nested = dependencyPaths(worktree, env).filter((d) => d.includes("/"));
+      const st = git(
+        ["status", "--porcelain", "-z", "--ignored=matching", "--untracked-files=all"],
+        {
+          cwd: worktree,
+          env,
+        },
+      );
+      if (st.code === 0)
+        for (const e of st.stdout.split("\0"))
+          if (/^(\?\?|!!) [^/]+\/./.test(e)) nested.push(e.slice(3));
+      return [...new Set([...plain, ...dot, ...nested])].filter((n) => {
+        const e = `${worktree}/${n}`;
+        if (!isLink(e)) return false;
+        try {
+          return fs.readlinkSync(P(e), { encoding: "latin1" }) === `${MAIN}/${n}`;
+        } catch {
+          return false;
+        }
+      });
     };
 
     const scratchWorktree = (requested: string): { wt: string; base: string } => {
@@ -180,9 +254,11 @@ export const devWorktree: Command = (ctx) => {
         return o.done();
       }
       case "isolate-dep": {
-        if (n !== 3) fail("isolate-dep requires a registered worktree and a dependency name.");
+        if (n !== 3) fail("isolate-dep requires a registered worktree and a dependency path.");
         const wt = registered(argv[1] as string);
-        validName(argv[2] as string);
+        validPath(argv[2] as string);
+        if (!realParents(wt, argv[2] as string))
+          fail(`A directory above ${argv[2]} is missing or a link.`);
         const dep = `${wt}/${argv[2]}`;
         // Unlink only the directory entry; never traverse into the shared target.
         if (isLink(dep)) fs.unlinkSync(P(dep));
@@ -202,12 +278,13 @@ export const devWorktree: Command = (ctx) => {
         // Dependency links are neither changes nor ignored content: removal unlinks them, and their
         // main-root targets stay. This command's own checks run before the unlink, so their refusal keeps them.
         const links = depLinks(wt);
-        const linked = new Set(links.map((e) => e.slice(wt.length + 1)));
+        const linked = new Set(links);
         const statusOf = (args: string[]): string[] => {
-          const r = git(["status", "--porcelain", ...args], { cwd: wt, env });
+          // Unquoted, so a path matches its link whatever bytes it holds.
+          const r = git(["status", "--porcelain", "-z", ...args], { cwd: wt, env });
           o.err(r.stderr);
           if (r.code !== 0) fail(`Cannot read the status of ${wt}.`);
-          return lines(r.stdout).filter((l) => !linked.has(l.slice(3)));
+          return r.stdout.split("\0").filter((l) => l !== "" && !linked.has(l.slice(3)));
         };
         if (statusOf(["--untracked-files=all"]).length !== 0)
           fail(`Worktree has uncommitted or untracked changes: ${wt}`);
@@ -225,7 +302,7 @@ export const devWorktree: Command = (ctx) => {
             );
           }
         }
-        for (const e of links) fs.unlinkSync(P(e));
+        for (const e of links) fs.unlinkSync(P(`${wt}/${e}`));
         sh(o, ["git", "-C", MAIN, "worktree", "remove", wt], { env, stdout: "err" });
         // Delete the branch only when a fresh fetch shows origin at the same tip, so no unpushed
         // commit is lost. A failed fetch keeps it rather than trusting a stale tracking ref.
@@ -330,14 +407,42 @@ export const devWorktree: Command = (ctx) => {
             sh(o, ["git", "-C", wt, ...args], { env: ienv, stdout });
           g(["read-tree", base]);
           g(paths.length > 0 ? ["add", "-A", "--", ...paths] : ["add", "-A"]);
-          for (const dep of DEFAULT_DEPS) {
-            const tracked = sh(o, ["git", "-C", wt, "ls-tree", "--name-only", base, "--", dep], {
-              env,
-              stdout: "keep",
-            });
-            if (stripNewlines(tracked.stdout) === "")
-              g(["rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", dep]);
-          }
+          const deps = dependencyPaths(wt, env);
+          const tracked = new Set(
+            sh(
+              o,
+              [
+                "git",
+                "--literal-pathspecs",
+                "-C",
+                wt,
+                "ls-tree",
+                "-z",
+                "--name-only",
+                base,
+                "--",
+                ...deps,
+              ],
+              {
+                env,
+                stdout: "keep",
+              },
+            )
+              .stdout.split("\0")
+              .filter((l) => l !== ""),
+          );
+          const untracked = deps.filter((d) => !tracked.has(d));
+          if (untracked.length > 0)
+            g([
+              "--literal-pathspecs",
+              "rm",
+              "-r",
+              "-q",
+              "--cached",
+              "--ignore-unmatch",
+              "--",
+              ...untracked,
+            ]);
           g(["diff-index", "--cached", "-p", "--binary", base]);
         } finally {
           fs.rmSync(index, { recursive: true, force: true });

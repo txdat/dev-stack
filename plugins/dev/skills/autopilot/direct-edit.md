@@ -37,8 +37,8 @@ For a direct edit with a Type, the main agent runs these checks in the worktree,
 
 - `node $DEV_LIB/bin/dev-check.js sequence origin/<Base> --type <Type>`, adding `--test <path>` for each file holding in-source tests outside a test path and `--stub <path>` for each stub the chunk reports.
 - For each `--test` path, the main agent reads its diff in each proof and `test(update)` commit; `dev-check.js` cannot tell test code below a file's first test from implementation.
-- For each proof commit, `node $DEV_LIB/bin/dev-check.js red <commit> --type <Type> --expect <test name> -- <test command>`, with the chunk's test command and names. The main agent reads its output: a `test(red)` test must fail for the missing behavior, not at a fixture, import, or syntax error.
-- For `config`, `node $DEV_LIB/bin/dev-check.js red origin/<Base> --type config -- <check>`.
+- For each proof commit, `node $DEV_LIB/bin/dev-check.js red <commit> --type <Type> --expect <test name> -- <test command>`, with the chunk's test command and names, adding `--cwd <dir>` for a command that runs from a project directory. The main agent reads its output: a `test(red)` test must fail for the missing behavior, not at a fixture, import, or syntax error.
+- For `config`, `node $DEV_LIB/bin/dev-check.js red origin/<Base> --type config -- <check>`, adding `--cwd <dir>` as for a test command.
 
 The main agent checks the chunk's return:
 
