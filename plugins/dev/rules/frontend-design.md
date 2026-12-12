@@ -30,7 +30,7 @@ This file is guidance for UI work. The agent doing the work decides how to apply
 ## Interface text
 
 - Write in the user's domain terms. Never show internal identifiers, such as field names, error codes, or enum values, except a reference code the user quotes to support.
-- Name an action control by its result, such as "Save changes" rather than "Submit", and keep that name through the flow, such as "Publish" confirming as "Published".
+- Name an action control by its result, such as "Save changes" rather than "Submit", and keep that verb through the flow ("Publish" confirming as "Published").
 - Make an error message state what happened and how to fix it, or what the user can do next, such as retry later. Never put an apology in its place.
 - Never present invented figures, reviews, quotes, customers, or names as real; label demonstration data as sample data. Never show filler text, such as lorem ipsum or `TODO`.
 - Give each field a visible label; never use its placeholder as the label.
@@ -42,7 +42,9 @@ This file is guidance for UI work. The agent doing the work decides how to apply
 - Make the content the information hierarchy ranks first the most prominent in its view. Give each form or dialog at most one primary action.
 - Make space between groups larger than space within a group, and space above a heading larger than below it.
 - Use borders, dividers, shadows, and gradients to mark grouping, boundary, order, or state, never as decoration alone.
-- Never convey meaning by color alone. Set numbers that align in columns, such as in a table, in tabular figures. Number only ordered items, such as steps.
+- Never convey meaning by color alone.
+- Set numbers that align in columns, such as in a table, in tabular figures.
+- Number only ordered items, such as steps.
 - Keep body text lines under 80 characters, and at most 75 on a Read view, unless the design system sets the measure.
 - Never add these unless the user or the design system asks for one:
   - a page of same-size icon, heading, and text cards;

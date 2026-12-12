@@ -1,6 +1,6 @@
 # Codex Delegation (`spawn_agent`)
 
-Delegate each role (`planner`, `executor`, `plan-reviewer`, `code-reviewer`, `inspector`) to a subagent started with `spawn_agent`, which gets the agent file as its instructions.
+Delegate each role (`planner`, `executor`, `plan-reviewer`, `code-reviewer`, `inspector`) to a subagent started with `spawn_agent`, which gets the agent file as its instructions. The no-subagent fallback in [delegation.md — Subagents](delegation.md#subagents) applies only when `spawn_agent` is unavailable or the user asks not to use it.
 
 - Spawn each role with `spawn_agent(task_name=<role-or-step>, agent_type="dev-<role>", fork_turns="none", model=<model>, reasoning_effort=<effort>, message=<...>)`:
   - Pass `agent_type` only when `spawn_agent` offers `dev-<role>`, a role the user links into Codex's agents directory from the build's `codex/agents/`; without it, the agent file in `message` carries the role.

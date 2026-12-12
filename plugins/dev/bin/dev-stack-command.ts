@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs one /dev-stack-* command for the Claude Code module: `dev-stack-command.ts <name> <args>`
+// Runs one /dev-stack-* command for the Claude Code module: `dev-stack-command.js <name> <args>`
 // prints `{"text": ..., "note": ...}` (note only after a write). An unknown name exits 2.
 
 import { stackCommand } from "../core/stack-command.ts";

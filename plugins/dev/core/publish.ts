@@ -231,15 +231,21 @@ class Publish {
           this.problems.push(
             `tip ${tip} differs from the reviewed ${green}; changed code returns to review`,
           );
-        if (this.git(["diff", "--quiet", parentSha, green]).code === 0)
-          this.problems.push(`empty diff from ${this.target}`);
+        const diff = this.git(["diff", "--quiet", parentSha, green]);
+        if (diff.code === 0) this.problems.push(`empty diff from ${this.target}`);
+        else if (diff.code !== 1)
+          this.problems.push(
+            `could not diff ${parentSha}..${green}: ${stripNewlines(diff.stderr) || `exit ${diff.code}`}`,
+          );
         const scan = devCheck({
           argv: ["artifacts", parentSha, green],
           env: this.ctx.env,
           cwd: this.root,
         });
         if (scan.code !== 0)
-          this.problems.push(`conflict markers; run dev-check.js artifacts ${parentSha} ${green}`);
+          this.problems.push(
+            `conflict markers; run dev-check.js artifacts ${parentSha} ${green}${scan.stderr ? ` (${stripNewlines(scan.stderr)})` : ""}`,
+          );
       }
       // An open PR from an earlier run is this plan's own when it targets its PR target; a repair
       // moves the tip ahead of it until the push.

@@ -2,6 +2,25 @@
 
 All notable changes to the `dev` plugin are recorded here. Versions follow the plugin manifests.
 
+## [1.2.0] - 2026-12-12
+
+### Added
+
+- **Audit criteria and automated checks:** `docs/audit.md` (linked from `AGENTS.md`) defines pass/fail criteria for prose, `core/`, adapters, and contract alignment. `test/prose.test.ts` now enforces at most one `such as` list per unit, zero `bin/<name>.ts` references under `plugins/dev/`, and BFS `P4` reachability for shared rules; `test/dist.test.ts` sweeps links and anchors across `dist/dev-agy` and `dist/dev-codex` as well as `dist/dev`.
+- **Monorepo dependencies and `red --cwd`:** `dev-worktree.js link-deps` links dependencies beside each tracked manifest in a monorepo, and `dev-check.js red` accepts `--cwd <relative-dir>` for commands run from a project subdirectory.
+- **Project-instruction review job:** `agents/code-reviewer.md` and `skills/autopilot/direct-edit.md` define an explicit `project-instruction review` job with fresh-reviewer isolation.
+
+### Changed
+
+- **Agent-owned `model` and `effort` across all harnesses:** removed review-skill model/effort overrides from `delegation-agy.md`, `delegation-codex.md`, `scripts/build-agy.ts`, `scripts/build-codex.ts`, and `README.md`; aligned `design-infra` and `review-infra` with `planner` and `plan-reviewer` (`opus`/`medium`). A reviewer's child subagents run on the reviewer's model and effort.
+- **Pi thinking level:** `delegation-pi.md` sets worker thinking level via the `:<level>` model suffix (`pi-swarm` 0.3.9+).
+- **Tighter rules, skills, and agents:** `fix-bug` requires evidence for each ruled-out cause; `review-feature` blocks plans whose TC tests cannot run before implementation as well as Simplicity and sibling-file overlap defects; `autopilot` runs chunks without invoking gated phases and passes `review-change` only user request/outcomes/constraints; `review-change` passes target worktree/PR refs and rules to child subagents; `delegation-pi.md` and `delegation-agy.md` forbid `fork` and author discussion on public boards; closed P0/P1/P2 gaps across `plan-stops.md`, `plan-stacks.md`, `plan.md`, `plan-changes.md`, `plan-review-scratch.md`, `documents.md`, `review.md`, `worktree.md`, `CORE.md`, `CODING.md`, and `frontend-design.md`.
+
+### Fixed
+
+- **Phase gates, record guard, patch modeling, and hooks:** restored `Status: approved` / `auto-approved` edits on already-approved plans in `guard-snapshot.ts` and anchored `LOG_VERBS` to plan prefixes; added `edit_file` `Edits` array support, canonical `read_file` skill checks, fail-closed `try/catch`, and latin1 `Append` in `agy-hook.ts`; canonicalized `skillRead` paths and prioritized gated phases in `codex-hook.ts`; hardened `guard-shell.ts` and `serial-check.ts` parsers and fixed `$DEV_LIB`/`sed --in-place` false positives; fixed symlink resolution, latin1 encoding, and CRLF handling in `patch.ts`/`record-guard.ts`; fixed non-ASCII repo path lookup and slug casing in `skill-read.ts`.
+- **Core utilities and harness adapters:** added `-z`/`--root` and Git exit-code checks across `check.ts` plus `trimSpace`, `b(os.tmpdir())`, `finally` fd cleanup, and `inlineTest` deletion checks; kept protected branches in `worktree.ts` `remove` and rejected non-plain refs in `create`; fixed `hashObject`/`docHash` error propagation, `reopenable`/`next` unknown-status handling, `passedAtTip` reset on reopen, numeric `pr*.spec.md` filtering, and `idReport` edge cases; added error boundaries in `pi/dev.ts`, `opencode/index.ts`, and `dsh/index.ts`, `workdir`/`dispose` fixes in OpenCode, and `~/` expansion in `hooks/commands.ts`.
+
 ## [1.1.1] - 2026-12-12
 
 ### Added

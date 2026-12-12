@@ -161,7 +161,10 @@ const inlineTest = (cwd: string, env: Env, commit: string, path: string): void =
 const proof = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 => {
   if (argv.length < 2) usage();
   const commit = argv[1] as string;
-  if (git(["rev-parse", "--verify", `${commit}^{commit}`], { cwd, env }).code !== 0)
+  if (
+    git(["rev-parse", "--verify", "--end-of-options", `${commit}^{commit}`], { cwd, env }).code !==
+    0
+  )
     block(`unknown proof commit: ${commit}`);
   const tests: string[] = [];
   const stubs: string[] = [];
@@ -367,10 +370,17 @@ const artifacts = (cwd: string, env: Env, argv: readonly string[], o: Output): O
   if (argv.length < 2 || argv.length > 3) usage();
   const base = argv[1] as string;
   if (base === "") block("invalid ref: empty base");
-  if (git(["rev-parse", "--verify", "--quiet", `${base}^{commit}`], { cwd, env }).code !== 0)
+  if (
+    git(["rev-parse", "--verify", "--quiet", "--end-of-options", `${base}^{commit}`], { cwd, env })
+      .code !== 0
+  )
     block(`invalid ref: ${base}`);
-  const end = argv[2] || "HEAD";
-  if (git(["rev-parse", "--verify", "--quiet", `${end}^{commit}`], { cwd, env }).code !== 0)
+  const end = argv.length === 3 ? (argv[2] as string) : "HEAD";
+  if (end === "") block("invalid ref: empty head");
+  if (
+    git(["rev-parse", "--verify", "--quiet", "--end-of-options", `${end}^{commit}`], { cwd, env })
+      .code !== 0
+  )
     block(`invalid ref: ${end}`);
   const range = `${base}..${end}`;
   const diff = git(["diff", range], { cwd, env });

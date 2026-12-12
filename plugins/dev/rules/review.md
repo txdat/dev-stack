@@ -41,7 +41,7 @@ Round 1 covers the whole artifact. A re-review is a delta review; it checks thes
 - the prior findings, the changed text, what cites or depends on it, and the PC Checks of changed PCs;
 - in review-code, also the repair diff with the TC and affected tests at the new tip.
 
-A review has 3 rounds: round 1 and two re-reviews. For a plan, dev-stack.js counts them under [plan-review-rounds.md](plan-review-rounds.md). For an architecture document, a runbook, or a review-change target, the main agent counts them, and a NEEDS CHANGES verdict on the round at its limit goes to the user, who decides whether to grant three more rounds.
+A review has 3 rounds: round 1 and two re-reviews. For a plan, dev-stack.js counts them under [plan-review-rounds.md](plan-review-rounds.md). For an architecture document, a runbook, or a review-change target, the main agent counts them; a NEEDS CHANGES verdict at the limit goes to the user to grant three more rounds. If the user declines, stop and report the open findings.
 
 ## Findings
 

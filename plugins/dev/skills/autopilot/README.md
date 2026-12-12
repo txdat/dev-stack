@@ -45,7 +45,7 @@ flowchart TD
     FIX --> MCK2["main agent's checks again"] --> RRE["review-change re-review: prior findings and the diff of the repair"]
     RRE -- "NEEDS CHANGES below the round limit" --> FIX
     MCK -- "check failure or missing proof: fix attempt" --> EX
-    PRV -- "blocking findings below the round limit: repair, then re-review" --> EX
+    PRV -- "blocking findings below the round limit: repair, then re-review" --> FIX
     PRV -- "blocking findings at the round limit" --> STOP2
     MCK2 -- "check failure or missing proof: fix attempt" --> FIX
     FIX -- "returns options: decided under Decisions" --> FIX

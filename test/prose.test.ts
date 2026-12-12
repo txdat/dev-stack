@@ -60,6 +60,84 @@ test("every injected rule file yields prose units", () => {
     assert.ok(injectedUnits(f, fs.readFileSync(path.join(ROOT, f), "utf8")).length > 0, f);
 });
 
+test("no unit in the prose set carries more than one 'such as' list outside backticks", () => {
+  const hits = allUnits()
+    .filter((u) => {
+      const clean = u.text.replace(/`[^`]*`/g, "");
+      return (clean.match(/\bsuch as\b/gi) ?? []).length > 1;
+    })
+    .map((u) => `${u.file}#${u.section}: ${u.text.slice(0, 60)}`);
+  assert.deepEqual(hits, []);
+});
+
+test("no Markdown under plugins/dev/ names bin/<name>.ts instead of .js", () => {
+  const hits: string[] = [];
+  const walk = (dir: string) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith(".md")) {
+        const lines = fs.readFileSync(p, "utf8").split("\n");
+        lines.forEach((l, i) => {
+          if (/\bbin\/[a-z0-9_-]+\.ts\b/.test(l))
+            hits.push(`${path.relative(ROOT, p)}:${i + 1}: ${l.trim()}`);
+        });
+      }
+    }
+  };
+  walk(path.join(ROOT, "plugins/dev"));
+  assert.deepEqual(hits, []);
+});
+
+test("every non-uppercase shared rule in plugins/dev/rules/ is reachable by a link (P4)", () => {
+  const rulesDir = path.join(ROOT, "plugins/dev/rules");
+  const isUppercaseRule = (name: string) => {
+    const stem = name.slice(0, -".md".length);
+    return stem === stem.toUpperCase();
+  };
+  const shared = fs
+    .readdirSync(rulesDir)
+    .filter((f) => f.endsWith(".md") && !isUppercaseRule(f) && !/^delegation-[a-z]+\.md$/.test(f));
+  const linksFrom = (file: string): string[] => {
+    const out: string[] = [];
+    const text = fs.readFileSync(file, "utf8");
+    for (const [, target = ""] of text.matchAll(/\]\(([^)#\s]+)(?:#[^)\s]*)?\)/g)) {
+      if (/^[a-z]+:/.test(target)) continue;
+      const resolved = path.resolve(path.dirname(file), target);
+      if (resolved.endsWith(".md") && fs.existsSync(resolved)) out.push(resolved);
+    }
+    return out;
+  };
+  const seeds: string[] = [];
+  for (const f of fs.readdirSync(rulesDir)) {
+    if (f.endsWith(".md") && (isUppercaseRule(f) || /^delegation-[a-z]+\.md$/.test(f)))
+      seeds.push(path.join(rulesDir, f));
+  }
+  const collectMd = (dir: string) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) collectMd(p);
+      else if (e.name.endsWith(".md")) seeds.push(p);
+    }
+  };
+  collectMd(path.join(ROOT, "plugins/dev/skills"));
+  collectMd(path.join(ROOT, "plugins/dev/agents"));
+
+  const visited = new Set<string>(seeds);
+  const queue = [...seeds];
+  while (queue.length > 0) {
+    const cur = queue.shift() as string;
+    for (const next of linksFrom(cur)) {
+      if (!visited.has(next)) {
+        visited.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  const orphans = shared.filter((f) => !visited.has(path.join(rulesDir, f)));
+  assert.deepEqual(orphans, []);
+});
+
 test("units are paragraphs and list items outside frontmatter, fences, tables, and headings", () => {
   const md = [
     "---",
