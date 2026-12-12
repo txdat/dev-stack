@@ -716,3 +716,26 @@ test("red: a monorepo test runs in its project with the project's dependencies",
     /no directory api\/node_modules at/,
   );
 });
+
+test("audit 1B regressions: non-ASCII paths in sequence/proof, inlineTest deletions, and root commits", () => {
+  const { dir, ok, bad, commit } = setup();
+  git(dir, "checkout", "-qb", "feat/audit1b");
+  // Proof commit with non-ASCII test path passes, and impl commit modifying it is blocked.
+  write(`${dir}/tests/café.test.ts`, "test('x', () => {});\n");
+  commit("test(red): add café test");
+  ok("proof", "HEAD");
+  write(`${dir}/src/app.ts`, "export const x = 1;\n");
+  write(`${dir}/tests/café.test.ts`, "test('x', () => { /* edited */ });\n");
+  commit("feat: edit impl and café test together");
+  assert.match(bad("sequence", "main", "--type", "feature").all, /changes test files/);
+
+  // inlineTest blocks deleting implementation lines above the first test declaration.
+  write(`${dir}/src/mod.ts`, "export const a = 1;\nexport const b = 2;\ntest('m', () => {});\n");
+  commit("chore: seed inline test file");
+  write(`${dir}/src/mod.ts`, "export const a = 1;\ntest('m', () => {});\n");
+  commit("test(red): delete impl line above test");
+  assert.match(
+    bad("proof", "HEAD", "--test", "src/mod.ts").all,
+    /removes lines above its first test declaration/,
+  );
+});

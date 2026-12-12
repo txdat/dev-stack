@@ -5,17 +5,19 @@
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
-import { b, rowsOf, stripNewlines, utf8 } from "./bytes.ts";
+import { b, rowsOf, stripNewlines, trimSpace, utf8 } from "./bytes.ts";
 import { type Command, Exit, Output } from "./cli.ts";
 import { configChangePath } from "./config-path.ts";
 import { appendLog, PlanLib, stackLog } from "./plan-lib.ts";
 import { proofOrder, UPDATE_SUBJECT } from "./proof.ts";
 import {
   type Env,
+  exists,
   exitCode,
   git,
   isDir,
   isFile,
+  isLink,
   P,
   readable,
   readBytes,
@@ -54,14 +56,20 @@ const BODYLESS = new RegExp(
 const hereLines = (text: string): string[] => stripNewlines(text).split("\n");
 
 /** Added lines of a commit's diff for one path: `sed -n 's/^+\([^+]\)/\1/p'`. */
-const additions = (cwd: string, env: Env, commit: string, path: string): string =>
-  stripNewlines(
-    git(["show", "--format=", "--unified=0", commit, "--", path], { cwd, env })
-      .stdout.split("\n")
+const additions = (cwd: string, env: Env, commit: string, path: string): string => {
+  const r = git(["show", "--format=", "--unified=0", commit, "--", path], { cwd, env });
+  if (r.code !== 0)
+    block(
+      `cannot read diff of ${commit} for ${path}: ${stripNewlines(r.stderr) || `exit ${r.code}`}`,
+    );
+  return stripNewlines(
+    r.stdout
+      .split("\n")
       .filter((l) => /^\+[^+]/.test(l))
       .map((l) => `${l.slice(1)}\n`)
       .join(""),
   );
+};
 
 /**
  * Line numbers of the lines a commit changes in path: removed ones in the parent's version, added
@@ -76,6 +84,10 @@ const changedLines = (
   const removed: number[] = [];
   const added: number[] = [];
   const diff = git(["show", "--format=", "--unified=0", commit, "--", path], { cwd, env });
+  if (diff.code !== 0)
+    block(
+      `cannot read diff of ${commit} for ${path}: ${stripNewlines(diff.stderr) || `exit ${diff.code}`}`,
+    );
   const span = (start: string, count: string | undefined, into: number[]) => {
     for (let i = 0; i < (count === undefined ? 1 : Number(count)); i++)
       into.push(Number(start) + i);
@@ -88,9 +100,6 @@ const changedLines = (
   }
   return { removed, added };
 };
-
-const addedLineNumbers = (cwd: string, env: Env, commit: string, path: string): number[] =>
-  changedLines(cwd, env, commit, path).added;
 
 /** The 1-based line of the first test declaration in path at ref, or 0 without one. */
 const firstTestLine = (cwd: string, env: Env, ref: string, path: string): number => {
@@ -124,20 +133,29 @@ const inlineTest = (cwd: string, env: Env, commit: string, path: string): void =
     block(
       `--test path is new in the commit: ${path} (put a new test file under a test path, such as tests/ or a _test. name)`,
     );
-  const added = addedLineNumbers(cwd, env, commit, path);
-  if (added.length === 0) return;
-  const after = git(["show", `${commit}:${path}`], { cwd, env });
-  const first =
-    after.code === 0 ? after.stdout.split("\n").findIndex((l) => TEST_DECL.test(l)) : -1;
-  if (first < 0)
-    block(
-      `--test path holds no test declaration: ${path} (declare a real stub with --stub, or commit the test)`,
-    );
-  const above = added.filter((n) => n < first + 1);
-  if (above.length > 0)
-    block(
-      `--test path adds lines above its first test declaration (line ${first + 1}): ${path}:${above.join(",")}; only test code may change in a proof commit`,
-    );
+  const { removed, added } = changedLines(cwd, env, commit, path);
+  if (added.length > 0) {
+    const after = git(["show", `${commit}:${path}`], { cwd, env });
+    const first =
+      after.code === 0 ? after.stdout.split("\n").findIndex((l) => TEST_DECL.test(l)) : -1;
+    if (first < 0)
+      block(
+        `--test path holds no test declaration: ${path} (declare a real stub with --stub, or commit the test)`,
+      );
+    const above = added.filter((n) => n < first + 1);
+    if (above.length > 0)
+      block(
+        `--test path adds lines above its first test declaration (line ${first + 1}): ${path}:${above.join(",")}; only test code may change in a proof commit`,
+      );
+  }
+  if (removed.length > 0) {
+    const before = firstTestLine(cwd, env, `${commit}^`, path);
+    const removedAbove = before === 0 ? removed : removed.filter((n) => n < before);
+    if (removedAbove.length > 0)
+      block(
+        `--test path removes lines above its first test declaration${before > 0 ? ` (line ${before})` : ""}: ${path}:${removedAbove.join(",")}; only test code may change in a proof commit`,
+      );
+  }
 };
 
 const proof = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 => {
@@ -160,11 +178,16 @@ const proof = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 
   return { code: 0 };
 };
 
-/** Paths a commit changes, as diff-tree lists them. */
-const changedPaths = (cwd: string, env: Env, commit: string): string[] =>
-  git(["diff-tree", "--no-commit-id", "--name-only", "-r", commit], { cwd, env })
-    .stdout.split("\n")
-    .filter((p) => p !== "");
+/** Paths a commit changes, as diff-tree -z lists them (unquoted, root commits included). */
+const changedPaths = (cwd: string, env: Env, commit: string): string[] => {
+  const r = git(["diff-tree", "--root", "--no-commit-id", "--name-only", "-r", "-z", commit], {
+    cwd,
+    env,
+  });
+  if (r.code !== 0)
+    block(`cannot list paths of ${commit}: ${stripNewlines(r.stderr) || `exit ${r.code}`}`);
+  return r.stdout.split("\0").filter((p) => p !== "");
+};
 
 /** Blocks unless commit holds only tests, in-source tests under --test, and throwing --stub stubs. */
 const proofCommit = (
@@ -258,6 +281,10 @@ const sequence = (cwd: string, env: Env, argv: readonly string[], o: Output): Ou
     ["log", "--format=%H %s", "--topo-order", "--no-merges", "--reverse", `${fork}..HEAD`],
     { cwd, env },
   );
+  if (log.code !== 0)
+    block(
+      `cannot read commit log ${fork}..HEAD: ${stripNewlines(log.stderr) || `exit ${log.code}`}`,
+    );
   const commits = rowsOf(log.stdout)
     .filter((r) => r !== "")
     .map((r) => ({ sha: r.slice(0, r.indexOf(" ")), subject: r.slice(r.indexOf(" ") + 1) }));
@@ -269,9 +296,10 @@ const sequence = (cwd: string, env: Env, argv: readonly string[], o: Output): Ou
       block(
         `a config change has no proof commit, but ${proofs[0]?.sha} is '${proofs[0]?.subject}'; its proof is a check that fails at ${base} and passes at HEAD (dev-check.js red --type config)`,
       );
-    const changed = git(["diff", "--name-only", "--no-renames", fork, "HEAD"], { cwd, env })
-      .stdout.split("\n")
-      .filter((p) => p !== "" && !configChangePath(p));
+    const diff = git(["diff", "--name-only", "--no-renames", "-z", fork, "HEAD"], { cwd, env });
+    if (diff.code !== 0)
+      block(`cannot diff ${fork}..HEAD: ${stripNewlines(diff.stderr) || `exit ${diff.code}`}`);
+    const changed = diff.stdout.split("\0").filter((p) => p !== "" && !configChangePath(p));
     if (changed.length > 0)
       block(
         `a config change touches files that are neither config nor docs: ${changed.join(", ")}; give it its code Type`,
@@ -324,7 +352,7 @@ const sequence = (cwd: string, env: Env, argv: readonly string[], o: Output): Ou
       const at = git(["show", `HEAD:${path}`], { cwd, env });
       const lines = new Set(at.code === 0 ? at.stdout.split("\n") : []);
       const lost = hereLines(additions(cwd, env, c.sha, path)).filter(
-        (l) => l.trim() !== "" && !lines.has(l),
+        (l) => trimSpace(l) !== "" && !lines.has(l),
       );
       if (lost.length > 0)
         block(
@@ -345,9 +373,12 @@ const artifacts = (cwd: string, env: Env, argv: readonly string[], o: Output): O
   if (git(["rev-parse", "--verify", "--quiet", `${end}^{commit}`], { cwd, env }).code !== 0)
     block(`invalid ref: ${end}`);
   const range = `${base}..${end}`;
+  const diff = git(["diff", range], { cwd, env });
+  if (diff.code !== 0)
+    block(`cannot diff ${range}: ${stripNewlines(diff.stderr) || `exit ${diff.code}`}`);
   const added = hereLines(
-    git(["diff", range], { cwd, env })
-      .stdout.split("\n")
+    diff.stdout
+      .split("\n")
       .filter((l) => !l.startsWith("+++ ") && l.startsWith("+"))
       .map((l) => `${l}\n`)
       .join(""),
@@ -574,7 +605,12 @@ const runAt = (
     const add = git(["worktree", "add", "--detach", "--quiet", wt, sha], { cwd, env });
     if (add.code !== 0) block(`cannot create a worktree at ${sha}: ${stripNewlines(add.stderr)}`);
     for (const d of dependencyPaths(wt, env))
-      if (isDir(`${root}/${d}`) && realParents(wt, d) && !fs.existsSync(P(`${wt}/${d}`)))
+      if (
+        isDir(`${root}/${d}`) &&
+        realParents(wt, d) &&
+        !exists(`${wt}/${d}`) &&
+        !isLink(`${wt}/${d}`)
+      )
         fs.symlinkSync(P(`${root}/${d}`), P(`${wt}/${d}`));
     const at = dir === "" ? wt : `${wt}/${dir}`;
     if (!isDir(at) || !realParents(wt, `${dir}/x`)) block(`no directory ${dir} at ${sha}`);
@@ -655,6 +691,7 @@ const runCheck = (cmd: string, cwd: string, env: Env): { code: number; out: stri
   const dir = fs.mkdtempSync(`${os.tmpdir()}/dev-check-`);
   const file = `${dir}/out`;
   const fd = fs.openSync(file, "w");
+  let closed = false;
   try {
     const r = spawnSync("bash", ["-c", utf8(cmd)], {
       cwd: utf8(cwd),
@@ -664,10 +701,17 @@ const runCheck = (cmd: string, cwd: string, env: Env): { code: number; out: stri
       killSignal: "SIGTERM",
     });
     fs.closeSync(fd);
-    const out = readBytes(file) ?? "";
+    closed = true;
+    const raw = readBytes(b(file)) ?? "";
     const timedOut = (r.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT";
-    return { code: timedOut ? 124 : exitCode(r), out };
+    const errText = r.error && !timedOut ? `${b(r.error.message)}\n` : "";
+    return { code: timedOut ? 124 : exitCode(r), out: raw + errText };
   } finally {
+    if (!closed) {
+      try {
+        fs.closeSync(fd);
+      } catch {}
+    }
     fs.rmSync(dir, { recursive: true, force: true });
   }
 };

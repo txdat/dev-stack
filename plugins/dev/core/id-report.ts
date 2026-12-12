@@ -59,11 +59,12 @@ const FIELDS: Readonly<Record<string, readonly string[]>> = {
 /** A `Label: value` field with a value, at a line's start (after a bullet) or after a `|`. */
 const FIELD_RE = /(^|\|)[ \t]*([-*][ \t]*)?([A-Z][A-Za-z]*):[ \t]*[^ \t\n\v\f\r|]/g;
 
+const LEAD = "(?:^|[^A-Za-z0-9_-])";
 const RANGES = Object.keys(OWNER).map((p) => [
-  new RegExp(`${p}-[0-9]+(${S}+(through|thru|to)${S}+|${S}*\\.\\.${S}*|${EN}|-)${p}-[0-9]+`),
-  new RegExp(`${p}-[0-9]+${S}+(through|thru|to)${S}+[0-9]+`),
-  new RegExp(`${p}-[0-9]+(${EN}|-)[0-9]+`),
-  new RegExp(`${p}-[0-9]+${S}*\\.\\.${S}*[0-9]+`),
+  new RegExp(`${LEAD}${p}-[0-9]+(${S}+(through|thru|to)${S}+|${S}*\\.\\.${S}*|${EN}|-)${p}-[0-9]+`),
+  new RegExp(`${LEAD}${p}-[0-9]+${S}+(through|thru|to)${S}+[0-9]+`),
+  new RegExp(`${LEAD}${p}-[0-9]+(${EN}|-)[0-9]+`),
+  new RegExp(`${LEAD}${p}-[0-9]+${S}*\\.\\.${S}*[0-9]+`),
 ]);
 
 const PC_CHECK = new RegExp(`(${EM}|${EN}|-)${S}*Check:${S}*[^ \\t\\n\\v\\f\\r]`);
@@ -141,7 +142,11 @@ export const idReport = (text: string, opts: { fields?: boolean } = {}): string[
       if (item !== "") itemFields.set(item, new Set());
     } else if (item !== "") {
       const labels = [...line.matchAll(FIELD_RE)].map((m) => m[3] as string);
-      if (/^[^ \t\n\v\f\r]/.test(line) && !/^([-*][ \t]*)?[A-Za-z][A-Za-z ]*:/.test(line))
+      if (
+        /^[^ \t\n\v\f\r]/.test(line) &&
+        !/^([-*][ \t]*)?[A-Za-z][A-Za-z ]*:/.test(line) &&
+        labels.length === 0
+      )
         item = "";
       else for (const l of labels) itemFields.get(item)?.add(l);
     }
@@ -223,6 +228,11 @@ export const idReport = (text: string, opts: { fields?: boolean } = {}): string[
         curst = decl;
         stref.set(curst, 0);
         sttxt.set(curst, trimSpace(line));
+      } else if (
+        decl !== "" ||
+        (/^[^ \t\n\v\f\r]/.test(line) && !/^([-*][ \t]*)?satisfies\b/i.test(line))
+      ) {
+        curst = "";
       }
       const at = line.search(/satisfies/i);
       if (curst !== "" && at >= 0)

@@ -26,6 +26,7 @@ import {
 import { docCheck, docReview } from "./stack-doc.ts";
 import { mdView, treeView } from "./stack-view.ts";
 import {
+  basename,
   dirname,
   git,
   globNames,
@@ -168,7 +169,7 @@ class Stack {
   /** Approved or later, or approved at some point since the last reopen. */
   reopenable(plan: string): boolean {
     const rank = this.rank(plan);
-    return rank !== undefined && (rank >= 1 || this.lib.approvedHash(plan) !== "");
+    return (rank !== undefined && rank >= 1) || this.lib.approvedHash(plan) !== "";
   }
 
   requireReadable(plans: readonly string[]): void {
@@ -314,14 +315,14 @@ class Stack {
         `Cannot hash ${plan}: a plan below it is missing, has an unreadable 'Stacks On:' line, or forms a cycle.`,
       );
     const hash = this.lib.verdictHash(spec, verdict);
+    if (hash === "") fail(`Cannot hash verdict for ${plan}.`);
     const key = this.keyOf(plan);
     const { round, limit } = this.lib.roundBudget(plan, "review");
     const k = round + 1;
-    this.setHeader(plan, [
+    this.logThenHeader(plan, `review ${verdict} (${k}/${limit}) at ${spec}`, [
       ["Status", verdict],
       ["Spec", hash],
     ]);
-    this.logEvent(plan, `review ${verdict} (${k}/${limit}) at ${spec}`);
     this.o.out(
       `Status: ${verdict}, Spec: ${hash} recorded in ${plan}, review-feature round ${k}/${limit}\n`,
     );
@@ -395,7 +396,7 @@ class Stack {
     const cwd = this.lib.repoRoot;
     const env = this.lib.env;
     if (git(["merge-base", "--is-ancestor", sha, tip], { cwd, env }).code !== 0) return false;
-    return git(["merge-base", "--is-ancestor", sha, base], { cwd, env }).code !== 0;
+    return git(["merge-base", "--is-ancestor", sha, base], { cwd, env }).code === 1;
   }
 
   /** Returns plan and every plan stacked above it that is approved or later to planning. */
@@ -517,7 +518,7 @@ class Stack {
   dirPlans(dir: string): string[] {
     return globNames(dir, "pr", ".spec.md")
       .sort(byteCompare)
-      .filter((p) => isFile(p));
+      .filter((p) => /^pr[1-9][0-9]*\.spec\.md$/.test(basename(p)) && isFile(p));
   }
 
   /**
@@ -825,11 +826,12 @@ class Stack {
       const { round, limit } = this.lib.roundBudget(plan, "review");
       const rounds = `${round}/${limit}`;
       let kind: string;
+      const sr = statusRank(status);
       if (frozen !== "") {
         kind = "frozen";
         reason = frozen;
       } else if (reason !== "") kind = "stopped";
-      else if (statusRank(status) !== 0 && state === "stale") kind = "stale";
+      else if (sr !== undefined && sr !== 0 && state === "stale") kind = "stale";
       else kind = status;
       const revise = "skills/design-feature/SKILL.md#5-revise-after-review";
       switch (kind) {

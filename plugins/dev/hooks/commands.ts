@@ -181,8 +181,9 @@ export const usage = (command: Command): string =>
 // relative path is read back from there. One under docs/plans/ is relative to the repository's root,
 // and one under ./ or ../ to the caller's directory. A leading @ is the prompt's file mention, not
 // part of the path.
-const absolute = (text: string, plansRoot: string, cwd: string) => {
+const absolute = (text: string, plansRoot: string, cwd: string, home: string) => {
   const file = text.replace(/^@/, "");
+  if (file.startsWith("~/") && home !== "") return `${home}/${file.slice(2)}`;
   if (/^[/~]/.test(file)) return file;
   if (/^\.\.?\//.test(file)) return `${cwd}/${file}`;
   if (file.startsWith("docs/plans/")) return `${plansRoot.slice(0, -"docs/plans".length)}${file}`;
@@ -221,7 +222,7 @@ export const runCommand = (
   if ("usage" in parsed) return { text: usage(command) };
   const root = io.plansRoot();
   const [sub, arg, ...rest] = parsed.argv;
-  const resolved = command.planPath === false || !root ? arg : absolute(arg, root, io.cwd);
+  const resolved = command.planPath === false || !root ? arg : absolute(arg, root, io.cwd, io.home);
   const argv = [sub, resolved, ...rest];
   try {
     const ran = io.devStack(argv);
