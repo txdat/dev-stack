@@ -123,6 +123,7 @@ const CASES: [want: "deny" | "pass", command: string][] = [
   ["deny", "'j'est"],
   ["deny", "\\jest"],
   ["deny", 'out="$(jest)"'],
+  ["deny", 'echo "it\'s $(jest)"'],
   ["deny", "out=`jest`"],
   ["deny", "node --env-file .env jest"],
   ["deny", "sudo -g staff jest"],

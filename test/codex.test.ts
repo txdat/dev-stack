@@ -543,7 +543,9 @@ test("PreToolUse gates non-canonical and symlinked SKILL.md reads, and models sy
   for (const cmd of [
     `cat ${PLUGIN}/skills/review-code/./SKILL.md`,
     `cat $DEV_LIB/skills/review-code//SKILL.md`,
-    `cat $PLUGIN_ROOT/skills/review-code/SKILL.md`,
+    `cat "$DEV_LIB"/skills/review-code/SKILL.md`,
+    `cat $PLUGIN_ROOT/skills/'review-code'/SKILL.md`,
+    `cat $DEV_LIB/skills/design-feature/SKILL.md $DEV_LIB/skills/review-code/SKILL.md`,
     `cat ${linkPath}`,
   ]) {
     const why = denied(pre(dir, "Bash", { command: cmd }));
@@ -573,4 +575,10 @@ test("PreToolUse gates non-canonical and symlinked SKILL.md reads, and models sy
   const okPatch =
     "*** Begin Patch\n*** Update File: docs/plans/2_crlf/pr1.spec.md\n@@\n-Status: approved\n+Status: implemented\n*** End Patch\n";
   assert.equal(denied(pre(dir, "apply_patch", okPatch)), undefined);
+
+  // Non-ASCII symlinked directory Add File setting Status: approved is still caught by record guard.
+  fs.symlinkSync(path.join(dir, "docs/plans/1_test"), path.join(dir, "alias_café"));
+  const nonAsciiAdd =
+    "*** Begin Patch\n*** Add File: alias_café/pr2.spec.md\n+# P\n+Status: approved\n*** End Patch\n";
+  assert.match(denied(pre(dir, "apply_patch", nonAsciiAdd)) ?? "", /approved/);
 });

@@ -188,8 +188,12 @@ const commandSubs = (cmd: string): string[] => {
       i++;
       continue;
     }
-    if (ch === "'" || ch === '"') {
-      quote = quote === ch ? "" : ch;
+    if (ch === '"') {
+      quote = quote === '"' ? "" : '"';
+      continue;
+    }
+    if (ch === "'" && quote === "") {
+      quote = "'";
       continue;
     }
     if (ch === "$" && cmd[i + 1] === "(" && cmd[i + 2] !== "(") {
@@ -246,6 +250,10 @@ const tokenize = (segment: string): string[] => {
     if (ch === "'" || ch === '"') {
       quote = ch;
       cur += ch;
+      continue;
+    }
+    if (ch === "\\" && i + 1 < segment.length) {
+      cur += ch + (segment[++i] as string);
       continue;
     }
     if (/[ \t\r\n]/.test(ch)) {

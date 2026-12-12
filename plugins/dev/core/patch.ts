@@ -22,7 +22,7 @@ export type PatchOps = { writes: PatchWrite[]; removes: string[] };
  * modeled, such as a hunk whose old lines do not appear in order.
  */
 export const patchOps = (patch: string, cwd: string): PatchOps | undefined => {
-  const lines = b(patch).replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n");
+  const lines = patch.replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n");
   if (lines[0]?.trim() !== "*** Begin Patch" || lines.at(-1)?.trim() !== "*** End Patch")
     return undefined;
   const writes: PatchWrite[] = [];
@@ -41,7 +41,7 @@ export const patchOps = (patch: string, cwd: string): PatchOps | undefined => {
       while (i < lines.length - 1 && !(lines[i] ?? "").startsWith("*** ")) {
         const l = lines[i++] ?? "";
         if (!l.startsWith("+")) return undefined;
-        body.push(l.slice(1));
+        body.push(b(l.slice(1)));
       }
       writes.push({ file: add, content: body.length === 0 ? "" : `${body.join("\n")}\n` });
     } else if (del !== undefined) {
@@ -63,7 +63,7 @@ export const patchOps = (patch: string, cwd: string): PatchOps | undefined => {
         const hunkHead = lines[i] ?? "";
         if (!hunkHead.startsWith("@@")) return undefined;
         i++;
-        const anchor = hunkHead.slice(2).trim();
+        const anchor = b(hunkHead.slice(2).trim());
         if (anchor !== "") {
           const found = fileLines.findIndex((l, k) => k >= at && l.trim() === anchor);
           if (found === -1) return undefined;
@@ -82,7 +82,7 @@ export const patchOps = (patch: string, cwd: string): PatchOps | undefined => {
           if (l.startsWith("@@") || l.startsWith("*** ")) break;
           i++;
           const sign = l[0] ?? " ";
-          const body = l.slice(1);
+          const body = b(l.slice(1));
           if (sign === " " || l === "") {
             old.push(body);
             next.push(body);

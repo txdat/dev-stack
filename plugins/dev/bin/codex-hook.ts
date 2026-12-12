@@ -17,7 +17,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { b, utf8 } from "../core/bytes.ts";
+import { asciiLower, b, utf8 } from "../core/bytes.ts";
 import { processCtx } from "../core/cli.ts";
 import { gateCheck, isPhaseCall } from "../core/gate-check.ts";
 import { type GateCtx, type HookInput, type Json, member } from "../core/hook-input.ts";
@@ -26,7 +26,7 @@ import { planMentions } from "../core/plan-lib.ts";
 import { serialCheck } from "../core/serial-check.ts";
 import { skillFromPath, skillReadBlock } from "../core/skill-read.ts";
 import { stackCommand } from "../core/stack-command.ts";
-import { COMMANDS, RULE_FILES, rulesText } from "../hooks/commands.ts";
+import { COMMANDS, GATED_PHASES, RULE_FILES, rulesText } from "../hooks/commands.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 /** The delegation rule Codex loads with the shared rules; scripts/build-codex.ts renders it. */
@@ -199,14 +199,18 @@ const pluginPath = (file: string, cwd: string): string => {
  */
 const skillRead = (input: HookInput, command: string, cwd: string): HookInput | undefined => {
   let slug = "";
-  for (const m of command.matchAll(/[^ \t\r\n'"`;|&<>()]+/g)) {
-    const target = pluginPath(m[0], cwd);
+  for (const m of command.matchAll(/[^ \t\r\n;|&<>()]+/g)) {
+    const clean = m[0].replace(/['"`]/g, "");
+    if (clean === "") continue;
+    const target = pluginPath(clean, cwd);
     if (target === "") continue;
     const found = skillFromPath(target);
-    if (found !== "") {
+    if (found === "") continue;
+    if (GATED_PHASES.includes(asciiLower(found))) {
       slug = found;
       break;
     }
+    if (slug === "") slug = found;
   }
   if (slug === "") return undefined;
   const { assistant, user } = latestMessages(text(input["transcript_path"]));
