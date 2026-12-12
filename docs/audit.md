@@ -105,4 +105,4 @@ Severity levels:
 
 Record here each finding the user decided to keep, with its criterion, location, and reason. An audit skips a finding that matches an entry whose location is unchanged, and reports an entry whose location changed.
 
-None recorded.
+- **PR6 / never restated — `plugins/dev/rules/delegation-agy.md` and `plugins/dev/rules/delegation-pi.md`:** near-duplicate `swarm` delegation text. Kept: each is injected on its own harness only, so no session loads both and they cannot conflict in one context.
