@@ -110,6 +110,10 @@ The gate reads plan header fields and IDs, never prose. A change to the plan sch
 
 Tests that need a repository build scratch Git repos under `/tmp`, whose `docs/plans` hold their plans, ignore those through each repo's `.git/info/exclude` with `GIT_CONFIG_GLOBAL=/dev/null`, and set `AI_WORKTREES_ROOT` so they never touch `~/wt`.
 
+## Auditing
+
+When auditing the repository's prose, `core/` code, or their contract alignment, read [docs/audit.md](docs/audit.md) for the criteria, evidence tests, and severity levels.
+
 ## Commands
 
 ```
