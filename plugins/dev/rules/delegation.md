@@ -21,14 +21,7 @@ A subagent starts without the conversation, so its prompt carries the whole hand
 
 The main agent integrates the result and verifies it, unless the skill that delegates the chunk assigns the verification to the chunk.
 
-When a gate blocks a subagent under [CORE.md — Skills](CORE.md#skills), the main agent takes the first case that holds:
-
-1. The subagent's job runs no gated phase, such as a Chunk: resume it, telling it to do its job without that phase.
-2. Its prompt or its skill call lacked or misnamed the plan path, or the plan has no worktree: give it the exact path, or create the worktree under [worktree.md](worktree.md), and resume the subagent.
-3. The job is a phase on a plan: run `node $DEV_LIB/bin/dev-stack.js next` on the plan's stack root ([plan-stacks.md](plan-stacks.md)) instead of resuming. While running [run-stack](../skills/run-stack/SKILL.md), act on what it names there; otherwise report the plan's row to the user.
-4. Otherwise, report the block to the user.
-
-Resume through the harness's message or resume tool, or where it has none, start a new subagent with the corrected prompt. Never repeat the prompt the gate blocked; the gate blocks it again.
+When a gate blocks a subagent under [CORE.md — Skills](CORE.md#skills), the main agent reports the gate's reason to the user and asks how to proceed, before resuming or replacing that subagent.
 
 Where a skill or a rule keeps a subagent across rounds, send each next round through the harness's message or resume tool instead of starting a new subagent.
 
