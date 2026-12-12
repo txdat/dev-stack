@@ -82,7 +82,7 @@ Write rules in English only, whatever language the request uses.
 
 1. The file: `plugins/dev/skills/<name>/SKILL.md` or `plugins/dev/agents/<name>.md`, its frontmatter `name` matching the folder or file name.
 2. Its row in [README.md](README.md).
-3. For a dev phase the gate must recognize, the phase list in `core/gate-check.ts` and its cases in `test/`.
+3. For a dev phase the gate must recognize, `GATED_PHASES` in `hooks/commands.ts` and its cases in `test/`.
 
 ## Adding a harness
 
@@ -96,7 +96,9 @@ A harness is supported when its adapter runs the gates, injects `rules/`, and lo
 
 All code is TypeScript; Node 24 runs the CLIs, the gate, the build, and the tests. Tests run the `.ts` sources under Node, and `test/dist.test.ts` checks a fresh build.
 
-`npm run build` (`scripts/build.ts`) compiles `plugins/dev/` to JavaScript in `dist/dev/` and copies its rules, skills, agents, and manifests beside it. `npm run build:agy` (`scripts/build-agy.ts`) builds `dist/dev-agy/` for Antigravity, and `npm run build:codex` (`scripts/build-codex.ts`) builds `dist/dev-codex/` for Codex. The Claude Code marketplace, the Pi package, and the DSH bundle load `dist/dev/`; the Codex marketplace (`.agents/plugins/marketplace.json`) loads `dist/dev-codex/`.
+`npm run build:claude` (`scripts/build.ts`) compiles `plugins/dev/` to JavaScript in `dist/dev/` and copies its rules, skills, agents, and manifests beside it. `npm run build:agy` (`scripts/build-agy.ts`) builds `dist/dev-agy/` for Antigravity, and `npm run build:codex` (`scripts/build-codex.ts`) builds `dist/dev-codex/` for Codex. `npm run build` runs all three.
+
+The Claude Code marketplace, the Pi package, and the DSH bundle load `dist/dev/`; the Codex marketplace (`.agents/plugins/marketplace.json`) loads `dist/dev-codex/`.
 
 - Erasable syntax only (no enums, namespaces, or parameter properties), with explicit `.ts` import specifiers; the build rewrites them to `.js`.
 - `core/` holds the workflow logic as synchronous code on Node's APIs (`node:*` modules), which Node and the Pi and DSH hosts provide. Pi's extension and the DSH Host plugin in `dsh/` import core directly. The Claude plugin module in `hooks/` runs in the engine without Node, so it reaches core by running `bin/` CLIs through `$.process.run`. Biome's `noNodejsModules` and `tsconfig.engine.json` keep Node out of `hooks/`.
@@ -118,7 +120,8 @@ When auditing the repository's prose, `core/` code, or their contract alignment,
 
 ```
 npm install           # dev dependencies, from package-lock.json
-npm run build         # compile plugins/dev into dist/dev
+npm run build         # build:claude, build:agy, then build:codex
+npm run build:claude  # compile plugins/dev into dist/dev
 npm run build:agy     # compile plugins/dev into dist/dev-agy
 npm run build:codex   # compile plugins/dev into dist/dev-codex
 npm run typecheck     # tsc 7 over tsconfig.engine.json and tsconfig.node.json

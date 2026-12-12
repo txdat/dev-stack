@@ -4,7 +4,7 @@
 
 ## Install
 
-Requires Node 24 or later on `PATH`. Build first: `npm install && npm run build`, which writes `dist/dev/` (Claude Code, Pi, DSH, OpenCode); for Antigravity, `npm run build:agy` writes `dist/dev-agy/`; for Codex, `npm run build:codex` writes `dist/dev-codex/`.
+Requires Node 24 or later on `PATH`. Build first: `npm install && npm run build`, which writes `dist/dev/` (Claude Code, Pi, DSH, OpenCode), `dist/dev-agy/` (Antigravity), and `dist/dev-codex/` (Codex). `npm run build:claude`, `npm run build:agy`, or `npm run build:codex` writes one of them.
 
 | Harness | Install | Skills |
 | ------- | ------- | ------ |
