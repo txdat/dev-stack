@@ -6,20 +6,65 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ### Added
 
-- **Audit criteria and automated checks:** `docs/audit.md` (linked from `AGENTS.md`) defines pass/fail criteria for prose, `core/`, adapters, and contract alignment. `test/prose.test.ts` now enforces at most one `such as` list per unit, zero `bin/<name>.ts` references under `plugins/dev/`, and BFS `P4` reachability for shared rules; `test/dist.test.ts` sweeps links and anchors across `dist/dev-agy` and `dist/dev-codex` as well as `dist/dev`.
-- **Monorepo dependencies and `red --cwd`:** `dev-worktree.js link-deps` links dependencies beside each tracked manifest in a monorepo, and `dev-check.js red` accepts `--cwd <relative-dir>` for commands run from a project subdirectory.
-- **Project-instruction review job:** `agents/code-reviewer.md` and `skills/autopilot/direct-edit.md` define an explicit `project-instruction review` job with fresh-reviewer isolation.
+- **Protected-branch guard:** before a shell call, the record guard refuses `git commit` while HEAD is a protected branch, and `git push` to a protected destination, including `--all`, `--branches`, and `--mirror`. It reads the command's words, so Git run through an alias, a variable, or a script is not caught, and it knows Base only when Base's name is itself protected. Like the rest of the record guard, a failure of the guard itself passes the call with a warning.
+- **Monorepo dependencies and `red --cwd`:** `dev-worktree.js link-deps` links installed dependencies at the root and beside each tracked manifest, such as `api/node_modules`. `link-deps` and `isolate-dep` take paths relative to the worktree, and nothing writes through a linked parent. `dev-check.js red --cwd <dir>` runs the proof command from a project subdirectory.
+- **Diagnosis needs evidence:**
+  - `CORE.md — Work`: before running a diagnostic check, state how its result differs between the open hypotheses, and never run one whose every result fits all of them.
+  - `CODING.md`: a flag, limit, or toggle read from storage is not its runtime value; name the code that resolves it, or measure it.
+  - fix-bug rules out a cause only by citing a command, test, or log, and reports any other exclusion as `unverified`. It reproduces on an equivalent reachable surface when the reported one is out of reach, and asks for the reporter's client evidence. Its Proposal lists each cause with its verdict.
+  - The inspector and autopilot return the evidence or access a diagnosis needs; autopilot's bug stop asks the user for it and records it in the handoff.
+- **Project-instruction review:** `agents/code-reviewer.md` gains a `project-instruction review` job. autopilot runs it in a fresh reviewer on a direct edit when the project's instructions require a review. Its rounds count under `review.md — Rounds`, and blocking findings at the third round go to the user.
+- **Audit guide and automated prose checks:** `docs/audit.md`, linked from `AGENTS.md`, defines the criteria for auditing prose (`PR1`–`PR7`), `core/` and adapters (`C1`–`C9`), and their contract alignment (`X1`–`X6`), with severities `S0`–`S2`, a finding format, and accepted exceptions. `test/prose.test.ts` enforces at most one `such as` list per unit, no `bin/<name>.ts` name in Markdown under `plugins/dev/`, and that every shared rule is reachable by a link. `test/dist.test.ts` checks links and anchors in all three builds.
 
 ### Changed
 
-- **Agent-owned `model` and `effort` across all harnesses:** removed review-skill model/effort overrides from `delegation-agy.md`, `delegation-codex.md`, `scripts/build-agy.ts`, `scripts/build-codex.ts`, and `README.md`; aligned `design-infra` and `review-infra` with `planner` and `plan-reviewer` (`opus`/`medium`). A reviewer's child subagents run on the reviewer's model and effort.
-- **Pi thinking level:** `delegation-pi.md` sets worker thinking level via the `:<level>` model suffix (`pi-swarm` 0.3.9+).
-- **Tighter rules, skills, and agents:** `fix-bug` requires evidence for each ruled-out cause; `review-feature` blocks plans whose TC tests cannot run before implementation as well as Simplicity and sibling-file overlap defects; `autopilot` runs chunks without invoking gated phases and passes `review-change` only user request/outcomes/constraints; `review-change` passes target worktree/PR refs and rules to child subagents; `delegation-pi.md` and `delegation-agy.md` forbid `fork` and author discussion on public boards; closed P0/P1/P2 gaps across `plan-stops.md`, `plan-stacks.md`, `plan.md`, `plan-changes.md`, `plan-review-scratch.md`, `documents.md`, `review.md`, `worktree.md`, `CORE.md`, `CODING.md`, and `frontend-design.md`.
+- **Agents own their `model` and `effort`:** every harness takes a subagent's model and effort from its agent file. Review skills no longer override them in `delegation-agy.md`, `delegation-codex.md`, or the Antigravity and Codex builds. `design-infra` and `review-infra` match `planner` and `plan-reviewer`. A reviewer's child subagents run on the reviewer's model and effort, which its handoff carries, and a retried child uses the reviewer's row.
+- **Thinking level by model suffix:** Pi delegation requires pi-swarm 0.3.9 or later and sets a worker's thinking level with a `:<level>` suffix on its model: the suffix already there, else the level the user names, else `:high`. `pi-swarm.json` no longer needs `workerThinkingLevel`. OpenCode follows the same order with `#<variant>`. Because both read the `$PI_*_MODEL` variables, each converts the other's suffix first.
+- **TC tests must run before their implementation:** a plan names the throwing stubs a TC's test needs under the step that adds the code, and review-feature blocks a TC whose test cannot run where `plan-verification.md` runs it, such as one needing a regenerated client.
+- **Usage errors exit 2:** every `dev-*.js` CLI, `dev-check.js` and `dev-utils.js` included, exits 2 on a usage error; 1 still means a block or a failure.
+- **Rules match the gate:**
+  - `plan-gate.md` lists the gate's new refusals and what it cannot catch, such as two plans that share a Branch.
+  - `worktree.md` describes `remove`'s refusals and that it keeps a plan's Base branch.
+  - `plan-stops.md` names the counts `reopen` and `auto-reopen` restart.
+  - `review.md` takes the reviewer's agent file as an input, and leaves plan round counting to `plan-review-rounds.md`.
+  - The `Starting <phase> on <plan path>` rule moved from `CORE.md` to `plan.md — Sequence`, and the PC Check FAIL rule moved to `plan-spec.md`.
+- **Tighter rules, skills, and agents:**
+  - fix-bug, rebase-pr-stack, create-issue, and handoff gain their missing failure branches.
+  - review-feature also blocks Simplicity defects and plans that overlap a sibling's files.
+  - review-change passes its target's worktree, PR refs, and rules to child subagents.
+  - `delegation-pi.md` and `delegation-agy.md` forbid `fork` and author discussion on public boards.
+  - Restated policy is replaced by links to its owner across the rules, skills, and agents.
+- **Contributor docs:** `npm run build` runs `build:claude`, `build:agy`, and `build:codex`, and the gated phase list lives in `GATED_PHASES` in `hooks/commands.ts`.
 
 ### Fixed
 
-- **Phase gates, record guard, patch modeling, and hooks:** restored `Status: approved` / `auto-approved` edits on already-approved plans in `guard-snapshot.ts` and anchored `LOG_VERBS` to plan prefixes; added `edit_file` `Edits` array support, canonical `read_file` skill checks, fail-closed `try/catch`, and latin1 `Append` in `agy-hook.ts`; canonicalized `skillRead` paths and prioritized gated phases in `codex-hook.ts`; hardened `guard-shell.ts` and `serial-check.ts` parsers and fixed `$DEV_LIB`/`sed --in-place` false positives; fixed symlink resolution, latin1 encoding, and CRLF handling in `patch.ts`/`record-guard.ts`; fixed non-ASCII repo path lookup and slug casing in `skill-read.ts`.
-- **Core utilities and harness adapters:** added `-z`/`--root` and Git exit-code checks across `check.ts` plus `trimSpace`, `b(os.tmpdir())`, `finally` fd cleanup, and `inlineTest` deletion checks; kept protected branches in `worktree.ts` `remove` and rejected non-plain refs in `create`; fixed `hashObject`/`docHash` error propagation, `reopenable`/`next` unknown-status handling, `passedAtTip` reset on reopen, numeric `pr*.spec.md` filtering, and `idReport` edge cases; added error boundaries in `pi/dev.ts`, `opencode/index.ts`, and `dsh/index.ts`, `workdir`/`dispose` fixes in OpenCode, and `~/` expansion in `hooks/commands.ts`.
+- **autopilot chunks no longer blocked:** autopilot's direct-edit, review-fixes, and code-repair chunks told the executor to run execute-feature, which the gate refuses without an approved plan. Chunks now never invoke a gated phase.
+- **Gated skill reads:**
+  - On Codex and Antigravity, a shell read of a gated phase's `SKILL.md` resolves `cd`, `pushd`, globs, variables, `~/`, `$HOME`, `$PLUGIN_ROOT`, and symlinks. A read the gate cannot resolve is refused, and where the issuing message is known, it must name the plan.
+  - Pi, DSH, and OpenCode share one adapter for phase entry, continuation, and fail-closed errors. DSH refuses a phase load without an agent session.
+  - Each hook process denies when the phase gate fails, and Antigravity's hook handles `edit_file` edit arrays.
+- **Record guard:**
+  - Quoting, a relative path, a runner, or a shell keyword no longer hides a user verb or a stack-log write, and `cd` is tracked.
+  - A heredoc body is data unless a shell, an interpreter, or a writing tool such as `tee` or `sed` takes it, and `$DEV_LIB` and `sed --in-place` no longer cause false blocks.
+  - After a shell call, a stack-log line in no shape a dev CLI writes is removed.
+  - A stack directory reached through a symlink is still judged.
+  - `published` passes only from `reviewed` with a logged review-code pass at the plan's `Tip:`.
+  - Re-saving `Status: approved` or `auto-approved` on an approved plan is no longer refused.
+- **Helper commands:**
+  - `dev-check` reads patches with the user's color, external diff, textconv, and `-diff` settings off, so none hides a conflict marker, and passes refs to Git as resolved SHAs.
+  - `dev-worktree remove` keeps protected branches and a plan's Base branch, and refuses locked worktrees, scratches, and worktrees outside the worktrees root. `create` rejects refs that are not plain branch names.
+  - A timed-out run ends its whole process group, and a program a signal kills exits 128 plus the signal.
+  - `renumber` and `drop` put every plan back when any step fails, and `stack` reports a leftover `.renumber-*` file.
+  - Only a `Stacks On:` line with its colon is a header; `setHeader` keeps CRLF line breaks; patch anchors match non-ASCII text.
+  - The stack-log lock treats an unexpected error as unheld and moves a stale lock aside safely.
+  - Changing Status between unapproved statuses ends an ordinary stop, as `plan-stops.md` states.
+- **Core utilities and adapters:**
+  - Git calls check their exit codes, and hash and diff failures propagate instead of passing silently.
+  - Reopen resets the logged pass.
+  - Only numeric `pr<N>.spec.md` files count as plans.
+  - The ID report parses range boundaries and table rows correctly.
+  - Paths with non-ASCII characters resolve.
+  - The OpenCode, Pi, and DSH adapters gained error boundaries; OpenCode honors a shell call's `workdir`.
 
 ## [1.1.1] - 2026-12-12
 
