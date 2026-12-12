@@ -8,6 +8,8 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "node:test";
+import { utf8 } from "../plugins/dev/core/bytes.ts";
+import { patchOps } from "../plugins/dev/core/patch.ts";
 import { exec, NODE, PLUGIN, planText, RUN, read, repo, tmp, write } from "./helpers.ts";
 
 const ROOT = path.resolve(PLUGIN, "../..");
@@ -613,4 +615,17 @@ test("PreToolUse gates non-canonical and symlinked SKILL.md reads, and models sy
   const nonAsciiAdd =
     "*** Begin Patch\n*** Add File: alias_café/pr2.spec.md\n+# P\n+Status: approved\n*** End Patch\n";
   assert.match(denied(pre(dir, "apply_patch", nonAsciiAdd)) ?? "", /approved/);
+});
+
+test("patchOps: a hunk anchor matches a line whose UTF-8 bytes end in 0xA0", () => {
+  const dir = tmp("dev-codex-anchor");
+  const file = path.join(dir, "notes.md");
+  // "à" is C3 A0 in UTF-8: trimming the byte string as Unicode would drop its 0xA0.
+  write(file, "intro\nvoilà\nold\n");
+  const ops = patchOps(
+    `*** Begin Patch\n*** Update File: ${file}\n@@ voilà\n-old\n+new\n*** End Patch`,
+    dir,
+  );
+  assert.ok(ops !== undefined, "the patch is modelled");
+  assert.equal(utf8(ops.writes[0]?.content ?? ""), "intro\nvoilà\nnew\n");
 });

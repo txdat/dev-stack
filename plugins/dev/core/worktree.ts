@@ -36,9 +36,10 @@ const USAGE = [
   "link-deps defaults to node_modules vendor .venv venv Pods at the root and beside each tracked manifest",
   "(package.json, composer.json, Gemfile, pyproject.toml, requirements.txt, Pipfile, Podfile).",
   "A dependency is a path of directory names inside the worktree. Existing local content is preserved.",
-  "remove first lists any ignored content and exits 4 until rerun with --ignored-checked, since removal deletes it;",
-  "then it unlinks link-deps links, deletes a clean worktree, then its local branch only when origin/<branch> has the",
-  'same tip, and prints "deleted <branch>" or "kept <branch>", with the reason for keeping on stderr.',
+  "remove takes only an unlocked worktree under <worktrees root> outside scratch; it first lists any ignored content",
+  "and exits 4 until rerun with --ignored-checked, since removal deletes it; then it unlinks link-deps links, deletes",
+  "a clean worktree, then its local branch only when origin/<branch> has the same tip and no plan names it as Base,",
+  'and prints "deleted <branch>" or "kept <branch>", with the reason for keeping on stderr.',
   "scratch makes a detached <repo>-<name> under <worktrees root>/scratch at <ref>, applies the patches three-way",
   "(removing it if one fails), links dependencies, and prints its path. scratch-diff prints the changes since <ref>,",
   "new unignored files included, as a patch limited to the paths given; it omits dependency links, isolated",
@@ -148,6 +149,35 @@ export const devWorktree: Command = (ctx) => {
       return wt;
     };
 
+    /** The Base every plan in the main root's docs/plans records. */
+    const planBases = (): Set<string> => {
+      const bases = new Set<string>();
+      const read = (d: string): string[] => {
+        try {
+          return fs.readdirSync(P(d), { encoding: "latin1" });
+        } catch {
+          return [];
+        }
+      };
+      for (const stack of read(lib.repoPlans))
+        for (const f of read(`${lib.repoPlans}/${stack}`))
+          if (/^pr[1-9][0-9]*\.spec\.md$/.test(f)) {
+            const base = lib.fieldOr(`${lib.repoPlans}/${stack}/${f}`, "Base");
+            if (base !== "") bases.add(base);
+          }
+      return bases;
+    };
+
+    /** Whether `wt`'s registration in `git worktree list --porcelain` is locked. */
+    const isLocked = (wt: string): boolean => {
+      const listing = sh(o, ["git", "-C", MAIN, "worktree", "list", "--porcelain"], {
+        env,
+        stdout: "keep",
+      }).stdout;
+      const block = listing.split("\n\n").find((e) => e.startsWith(`worktree ${wt}\n`)) ?? "";
+      return /(^|\n)locked( |$|\n)/.test(block);
+    };
+
     const linkDeps = (worktree: string, names: readonly string[]): void => {
       for (const d of names) {
         validPath(d);
@@ -210,7 +240,7 @@ export const devWorktree: Command = (ctx) => {
     const n = argv.length;
     switch (argv[0]) {
       case "create": {
-        if (n !== 4) fail("create takes slug, branch, and parent.");
+        if (n !== 4) fail("create takes slug, branch, and parent.", 2);
         const [, slug = "", branch = "", parent = ""] = argv;
         validName(slug);
         const fmt = git(["check-ref-format", "--branch", branch], { cwd: MAIN, env });
@@ -241,22 +271,29 @@ export const devWorktree: Command = (ctx) => {
         if (
           git(["show-ref", "--verify", "-q", `refs/heads/${branch}`], { cwd: MAIN, env }).code === 0
         )
-          sh(o, ["git", "-C", MAIN, "worktree", "add", dest, branch], { env, stdout: "err" });
-        else
-          sh(o, ["git", "-C", MAIN, "worktree", "add", dest, "-b", branch, parent], {
+          sh(o, ["git", "-C", MAIN, "worktree", "add", "--end-of-options", dest, branch], {
             env,
             stdout: "err",
           });
+        else
+          sh(
+            o,
+            ["git", "-C", MAIN, "worktree", "add", "-b", branch, "--end-of-options", dest, parent],
+            {
+              env,
+              stdout: "err",
+            },
+          );
         o.out(`${dest}\n`);
         return o.done();
       }
       case "link-deps": {
-        if (n < 2) fail("link-deps requires a registered worktree.");
+        if (n < 2) fail("link-deps requires a registered worktree.", 2);
         linkDeps(registered(argv[1] as string), argv.slice(2));
         return o.done();
       }
       case "isolate-dep": {
-        if (n !== 3) fail("isolate-dep requires a registered worktree and a dependency path.");
+        if (n !== 3) fail("isolate-dep requires a registered worktree and a dependency path.", 2);
         const wt = registered(argv[1] as string);
         validPath(argv[2] as string);
         if (!realParents(wt, argv[2] as string))
@@ -271,8 +308,17 @@ export const devWorktree: Command = (ctx) => {
       }
       case "remove": {
         if (!(n === 2 || (n === 3 && argv[2] === "--ignored-checked")))
-          fail("remove requires a registered worktree and optional --ignored-checked.");
+          fail("remove requires a registered worktree and optional --ignored-checked.", 2);
         const wt = registered(argv[1] as string);
+        // Only a worktree create made is this command's to remove; a scratch has scratch-remove.
+        const root = realpathM(lib.worktreesRoot, ctx.cwd);
+        if (!wt.startsWith(`${root}/`) || wt.startsWith(`${root}/scratch/`))
+          fail(
+            `${wt} is not a plan worktree under ${root}; dev-worktree.js create did not make it, so it stays. Report it instead.`,
+          );
+        // A locked worktree refuses removal; checked before the links go, so a refusal keeps them.
+        if (isLocked(wt))
+          fail(`Worktree is locked: ${wt}. Unlock it with git worktree unlock, or report it.`);
         const head = git(["symbolic-ref", "--quiet", "--short", "HEAD"], { cwd: wt, env });
         o.err(head.stderr);
         if (head.code !== 0) fail("Worktree HEAD is detached; its branch cannot be identified.");
@@ -338,6 +384,11 @@ export const devWorktree: Command = (ctx) => {
           o.out(`kept ${branch}\n`);
           return o.done();
         }
+        if (planBases().has(branch)) {
+          o.err(`Branch ${branch} is a plan's Base; keeping the branch.\n`);
+          o.out(`kept ${branch}\n`);
+          return o.done();
+        }
         if (isProtectedBranch(branch)) {
           o.err(
             `Branch ${branch} is a protected branch (${PROTECTED_LABEL}); keeping the branch.\n`,
@@ -345,12 +396,15 @@ export const devWorktree: Command = (ctx) => {
           o.out(`kept ${branch}\n`);
           return o.done();
         }
-        sh(o, ["git", "-C", MAIN, "branch", "-D", branch], { env, stdout: "err" });
+        sh(o, ["git", "-C", MAIN, "branch", "-D", "--end-of-options", branch], {
+          env,
+          stdout: "err",
+        });
         o.out(`deleted ${branch}\n`);
         return o.done();
       }
       case "scratch": {
-        if (n < 3) fail("scratch requires a name, a ref, and optional patches.");
+        if (n < 3) fail("scratch requires a name, a ref, and optional patches.", 2);
         const [, name = "", ref = "", ...patchArgs] = argv;
         validName(name);
         // Resolved where the caller runs, so HEAD in a worktree is that worktree's.
@@ -394,19 +448,23 @@ export const devWorktree: Command = (ctx) => {
               },
             );
             o.err(applied.stderr + applied.stdout);
-            if (applied.code !== 0)
-              fail(`Patch does not apply at ${ref}: ${patch}; removed ${dest}.`);
+            if (applied.code !== 0) fail(`Patch does not apply at ${ref}: ${patch}.`);
           }
           linkDeps(dest, []);
         } catch (e) {
-          git(["-C", MAIN, "worktree", "remove", "--force", dest], { env });
+          const removed = git(["-C", MAIN, "worktree", "remove", "--force", dest], { env });
+          o.err(
+            removed.code === 0
+              ? `Removed ${dest}.\n`
+              : `Could not remove ${dest}: ${stripNewlines(removed.stderr) || `exit ${removed.code}`}; remove it with dev-worktree.js scratch-remove.\n`,
+          );
           throw e;
         }
         o.out(`${dest}\n`);
         return o.done();
       }
       case "scratch-diff": {
-        if (n < 2) fail("scratch-diff requires a scratch worktree.");
+        if (n < 2) fail("scratch-diff requires a scratch worktree.", 2);
         const { wt, base } = scratchWorktree(argv[1] as string);
         let paths = argv.slice(2);
         if (paths.length > 0) {
@@ -467,7 +525,7 @@ export const devWorktree: Command = (ctx) => {
         return o.done();
       }
       case "scratch-remove": {
-        if (n !== 2) fail("scratch-remove requires a scratch worktree.");
+        if (n !== 2) fail("scratch-remove requires a scratch worktree.", 2);
         const { wt } = scratchWorktree(argv[1] as string);
         // Forced removal deletes dependency links without following them.
         sh(o, ["git", "-C", MAIN, "worktree", "remove", "--force", wt], { env, stdout: "err" });
@@ -475,7 +533,7 @@ export const devWorktree: Command = (ctx) => {
       }
       case "scratch-name": {
         if (n !== 3 && n !== 4)
-          fail("scratch-name requires a plan, a round, and an optional kind.");
+          fail("scratch-name requires a plan, a round, and an optional kind.", 2);
         const [, plan = "", round = "", kind = ""] = argv;
         const m = PLAN_PATH.exec(plan);
         if (!m) fail(`Not a plan path (<issue>_<slug>/pr<N>.spec.md): ${plan}`);

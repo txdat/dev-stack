@@ -194,6 +194,30 @@ test("artifacts: conflict markers block, debug-like lines are listed, bad refs b
   assert.ok(check("artifacts", "HEAD~1", "HEAD").out.includes("a\\cb"));
 });
 
+test("artifacts: the user's color, diff driver, and binary attributes never hide a marker", () => {
+  const { dir, bad, commit } = setup();
+  git(dir, "config", "color.ui", "always");
+  git(dir, "config", "diff.external", "true");
+  write(`${dir}/.git/info/attributes`, "*.txt -diff\n");
+  commit("conflict", { "src/conflict.txt": "<<<<<<< ours\na\n=======\nb\n>>>>>>> theirs\n" });
+  assert.match(bad("artifacts", "HEAD~1", "HEAD").all, /<<<<<<< ours/);
+  // A ref shaped like an option is a bad ref, never an option.
+  bad("artifacts", "--output=/dev/null", "HEAD");
+});
+
+test("artifacts: a binary file read as text adds no finding", () => {
+  const { dir, ok, commit } = setup();
+  commit("binary", {});
+  fs.writeFileSync(
+    `${dir}/logo.bin`,
+    Buffer.from([0, 1, 2, 0x89, 0x50, 0x4e, 0x47, 0, 10, 255, 0]),
+  );
+  git(dir, "add", ".");
+  git(dir, "commit", "-qm", "add binary");
+  const r = ok("artifacts", "HEAD~1", "HEAD");
+  assert.ok(!r.out.includes("REVIEW") && !r.out.includes("BLOCK"), r.all);
+});
+
 test("pcs: every PC Check under Implementation Steps in one batch", () => {
   const { dir, check, bad } = setup();
   const plan = `${dir}/pr1.spec.md`;

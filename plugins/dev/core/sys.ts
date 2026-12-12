@@ -59,25 +59,77 @@ export const exitCode = (r: {
 const spawnReason = (e: NodeJS.ErrnoException): string =>
   e.code === undefined || e.message.includes(e.code) ? e.message : `${e.code}: ${e.message}`;
 
+/** How long a timed-out process group has after SIGTERM before SIGKILL. */
+export const KILL_GRACE_MS = 5_000;
+
+// Runs "$@" as its own process group (job control), and a watcher that, at the deadline, marks the
+// timeout, sends the group SIGTERM, then SIGKILL after the grace. A child's own children die with
+// it, so none outlives the deadline holding the output pipe open. The watcher's group goes when
+// the command ends first.
+const SUPERVISOR = [
+  "set -m",
+  "t=$1 g=$2 m=$3; shift 3",
+  '"$@" & p=$!',
+  '( sleep "$t"; : > "$m"; kill -TERM -- "-$p" 2>/dev/null; sleep "$g"; kill -KILL -- "-$p" 2>/dev/null ) </dev/null >/dev/null 2>&1 & w=$!',
+  'wait "$p"; s=$?',
+  'kill -- "-$w" 2>/dev/null',
+  'exit "$s"',
+].join("\n");
+
+/**
+ * argv wrapped so a timeout ends its whole process group: SIGTERM at `timeoutMs`, SIGKILL after
+ * KILL_GRACE_MS. `timedOut()` tells whether the deadline passed; `done()` removes its marker.
+ */
+export const supervised = (
+  argv: readonly string[],
+  timeoutMs: number,
+): { argv: string[]; backstop: number; timedOut: () => boolean; done: () => void } => {
+  const dir = fs.mkdtempSync(`${os.tmpdir()}/dev-timeout-`);
+  const marker = `${dir}/timed-out`;
+  return {
+    argv: [
+      "bash",
+      "-c",
+      SUPERVISOR,
+      "dev-timeout",
+      String(timeoutMs / 1000),
+      String(KILL_GRACE_MS / 1000),
+      marker,
+      ...argv.map(utf8),
+    ],
+    // spawnSync's own timeout only backs the supervisor up, should it hang.
+    backstop: timeoutMs + KILL_GRACE_MS + 10_000,
+    timedOut: () => fs.existsSync(marker),
+    done: () => fs.rmSync(dir, { recursive: true, force: true }),
+  };
+};
+
 /**
  * Runs argv without a shell; its status is exitCode's, with the reason on stderr when it cannot
- * start or stopped for passing the output limit.
+ * start or stopped for passing the output limit. A timeout ends the process and its children with
+ * status 124.
  */
 export const run = (argv: readonly string[], opts: RunOptions): Ran => {
-  const [cmd, ...args] = argv;
-  if (cmd === undefined) throw new Error("run: empty argv");
-  const res = spawnSync(utf8(cmd), args.map(utf8), {
-    cwd: opts.cwd === undefined ? undefined : utf8(opts.cwd),
-    env: spawnEnv(opts.env),
-    input: opts.input === undefined ? undefined : Buffer.from(opts.input, "latin1"),
-    stdio: [opts.input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
-    maxBuffer: 256 * 1024 * 1024,
-    ...(opts.timeout === undefined
-      ? {}
-      : { timeout: opts.timeout, killSignal: "SIGTERM" as const }),
-  });
+  if (argv[0] === undefined) throw new Error("run: empty argv");
+  const sup = opts.timeout === undefined ? undefined : supervised(argv, opts.timeout);
+  const [cmd = "", ...args] = sup === undefined ? argv.map(utf8) : sup.argv;
+  let res: ReturnType<typeof spawnSync>;
+  let marked = false;
+  try {
+    res = spawnSync(cmd, args, {
+      cwd: opts.cwd === undefined ? undefined : utf8(opts.cwd),
+      env: spawnEnv(opts.env),
+      input: opts.input === undefined ? undefined : Buffer.from(opts.input, "latin1"),
+      stdio: [opts.input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
+      maxBuffer: 256 * 1024 * 1024,
+      ...(sup === undefined ? {} : { timeout: sup.backstop, killSignal: "SIGKILL" as const }),
+    });
+    marked = sup?.timedOut() ?? false;
+  } finally {
+    sup?.done();
+  }
   if (res.error && !res.pid) return { code: 127, stdout: "", stderr: spawnReason(res.error) };
-  const timedOut = (res.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT";
+  const timedOut = (res.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT" || marked;
   return {
     code: timedOut ? 124 : exitCode(res),
     stdout: res.stdout?.toString("latin1") ?? "",

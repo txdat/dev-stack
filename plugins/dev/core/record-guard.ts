@@ -103,11 +103,11 @@ const editGuard = (tool: string, input: HookInput, ctx: GateCtx): void => {
   }
   if (!newRank)
     block(
-      `Plan ${real} is '${oldStatus}'; an approved plan's Status never returns to planning or to an unknown value. Leave it as it is: a change goes where rules/plan-changes.md says, or the user reopens it with dev-stack.js reopen.`,
+      `Plan ${real} is '${oldStatus}'; an approved plan's Status never returns to planning or to an unknown value. Leave it as it is: a change goes where rules/plan-changes.md says, or the user reopens it with dev-stack.js reopen, or autopilot reopens its own approval with dev-stack.js auto-reopen.`,
     );
   if (lib.spec(NEW) !== lib.spec(old))
     block(
-      `Plan ${real} is '${oldStatus}' and frozen: after approval only its Status and Tip lines change. Leave it as it is: a change goes where rules/plan-changes.md says, or the user reopens it with dev-stack.js reopen.`,
+      `Plan ${real} is '${oldStatus}' and frozen: after approval only its Status and Tip lines change. Leave it as it is: a change goes where rules/plan-changes.md says, or the user reopens it with dev-stack.js reopen, or autopilot reopens its own approval with dev-stack.js auto-reopen.`,
     );
 };
 

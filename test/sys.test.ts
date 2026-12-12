@@ -75,3 +75,24 @@ test("run: a command past its timeout is stopped and exits 124", () => {
   assert.ok(Date.now() - started < 4000, "stopped before the command's own end");
   assert.equal(run(["true"], { env: {}, timeout: 5000 }).code, 0);
 });
+
+test("run: a timeout ends the command's children too, and SIGKILL follows a trapped SIGTERM", () => {
+  // A grandchild holding the output pipe would keep spawnSync waiting past the deadline.
+  let started = Date.now();
+  let r = run(["bash", "-c", "sleep 30 & sleep 30; wait"], { env: {}, timeout: 300 });
+  assert.equal(r.code, 124);
+  assert.ok(
+    Date.now() - started < 4000,
+    `grandchild outlived the deadline: ${Date.now() - started}ms`,
+  );
+  // A command that ignores SIGTERM ends at SIGKILL after the grace.
+  started = Date.now();
+  r = run(["bash", "-c", "trap '' TERM; sleep 30 & wait; sleep 30"], { env: {}, timeout: 300 });
+  assert.equal(r.code, 124);
+  assert.ok(Date.now() - started < 12_000, `SIGKILL never came: ${Date.now() - started}ms`);
+  // A command that ends first returns its own status and output, without waiting for the watcher.
+  started = Date.now();
+  r = run(["bash", "-c", "echo out; exit 3"], { env: {}, timeout: 30_000 });
+  assert.deepEqual([r.code, r.stdout], [3, "out\n"]);
+  assert.ok(Date.now() - started < 3000, "the watcher held the call open");
+});

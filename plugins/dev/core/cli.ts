@@ -4,7 +4,7 @@
 
 import { spawnSync } from "node:child_process";
 import { b, utf8 } from "./bytes.ts";
-import { type Env, type Ran, type RunOptions, run } from "./sys.ts";
+import { type Env, exitCode, type Ran, type RunOptions, run } from "./sys.ts";
 
 export type { Env } from "./sys.ts";
 
@@ -124,7 +124,8 @@ export const main = (command: Command): void => {
       process.exitCode = 127;
       return;
     }
-    process.exitCode = ran.status ?? 1;
+    // A program a signal killed exits 128 plus the signal's number, as a shell reports it.
+    process.exitCode = exitCode(ran);
     return;
   }
   process.exitCode = res.code;
