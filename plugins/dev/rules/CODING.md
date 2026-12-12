@@ -4,7 +4,7 @@
 
 Follow project patterns and stay within the request: no speculative abstractions or unrelated cleanup. Fix root causes; label a temporary mitigation with its limits and removal condition.
 
-Duplication is cheaper than the wrong abstraction: extract an established shared concept, not an anticipated one. Reuse code that implements the same concept (same data meaning and contract, not merely similar steps); do not bend shared code with flags to serve a different concept.
+Duplication is cheaper than the wrong abstraction: extract an established shared concept, not an anticipated one. Reuse code that implements the same concept (same data meaning and contract, not merely similar steps); never bend shared code with flags to serve a different concept, which couples unrelated callers.
 
 Verify changed calls, fields, imports, and assumptions against actual definitions or runtime evidence. Design failure paths deliberately and preserve error causes. Comment only non-obvious reasons or invariants. UI work follows [frontend-design.md](frontend-design.md).
 

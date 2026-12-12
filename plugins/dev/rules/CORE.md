@@ -60,7 +60,7 @@ Report each file the tests themselves create and leave under `/tmp` outside the 
 
 ## Skills
 
-Invoke a skill with the Skill tool and its arguments, such as `review-code <plan path>`, so any gate checks them. Without a Skill tool, read `$DEV_LIB/skills/<name>/SKILL.md` with the file-read tool, or with `cat` where the harness has no file-read tool, never another shell command. Read a gated phase's skill (review-feature, execute-feature, review-code, or create-pr) that way in a message that says `Starting <phase> on <plan path>` and names no other plan.
+Invoke a skill with the Skill tool and its arguments, such as `review-code <plan path>`, so any gate checks them. Without a Skill tool, read `$DEV_LIB/skills/<name>/SKILL.md` with the file-read tool, or with `cat` where the harness has no file-read tool, never another shell command. A gated phase's skill read that way follows [plan.md — Sequence](plan.md#sequence).
 
 When a gate blocks a subagent, the subagent returns the gate's reason and stops.
 

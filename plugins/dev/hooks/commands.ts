@@ -158,7 +158,7 @@ export const COMMANDS: readonly Command[] = [
     parse: planOnly("resume"),
     write: {
       note: ([, plan]) =>
-        `The user cleared the stop on ${plan} with dev-stack.js resume; for a "Failed fixes" stop at its limit this raises the limit by three attempts, and for a review round limit three more rounds.`,
+        `The user cleared the stop on ${plan} with dev-stack.js resume; rules/plan-stops.md says what that grants.`,
     },
   },
   {

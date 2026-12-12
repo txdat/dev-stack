@@ -21,7 +21,7 @@ For each new boundary, stored state, or asynchronous result, cover each applicab
 
 - The fixture holds enough data to derive the expected result. Use exact values; express allowed variability as a set, tolerance, or invariant.
 - Compute the expected result from the contract, not from the planned implementation; show the calculation when it decides the outcome.
-- Cover a case only when a requirement demands it or a reachable input, state, or failure could violate an obligation. Do not invent capabilities, impossible states, or limits, and do not assume a guard exists — inspect it.
+- Cover a case only when a requirement demands it or a reachable input, state, or failure could violate an obligation. Never invent capabilities, impossible states, or limits, and never assume a guard exists; inspect it.
 - Keep the set focused: one scenario per materially different behavior or failure mechanism, no category matrix. Optional hardening is a follow-up suggestion, not an AC.
 - Challenge the set: name plausible wrong implementations, and make sure some TC fails each one.
 
@@ -31,12 +31,13 @@ For each new boundary, stored state, or asynchronous result, cover each applicab
 
 When a TC's test needs code missing where [plan-verification.md](plan-verification.md) runs it, such as a generated client or a new export, the step that adds that code names each throwing stub that the proof or `test(update)` commit holding the test carries. When no throwing stub can stand in, change the TC or its steps.
 
-Do not write facts that unrelated merges can falsify: line numbers, counts, "the only caller", current config values. When the design depends on a fact about current code, record it as a `PC-n` under the first step that relies on it, with a Check that fails when the fact is false:
+Never write facts that unrelated merges can falsify: line numbers, counts, "the only caller", current config values. When the design depends on a fact about current code, record it as a `PC-n` under the first step that relies on it, with a Check that fails when the fact is false:
 
 - A Check tests structure, never a count: a definition with `grep -q`, or a forbidden use with `! grep -q`. The gate refuses a count of matches, such as `grep -c`, `rg -c`, or `wc -l`, and a Check that is not on the PC's own line.
 - A rule over a class of entities or states depends on finding every site that reads or writes that class: make that search a Check.
+- A Check may fail before execution only when an earlier step establishes its fact. Fix the PC or the design for any other FAIL before handoff.
 
 A contract of a plan below this one follows [plan-stacks.md](plan-stacks.md).
 
-Before removing an existing guard or behavior, find out why it exists.
+Before removing an existing guard or behavior, find out why it exists. When no reason is found, record the removal as a `DD-n` that names the guard; never drop it silently.
 

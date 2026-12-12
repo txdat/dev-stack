@@ -8,6 +8,7 @@ When this session wrote the artifact, run the review in a subagent that has not 
 
 Give the reviewer only:
 
+- its agent file, under [delegation.md — Handoff](delegation.md#handoff);
 - the review skill and the files that skill links directly;
 - the artifact path, the user's request, and the worktree and refs it needs;
 - the model and effort it runs on, which its child subagents take under [delegation.md — Models](delegation.md#models);
@@ -18,7 +19,7 @@ A stacked plan's reviewer also reads the plans below it.
 
 The reviewer may read, run tests, and inspect Git. It edits files only in its review-code round's scratch and under `/tmp`, never inside a linked dependency, and never commits, touches refs, the stash, or status, or installs dependencies. Its one other write is the stack-log line a `dev-check.js red` run records ([review-code.md — Behavior](../skills/review-code/SKILL.md#behavior)).
 
-The main agent owns the repair of each blocking finding. A review-only request gets no scratch, returns findings, and changes nothing except the `red` record.
+The main agent repairs each blocking finding, itself or through the subagent a skill assigns the repair to. A review-only request gets no scratch, returns findings, and changes nothing except the `red` record.
 
 The reviewer may start one level of child subagents, at most three levels in total from the main agent. When it does:
 
@@ -32,7 +33,8 @@ The main agent keeps one reviewer for each of these and sends each next plan or 
 
 - a stack's review-feature rounds, its plans in dependency order;
 - one plan's review-code rounds;
-- one review-change target's rounds.
+- one review-change target's rounds;
+- one change's project-instruction review rounds ([code-reviewer](../agents/code-reviewer.md)).
 
 The main agent starts a fresh reviewer, given the same inputs, where the harness has no message or resume tool, the reviewer's context is full, or another review is still running in it.
 
@@ -41,7 +43,9 @@ Round 1 covers the whole artifact. A re-review is a delta review; it checks thes
 - the prior findings, the changed text, what cites or depends on it, and the PC Checks of changed PCs;
 - in review-code, also the repair diff with the TC and affected tests at the new tip.
 
-A review has 3 rounds: round 1 and two re-reviews. For a plan, dev-stack.js counts them under [plan-review-rounds.md](plan-review-rounds.md). For an architecture document, a runbook, or a review-change target, the main agent counts them; a NEEDS CHANGES verdict at the limit goes to the user to grant three more rounds. If the user declines, stop and report the open findings.
+For a plan, [plan-review-rounds.md](plan-review-rounds.md) owns the round count and its limit.
+
+For an architecture document, a runbook, a review-change target, or a project-instruction review, the main agent counts 3 rounds: round 1 and two re-reviews. A NEEDS CHANGES verdict, or a project-instruction review's blocking findings, at the limit goes to the user to grant three more rounds. If the user declines, stop and report the open findings.
 
 ## Findings
 

@@ -1,7 +1,7 @@
 // The phase gate on a model's read of a skill's SKILL.md, for harnesses with no Skill tool whose
 // adapter maps that read to a Skill call (bin/agy-hook.ts, bin/codex-hook.ts). The read is gated as
 // the Skill call it stands for, with the rule every adapter applies: the message that issued it must
-// name the plan (rules/CORE.md#skills). Where the harness does not expose that message, as
+// name the plan (rules/plan.md#sequence). Where the harness does not expose that message, as
 // Antigravity may not, the call's text is the user's latest input, which an orchestrator's names no
 // plan: then a read naming no plan passes while some plan can run the phase. A blocked read gets a
 // hint when some plan can run the phase.
@@ -108,7 +108,7 @@ export const skillReadBlock = (
   if (!issuer && runnable && (isOrchestratorInput(args) || planMentions(args).length === 0))
     return undefined;
   const hint = runnable
-    ? ` To run ${slug} on a runnable plan, read its SKILL.md in a message that says \`Starting ${slug} on <plan path>\` and names no other plan (rules/CORE.md#skills).`
+    ? ` To run ${slug} on a runnable plan, read its SKILL.md in a message that says \`Starting ${slug} on <plan path>\` and names no other plan (rules/plan.md#sequence).`
     : "";
   return verdict.block + hint;
 };
@@ -248,5 +248,5 @@ export const shellSkillRead = (command: string, at: ShellReadAt): ShellRead => {
 /** The refusal of a shell command that reaches a gated phase's skill in a form the gate cannot read. */
 export const unresolvedReadBlock = (phase: string, root: string): string => {
   const slug = phase === "" ? "<phase>" : phase;
-  return `This command reaches the dev plugin's ${phase === "" ? "skills" : `${phase} skill`} in a form the phase gate cannot resolve, so it blocks. To load a phase's skill, read ${root}/skills/${slug}/SKILL.md by that literal path, alone, in a message that says \`Starting ${slug} on <plan path>\` (rules/CORE.md#skills).`;
+  return `This command reaches the dev plugin's ${phase === "" ? "skills" : `${phase} skill`} in a form the phase gate cannot resolve, so it blocks. To load a phase's skill, read ${root}/skills/${slug}/SKILL.md by that literal path, alone, in a message that says \`Starting ${slug} on <plan path>\` (rules/plan.md#sequence).`;
 };

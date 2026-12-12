@@ -12,6 +12,6 @@ The main agent logs each failed fix-and-verify attempt on a plan approved or lat
 
 - The logged count spans every failure on the plan. A stop reason's own `Failed fixes` text never counts.
 - At the limit the plan is under a held stop until the user's `resume`, which grants three more.
-- A review-code pass, `reopen`, or `auto-reopen` restarts the count with limit 3.
+- A review-code pass restarts the count with limit 3; the table in [plan-stops.md](plan-stops.md) owns what `reopen` and `auto-reopen` do to it.
 
 [plan-review-scratch.md](plan-review-scratch.md) owns each review-code round's scratches and a repair's verification.
