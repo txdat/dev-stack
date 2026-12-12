@@ -10,9 +10,9 @@ Give the reviewer only:
 
 - the review skill and the files that skill links directly;
 - the artifact path, the user's request, and the worktree and refs it needs;
+- its own model and effort, which its child subagents take under [delegation.md — Models](delegation.md#models);
 - for review-code, execute-feature's per-TC report and, outside a review-only request, its round's scratch path ([plan-review-scratch.md](plan-review-scratch.md));
-- for a re-review, the prior findings and the diff of the repair;
-- the model and effort [delegation.md — Models](delegation.md#models) sets for the reviewer; its child subagents take them.
+- for a re-review, the prior findings and the diff of the repair.
 
 A stacked plan's reviewer also reads the plans below it.
 
@@ -23,7 +23,6 @@ The main agent owns the repair of each blocking finding. A review-only request g
 The reviewer may start one level of child subagents, at most three levels in total from the main agent. When it does:
 
 - It tells each child subagent it never starts further subagents.
-- It starts each child subagent on the model and effort [delegation.md — Models](delegation.md#models) sets for a reviewer's child.
 - It manages its child subagents; the main agent never messages or stops one.
 - It returns only after each child subagent it started has returned, instead of reporting them as pending under [CORE.md — Work](CORE.md#work).
 
