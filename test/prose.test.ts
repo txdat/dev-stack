@@ -89,7 +89,7 @@ test("no Markdown under plugins/dev/ names bin/<name>.ts instead of .js", () => 
   assert.deepEqual(hits, []);
 });
 
-test("every non-uppercase shared rule in plugins/dev/rules/ is reachable by a link (P4)", () => {
+test("every non-uppercase shared rule in plugins/dev/rules/ is reachable by a link (PR4)", () => {
   const rulesDir = path.join(ROOT, "plugins/dev/rules");
   const isUppercaseRule = (name: string) => {
     const stem = name.slice(0, -".md".length);
