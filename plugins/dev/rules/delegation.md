@@ -21,7 +21,7 @@ A subagent starts without the conversation, so its prompt carries the whole hand
 
 The main agent integrates the result and verifies it, unless the skill that delegates the chunk assigns the verification to the chunk.
 
-When a gate blocks a subagent under [CORE.md — Skills](CORE.md#skills), the main agent corrects the input the gate's reason names, such as the plan path, and resumes that subagent through the harness's message or resume tool. Never respawn it with the same prompt; the gate blocks it again.
+When a gate blocks a subagent under [CORE.md — Skills](CORE.md#skills), the main agent corrects the input the gate's reason names, such as the plan path, and resumes that subagent through the harness's message or resume tool. Never respawn it with the same prompt; the gate blocks it again. When no input clears the block, such as a phase the plan's Status has passed, take the step the reason names, or run the step in this session.
 
 Where a skill or a rule keeps a subagent across rounds, send each next round through the harness's message or resume tool instead of starting a new subagent.
 

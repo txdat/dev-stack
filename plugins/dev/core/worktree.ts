@@ -37,12 +37,12 @@ const USAGE = [
   "a project's package.json. A dependency path is relative to the worktree, without . or .. segments; one whose",
   "parent is missing or a link is skipped. Existing local content is preserved.",
   "remove first lists any ignored content and exits 4 until rerun with --ignored-checked, since removal deletes it;",
-  "then it unlinks link-deps links, deletes a clean worktree, then its local branch only when origin/<branch> has the",
+  "then it unlinks link-deps links at the root and beside tracked manifests, deletes a clean worktree, then its local branch only when origin/<branch> has the",
   'same tip, and prints "deleted <branch>" or "kept <branch>", with the reason for keeping on stderr.',
   "scratch makes a detached <repo>-<name> under <worktrees root>/scratch at <ref>, applies the patches three-way",
   "(removing it if one fails), links dependencies, and prints its path. scratch-diff prints the changes since <ref>,",
   "new unignored files included, as a patch limited to the paths given; it omits dependency links, isolated",
-  "dependencies (default link-deps names <ref> does not track, including ones a patch created), and submodule changes.",
+  "dependencies (default link-deps paths <ref> does not track, including ones a patch created), and submodule changes.",
   "A ref resolves where the command runs. scratch-remove deletes the scratch, never a link target.",
   "scratch-name prints a review-code round's scratch name, <issue>_<slug>-pr<N>-r<round>[-<kind>], for scratch.",
   "Scratch commands refuse other worktrees; run them from inside the repository or a worktree, not a dependency link.",
@@ -156,7 +156,7 @@ export const devWorktree: Command = (ctx) => {
     };
 
     const linkDeps = (worktree: string, names: readonly string[]): void => {
-      const deps = names.length > 0 ? names : depCandidates(MAIN, env);
+      const deps = names.length > 0 ? names : depCandidates(worktree, env);
       for (const d of deps) validDepPath(d);
       for (const d of deps) linkDep(MAIN, worktree, d);
     };
@@ -165,7 +165,7 @@ export const devWorktree: Command = (ctx) => {
     // default dependency path names.
     const depLinks = (worktree: string): string[] => {
       const dirs = new Set<string>([""]);
-      for (const dep of depCandidates(MAIN, env)) {
+      for (const dep of depCandidates(worktree, env)) {
         const slash = dep.lastIndexOf("/");
         if (slash > 0) dirs.add(dep.slice(0, slash));
       }
@@ -409,16 +409,34 @@ export const devWorktree: Command = (ctx) => {
             sh(o, ["git", "-C", wt, ...args], { env: ienv, stdout });
           g(["read-tree", base]);
           g(paths.length > 0 ? ["add", "-A", "--", ...paths] : ["add", "-A"]);
-          const deps = depCandidates(MAIN, env);
+          // Literal pathspecs, so a project directory such as `pkg*` matches only itself.
+          const deps = depCandidates(wt, env);
           const tracked = new Set(
             sh(o, ["git", "-C", wt, "ls-tree", "-z", "--name-only", base, "--", ...deps], {
-              env,
+              env: { ...env, GIT_LITERAL_PATHSPECS: "1" },
               stdout: "keep",
             }).stdout.split("\0"),
           );
           const untracked = deps.filter((d) => !tracked.has(d));
           if (untracked.length > 0)
-            g(["rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", ...untracked]);
+            sh(
+              o,
+              [
+                "git",
+                "-C",
+                wt,
+                "rm",
+                "-r",
+                "-q",
+                "--cached",
+                "--ignore-unmatch",
+                "--",
+                ...untracked,
+              ],
+              {
+                env: { ...ienv, GIT_LITERAL_PATHSPECS: "1" },
+              },
+            );
           g(["diff-index", "--cached", "-p", "--binary", base]);
         } finally {
           fs.rmSync(index, { recursive: true, force: true });

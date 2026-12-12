@@ -631,7 +631,8 @@ test("dependencies beside a tracked manifest link, isolate, diff, and remove lik
   const main = repo(`${ROOT}/mono`);
   const env2 = { AI_WORKTREES_ROOT: `${ROOT}/mono-wt` };
   const w = (argv: string[], cwd = main) => run(devWorktree, argv, { cwd, env: env2 });
-  fs.appendFileSync(`${main}/.git/info/exclude`, "node_modules\n");
+  // The trailing slash, as in most .gitignore files, ignores a directory but not a link to one.
+  fs.appendFileSync(`${main}/.git/info/exclude`, "node_modules/\n");
   write(`${main}/api/package.json`, "{}\n");
   write(`${main}/web/package.json`, "{}\n");
   write(`${main}/api/node_modules/keep.txt`, "api sentinel\n");
@@ -656,14 +657,20 @@ test("dependencies beside a tracked manifest link, isolate, diff, and remove lik
   rejects(w(["link-deps", tree, "api/../node_modules"]), "a .. segment");
   rejects(w(["link-deps", tree, "/node_modules"]), "an absolute path");
   rejects(w(["isolate-dep", tree, "api//node_modules"]), "an empty segment");
-  fs.symlinkSync(`${main}/web`, `${tree}/linked`);
-  out(w(["link-deps", tree, "linked/node_modules"]));
-  assert.ok(
-    !exists(`${main}/web/node_modules/node_modules`),
-    "nothing links through a parent link",
-  );
-  rejects(w(["isolate-dep", tree, "linked/node_modules"]), "an isolate under a linked parent");
-  fs.unlinkSync(`${tree}/linked`);
+  // A tracked project directory replaced by a link: nothing is linked or created through it.
+  const outside = `${ROOT}/mono-outside`;
+  fs.mkdirSync(outside);
+  fs.rmSync(`${tree}/api`, { recursive: true });
+  fs.symlinkSync(outside, `${tree}/api`);
+  out(w(["link-deps", tree]));
+  out(w(["link-deps", tree, "api/node_modules"]));
+  assert.deepEqual(fs.readdirSync(outside), [], "link-deps writes nothing through a linked parent");
+  rejects(w(["isolate-dep", tree, "api/node_modules"]), "an isolate under a linked parent");
+  assert.deepEqual(fs.readdirSync(outside), []);
+  fs.unlinkSync(`${tree}/api`);
+  git(tree, "checkout", "-q", "--", "api");
+  out(w(["link-deps", tree]));
+  assert.ok(isLink(`${tree}/api/node_modules`));
 
   // A scratch links them too, and its diff leaves them out.
   const scratch = out(w(["scratch", "s1", "main"]));
