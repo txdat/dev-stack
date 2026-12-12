@@ -7,7 +7,7 @@ effort: medium
 
 # /review-system — Review an Architecture Design
 
-Review a `draft` or `ready` HTML architecture document independently under [review.md](../../rules/review.md), against [design-system.md](../design-system/SKILL.md).
+Review a `draft` or `ready` HTML architecture document independently under [review.md](../../rules/review.md), against [design-system.md](../design-system/SKILL.md) and [design-principles.md](../../rules/design-principles.md).
 
 Check the recommendation against the Goal and constraints, simpler viable alternatives, the actual boundary contracts, and failure and compatibility risks. Check that migration gates and rollbacks are executable.
 

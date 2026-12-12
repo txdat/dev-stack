@@ -1,7 +1,6 @@
 // Builds dist/dev-codex, the plugin for Codex: the common build plus its manifest
 // (.codex-plugin/plugin.json), hooks/hooks.json, skill and agent frontmatter without the Claude-only
-// lines, the delegation-codex rule rendered with each role's and each review skill's Codex model and
-// effort, and codex/agents/dev-<role>.toml, a Codex agent role per agent, which the user installs
+// lines, the delegation-codex rule rendered with each role's Codex model and effort, and codex/agents/dev-<role>.toml, a Codex agent role per agent, which the user installs
 // into Codex's agents directory, since a Codex plugin cannot ship agents.
 // Usage: node scripts/build-codex.ts [--out <dir>]
 
@@ -95,20 +94,13 @@ const adaptForCodex = (work: string): void => {
     .readdirSync(skillsDir)
     .sort()
     .filter((n) => fs.existsSync(path.join(skillsDir, n, "SKILL.md")));
-  const reviews = new Map<string, string>();
-  for (const name of skills.filter((n) => n.startsWith("review-")))
-    reviews.set(name, label(settings(path.join(skillsDir, name, "SKILL.md"))));
   rewrite(
     skills.map((n) => path.join(skillsDir, n, "SKILL.md")),
     stripClaudeOnly,
   );
 
   const rule = path.join(work, "rules", CODEX_RULE);
-  rewrite([rule], (text) =>
-    text
-      .replace("{{ROLE_SETTINGS}}", formatRoles(roles))
-      .replace("{{REVIEW_SETTINGS}}", formatRoles(reviews)),
-  );
+  rewrite([rule], (text) => text.replace("{{ROLE_SETTINGS}}", formatRoles(roles)));
 };
 
 main("build-codex.ts", "dev-codex", {

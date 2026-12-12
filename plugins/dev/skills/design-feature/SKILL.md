@@ -33,7 +33,7 @@ List each decision [plan-spec.md — Decisions](../../rules/plan-spec.md#decisio
 
 When the task carries a grill-me brief, take it under [grill-me — Using the brief](../grill-me/SKILL.md#4-using-the-brief). Its Definitions go into the DDs and ACs that depend on them, its Outcomes into Outcomes, and its Constraints and non-goals into Scope. List each decision or Technical choices entry the user chose as a Decisions row whose Recommendation is the chosen option followed by `(chosen by the user)`. List each deferred question as a Decisions row to ask.
 
-When the task says you decide for the user under [autopilot — Decisions](../autopilot/decisions.md), send no brief and wait for no answer. In that case, decide each decision [plan-spec.md — Decisions](../../rules/plan-spec.md#decisions) gives the user that the user's answers leave open, and each question grill-me — Using the brief hands to autopilot, under autopilot — Decisions. autopilot — Decisions never drops or narrows what the user asked for. Return each decision with its options.
+When the task says you decide for the user under [autopilot — Decisions](../autopilot/decisions.md), send no brief and wait for no answer. In that case, decide each decision [plan-spec.md — Decisions](../../rules/plan-spec.md#decisions) gives the user that the user's answers leave open, and each question grill-me — Using the brief hands to autopilot, under autopilot — Decisions. Return each decision with its options and follow-ups, and return each question Decisions stops on with options and a recommendation.
 
 Record every decision as a `DD-n` and cite it rather than repeating it.
 
@@ -57,10 +57,10 @@ Hand each stack to [review-feature.md](../review-feature/SKILL.md) only after it
 
 Revise only an unapproved plan; an approved plan follows [plan-changes.md](../../rules/plan-changes.md). On NEEDS CHANGES or a stop's findings:
 
-1. Correct each blocking finding within the recorded DDs and the user's answers.
+1. Set `Status: planning`, then correct each blocking finding within the recorded DDs and the user's answers.
 2. Rerun the PC Checks the change touches with `dev-check.js pcs <plan> --cwd <checkout> PC-<n> ...`, and the stack check from step 4.
 3. Re-review under [review.md](../../rules/review.md).
 
-A finding that needs a new or changed decision goes to the user with options as in [Brief the user](#2-brief-the-user). When the task says you decide for the user, decide it under [autopilot — Decisions](../autopilot/decisions.md) and return it with its options.
+A finding that needs a new or changed decision goes to the user with options as in [Brief the user](#2-brief-the-user). When the task says you decide for the user, decide it under [autopilot — Decisions](../autopilot/decisions.md) and return it with its options and follow-ups, or return any question Decisions stops on with options and a recommendation.
 
 After a reopen, the revision takes the user's answers, or after `auto-reopen` the choices labeled autopilot's. On a plan executed before, execute-feature updates its tests ([execute-feature.md](../execute-feature/SKILL.md)).

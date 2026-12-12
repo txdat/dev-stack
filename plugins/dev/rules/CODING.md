@@ -49,4 +49,4 @@ Record decisive evidence with the design or verification results. Fix broken con
 
 Prefer semantic navigation for definitions and callers. Reuse evidence until its inputs change.
 
-Database MCP (mandatory): before writing any query or aggregation pipeline, read the schema and existing indexes of every target, including join targets, with the MCP's tools. Shape it to those fields, types, and indexes. If no index supports it, report that; never create indexes.
+Database MCP: where a Database MCP is installed, read the schema and existing indexes of every target, including join targets, with its tools before writing any query or aggregation pipeline. Shape the query to those fields, types, and indexes. If no index supports it, report that; never create indexes.

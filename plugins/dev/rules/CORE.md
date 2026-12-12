@@ -24,7 +24,7 @@ A direct edit is complete when the change is implemented, affected checks pass, 
 
 Never end a turn to announce next steps or offer to continue while requested work remains; take the next authorized step of that work.
 
-Within authorized work, run local checks and read-only inspection, and fix in-scope failures without asking again, within attempt budgets and phase gates. Review-only requests stay read-only, except the stack-log record a `dev-check.js red` run writes ([review.md — Reviewer](review.md#reviewer)).
+Within authorized work, run local checks and read-only inspection, and fix in-scope failures without asking again, within attempt budgets and phase gates. Review-only requests stay read-only, except as [review.md — Reviewer](review.md#reviewer) allows.
 
 A subagent whose task names no job or several jobs of its agent file, or lacks an input it needs, says so and returns.
 
@@ -40,7 +40,7 @@ Failed fix-and-verify attempts at the same failure count against a limit of thre
 
 The failed-fix count persists across hypotheses, delegation, and sessions until verification passes. A subagent continues from the count its task gives, and a [handoff](../skills/handoff/SKILL.md) records it.
 
-For a plan approved or later, [plan-review-rounds.md](plan-review-rounds.md) owns the count instead: `dev-stack.js fix-failed` logs it across every failure on the plan, and it restarts only where that file says.
+For a plan approved or later, [plan-review-rounds.md](plan-review-rounds.md) owns the count instead.
 
 ## Safety
 

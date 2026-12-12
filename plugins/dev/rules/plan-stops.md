@@ -3,7 +3,7 @@
 A plan stops when:
 
 - a needs-changes verdict lands at or past its round limit ([plan-review-rounds.md](plan-review-rounds.md)), which `dev-stack.js review` and `code-review` record themselves;
-- its fixes reach their limit under [CORE.md — Work](CORE.md#work);
+- its fixes reach their limit under [plan-review-rounds.md](plan-review-rounds.md);
 - [plan-changes.md](plan-changes.md) stops its work, though a change in the third column of that file's table records no stop on an approved plan;
 - a revise on it returns a question for the user, even when it also changed the plan;
 - a phase or merge forward started on it returns without changing its next action.
@@ -22,8 +22,8 @@ The table below owns how each event in it changes a plan's stops, Status, `Tip:`
 |---|---|---|---|---|
 | The plan's Status changes, other than by a review verdict; its spec or a spec below it changes; or its Branch's tip changes | as the change sets them | ends; reverting the change restores it | holds | unchanged |
 | A later stop | unchanged | replaced by the later stop | holds | unchanged |
-| `dev-stack.js resume <plan>` | unchanged | ends | ends; a `Failed fixes` stop at its limit takes the user's grant under [plan-review-rounds.md](plan-review-rounds.md) | at or past the limit, the limit becomes the current round plus 3 |
+| `dev-stack.js resume <plan>` | unchanged | ends | ends; at a `Failed fixes` limit, it grants three more attempts under [plan-review-rounds.md](plan-review-rounds.md) | at or past the limit, the limit becomes the current round plus 3 |
 | `dev-stack.js reopen <plan>`, for each plan it returns | `planning`, `Tip: -`; it returns the plan and every plan above it that is approved or later | ends | ends | both counts restart, with limit 3 |
 | `dev-stack.js auto-reopen <plan>`, for each plan it returns | as for `reopen` | ends, through the Status change | refuses | both counts restart, with limit 3 |
 
-`auto-reopen` refuses unless the approval of every plan it returns is `auto-approved`, and refuses when any of them was auto-reopened before or is under a held stop. When it refuses, the plan it ran on stops for the user.
+`auto-reopen` refuses unless the approval of every plan it returns is `auto-approved`, and refuses when any of them was auto-reopened before or is under a held stop. When it refuses, autopilot records a stop on the plan it ran on for the user.

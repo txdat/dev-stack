@@ -473,11 +473,6 @@ test("scripts/build-codex.ts builds a Codex plugin", () => {
     rule,
     /`code-reviewer`: `gpt-6\.1-terra` at `high`; `executor`: `gpt-6\.1-terra` at `medium`; `inspector`, `plan-reviewer`, `planner`: `gpt-6\.2-sol` at `medium`/,
   );
-  // A reviewer runs on its review skill's model and effort (rules/review.md).
-  assert.match(
-    rule,
-    /`review-change`, `review-code`, `review-infra`: `gpt-6\.1-terra` at `high`; `review-feature`, `review-system`: `gpt-6\.2-sol` at `medium`/,
-  );
   // Each agent is a Codex role that loads its agent file.
   const roles = fs.readdirSync(path.join(out, "codex/agents")).sort();
   assert.deepEqual(
