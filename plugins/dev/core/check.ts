@@ -24,10 +24,10 @@ import {
 } from "./sys.ts";
 import { testPath } from "./test-path.ts";
 import { mainRoot } from "./utils.ts";
-import { DEFAULT_DEPS } from "./worktree.ts";
+import { dependencyPaths, realParents } from "./worktree.ts";
 
 const USAGE =
-  "usage: dev-check.js proof <commit> [--test path] [--stub path] | sequence <base> --type feature|fix|refactor|config [--test path] [--stub path] | red <proof commit> --plan <plan> --tc TC-<n> ... [--refactor] --expect <test name> ... -- <command> [arg ...] | red <proof commit, or base for config> --type <type> [--expect <test name> ...] -- <command> [arg ...] | artifacts <base> [head] | pcs <plan> [--cwd dir] [PC-<n> ...]";
+  "usage: dev-check.js proof <commit> [--test path] [--stub path] | sequence <base> --type feature|fix|refactor|config [--test path] [--stub path] | red <proof commit> --plan <plan> --tc TC-<n> ... [--refactor] [--cwd relative-dir] --expect <test name> ... -- <command> [arg ...] | red <proof commit, or base for config> --type <type> [--cwd relative-dir] [--expect <test name> ...] -- <command> [arg ...] | artifacts <base> [head] | pcs <plan> [--cwd dir] [PC-<n> ...]";
 
 const block: (text: string) => never = (text) => {
   throw new Exit(1, `BLOCK ${text}\n`);
@@ -424,9 +424,11 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
   let planArg = "";
   let directType = "";
   let refactor = false;
+  let dir = "";
   for (let i = 2; i < sep; i++) {
     const arg = argv[i] as string;
     if (arg === "--refactor") refactor = true;
+    else if (arg === "--cwd" && i + 1 < sep) dir = argv[++i] as string;
     else if (arg === "--type" && i + 1 < sep) directType = argv[++i] as string;
     else if (arg === "--expect" && i + 1 < sep) expect.push(argv[++i] as string);
     else if (arg === "--tc" && i + 1 < sep) {
@@ -437,14 +439,19 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
     else usage();
   }
   if (expect.includes("")) usage();
+  // A project directory inside the checkout, so a monorepo's test runs without a shell `cd`.
+  if (dir !== "" && !dir.split("/").every((d) => /^[a-zA-Z0-9_][a-zA-Z0-9._-]*$/.test(d)))
+    block(
+      `--cwd takes a directory relative to the repository root, of names in [a-zA-Z0-9._-] not starting with a dot or dash: ${dir}`,
+    );
   if (directType !== "") {
     if (planArg !== "" || tcs.length > 0 || refactor) usage();
-    return redDirect(cwd, env, commit, directType, expect, argv.slice(sep + 1), o);
+    return redDirect(cwd, env, commit, directType, dir, expect, argv.slice(sep + 1), o);
   }
   if (planArg === "" || tcs.length === 0) usage();
   const proved = [...new Set(tcs)];
   const command = argv.slice(sep + 1);
-  const recorded = command.join(" ");
+  const recorded = `${dir === "" ? "" : `cd ${dir} && `}${command.join(" ")}`;
   // The log is line-oriented: a break in the command would append lines of its own, forging
   // records the gate trusts.
   if (/[\r\n]/.test(recorded))
@@ -474,7 +481,7 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
   const type = lib.fieldOr(plan, "Type");
   if (/^config$/i.test(type)) {
     if (refactor) usage();
-    return redConfig(cwd, env, root, lib, plan, sha, proved, command, o);
+    return redConfig(cwd, env, root, dir, lib, plan, sha, proved, command, recorded, o);
   }
   if (expect.length === 0) usage();
   const isRefactor = /^refactor$/i.test(type);
@@ -484,7 +491,7 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
         ? `${plan} is Type: ${type}; --refactor proves a refactor's baseline test passes, so rerun its TC without --refactor`
         : `${plan} is Type: ${type}; a refactor's baseline test passes, so rerun it with --refactor`,
     );
-  const { code, out } = runAt(cwd, env, root, sha, command, o);
+  const { code, out } = runAt(cwd, env, root, dir, sha, command, o);
   const ran = { code };
   const missing = expect.filter((name) => !out.includes(name));
   if (refactor) {
@@ -516,11 +523,13 @@ const redConfig = (
   cwd: string,
   env: Env,
   root: string,
+  dir: string,
   lib: PlanLib,
   plan: string,
   at: string,
   proved: readonly string[],
   command: readonly string[],
+  recorded: string,
   o: Output,
 ): Out2 => {
   const base = lib.reviewBase(plan);
@@ -532,13 +541,13 @@ const redConfig = (
   const tip = lib.commitOf(`refs/heads/${branch}`);
   if (tip === undefined || tip === base)
     block(`${plan}'s Branch '${branch}' holds no commit after its review base`);
-  if (runAt(cwd, env, root, base, command, o).code === 0)
+  if (runAt(cwd, env, root, dir, base, command, o).code === 0)
     block(`the check passes at the review base ${base}; it must fail there and pass at the tip`);
-  if (runAt(cwd, env, root, tip, command, o).code !== 0)
+  if (runAt(cwd, env, root, dir, tip, command, o).code !== 0)
     block(`the check fails at the Branch tip ${tip}; it must pass there`);
   o.out(`PASS the check fails at ${base} and passes at ${tip}\n`);
   try {
-    appendLog(plan, `red pass ${tip} ${proved.join(",")} -- ${command.join(" ")}`);
+    appendLog(plan, `red pass ${tip} ${proved.join(",")} -- ${recorded}`);
   } catch (e) {
     block(`cannot write ${stackLog(plan)}: ${e instanceof Error ? e.message : String(e)}`);
   }
@@ -553,23 +562,26 @@ const runAt = (
   cwd: string,
   env: Env,
   root: string,
+  dir: string,
   sha: string,
   command: readonly string[],
   o: Output,
 ): { code: number; out: string } => {
-  const dir = fs.mkdtempSync(`${os.tmpdir()}/dev-red-`);
-  const wt = `${b(dir)}/wt`;
+  const tmp = fs.mkdtempSync(`${os.tmpdir()}/dev-red-`);
+  const wt = `${b(tmp)}/wt`;
   let ran: ReturnType<typeof run>;
   try {
     const add = git(["worktree", "add", "--detach", "--quiet", wt, sha], { cwd, env });
     if (add.code !== 0) block(`cannot create a worktree at ${sha}: ${stripNewlines(add.stderr)}`);
-    for (const d of DEFAULT_DEPS)
-      if (isDir(`${root}/${d}`) && !fs.existsSync(P(`${wt}/${d}`)))
+    for (const d of dependencyPaths(wt, env))
+      if (isDir(`${root}/${d}`) && realParents(wt, d) && !fs.existsSync(P(`${wt}/${d}`)))
         fs.symlinkSync(P(`${root}/${d}`), P(`${wt}/${d}`));
-    ran = run([...command], { cwd: wt, env, timeout: RED_TIMEOUT });
+    const at = dir === "" ? wt : `${wt}/${dir}`;
+    if (!isDir(at) || !realParents(wt, `${dir}/x`)) block(`no directory ${dir} at ${sha}`);
+    ran = run([...command], { cwd: at, env, timeout: RED_TIMEOUT });
   } finally {
     git(["worktree", "remove", "--force", wt], { cwd, env });
-    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(tmp, { recursive: true, force: true });
     git(["worktree", "prune"], { cwd, env });
   }
   const out = stripNewlines(`${ran.stdout}${ran.stderr}`);
@@ -593,6 +605,7 @@ const redDirect = (
   env: Env,
   commit: string,
   type: string,
+  dir: string,
   expect: readonly string[],
   command: readonly string[],
   o: Output,
@@ -605,9 +618,9 @@ const redDirect = (
     const fork = forkPoint(cwd, env, commit);
     const tip = sha(cwd, env, "HEAD");
     if (fork === tip) block(`HEAD is ${commit}'s merge-base; commit the config change first`);
-    if (runAt(cwd, env, root, fork, command, o).code === 0)
+    if (runAt(cwd, env, root, dir, fork, command, o).code === 0)
       block(`the check passes at ${fork} before the change; it must fail there and pass at HEAD`);
-    if (runAt(cwd, env, root, tip, command, o).code !== 0)
+    if (runAt(cwd, env, root, dir, tip, command, o).code !== 0)
       block(`the check fails at HEAD ${tip}; it must pass there`);
     o.out(`PASS the check fails at ${fork} and passes at ${tip}\n`);
     return { code: 0 };
@@ -620,7 +633,7 @@ const redDirect = (
     block(
       `${at} is '${s}', not a ${type === "refactor" ? "test(baseline) or test(red)" : "test(red)"} commit; run red at the commit that holds the test`,
     );
-  const { code, out } = runAt(cwd, env, root, at, command, o);
+  const { code, out } = runAt(cwd, env, root, dir, at, command, o);
   if (failing && code === 0) block(`the test passes at ${at}; a test(red) test must fail there`);
   if (!failing && code !== 0)
     block(`a refactor's baseline test fails at ${at}; it must pass there`);

@@ -259,6 +259,80 @@ test("remove deletes clean worktrees and only branches origin already holds", ()
   rejects(wt(["remove", ROOT]), "remove outside");
 });
 
+test("a monorepo's dependencies link beside each tracked manifest", () => {
+  const mono = out(wt(["create", "mono", "feature/mono", "main"]));
+  // A tracked vendor directory under a non-ASCII path is a change, never a dependency.
+  for (const f of [
+    "api/package.json",
+    "web/app/Gemfile",
+    "docs/README.md",
+    "é p/composer.json",
+    "é q/package.json",
+    "é p/vendor/a.txt",
+  ])
+    write(`${mono}/${f}`, "{}\n");
+  git(mono, "add", ".");
+  git(mono, "commit", "-qm", "projects");
+  for (const d of [
+    "api/node_modules",
+    "web/app/vendor",
+    "docs/node_modules",
+    "lib/node_modules",
+    "é q/node_modules",
+  ])
+    write(`${REPO}/${d}/keep.txt`, `${d}\n`);
+  out(wt(["link-deps", mono]));
+  assert.equal(fs.readlinkSync(`${mono}/api/node_modules`), `${REPO}/api/node_modules`);
+  assert.equal(fs.readlinkSync(`${mono}/web/app/vendor`), `${REPO}/web/app/vendor`);
+  assert.equal(fs.readlinkSync(`${mono}/é q/node_modules`), `${REPO}/é q/node_modules`);
+  assert.ok(!exists(`${mono}/docs/node_modules`), "a directory without a manifest");
+  assert.ok(!exists(`${mono}/lib`), "a directory the worktree lacks");
+
+  // A path names any other dependency; it never escapes the worktree.
+  out(wt(["link-deps", mono, "docs/node_modules"]));
+  assert.ok(isLink(`${mono}/docs/node_modules`));
+  rejects(wt(["link-deps", mono, "../node_modules"]), "an escaping path");
+  rejects(wt(["link-deps", mono, "api//node_modules"]), "an empty segment");
+  rejects(wt(["link-deps", mono, "api/../node_modules"]), "a .. segment");
+  rejects(wt(["isolate-dep", mono, "api/../../x"]), "an escaping isolation");
+  // Nothing writes through a linked parent into the main root.
+  rejects(wt(["isolate-dep", mono, "api/node_modules/x"]), "an isolation inside a link");
+  rejects(wt(["link-deps", mono, "api/node_modules/x"]), "a link inside a link");
+  assert.ok(!exists(`${REPO}/api/node_modules/x`), "wrote into the main root");
+
+  // Removal unlinks every nested link and leaves the shared content.
+  git(mono, "push", "-q", "origin", "feature/mono");
+  assert.equal(out(wt(["remove", mono])), "deleted feature/mono");
+  assert.ok(!exists(mono));
+  for (const d of ["api/node_modules", "web/app/vendor", "docs/node_modules"])
+    assert.equal(read(`${REPO}/${d}/keep.txt`), `${d}\n`);
+
+  // isolate-dep takes the same path, and a scratch's diff omits the nested links.
+  const iso = out(wt(["create", "iso", "feature/mono", "origin/feature/mono"]));
+  out(wt(["link-deps", iso]));
+  out(wt(["isolate-dep", iso, "api/node_modules"]));
+  assert.ok(
+    !isLink(`${iso}/api/node_modules`) && fs.statSync(`${iso}/api/node_modules`).isDirectory(),
+  );
+  assert.equal(read(`${REPO}/api/node_modules/keep.txt`), "api/node_modules\n");
+  assert.equal(out(wt(["remove", iso, "--ignored-checked"])), "deleted feature/mono");
+  const sc = out(wt(["scratch", "mono-sc", "origin/feature/mono"]));
+  assert.ok(isLink(`${sc}/api/node_modules`));
+  write(`${sc}/api/index.js`, "x\n");
+  const diff = wt(["scratch-diff", sc]).out;
+  assert.ok(diff.includes("api/index.js") && !diff.includes("node_modules"), diff);
+  assert.ok(!diff.includes("deleted file"), diff);
+  out(wt(["scratch-remove", sc]));
+  for (const d of [
+    "api/node_modules",
+    "web/app/vendor",
+    "docs/node_modules",
+    "lib/node_modules",
+    "é q/node_modules",
+  ])
+    fs.rmSync(`${REPO}/${d.split("/")[0]}`, { recursive: true, force: true });
+});
+
 test("issue-create arguments and refusals (stubbed)", () => {
   // A local stand-in prints argument boundaries; no GitHub requests are made.
   stub(`${ROOT}/bin`, "gh", 'for (const a of process.argv.slice(2)) console.log("<" + a + ">");');
