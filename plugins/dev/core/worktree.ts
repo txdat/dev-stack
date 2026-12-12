@@ -3,7 +3,7 @@
 
 import * as fs from "node:fs";
 import * as os from "node:os";
-import { b, byteCompare, lines, stripNewlines } from "./bytes.ts";
+import { b, byteCompare, stripNewlines } from "./bytes.ts";
 import { type Command, fail, guard, Output, sh } from "./cli.ts";
 import { isProtectedBranch, PlanLib, PROTECTED_LABEL } from "./plan-lib.ts";
 import {
@@ -34,7 +34,7 @@ const USAGE = [
   "create makes <repo>-<slug> under $AI_WORKTREES_ROOT, or $HOME/wt, on <branch> from <parent>,",
   "or on <branch> as it is when it exists, and prints the new path.",
   "link-deps defaults to node_modules vendor .venv venv Pods at the root and beside each tracked manifest, such as",
-  "a project's package.json. A dependency path is relative to the worktree, without . or .. segments; one whose",
+  "a project's package.json. A dependency path is relative to the worktree, without empty, ., .., or .git segments; one whose",
   "parent is missing or a link is skipped. Existing local content is preserved.",
   "remove first lists any ignored content and exits 4 until rerun with --ignored-checked, since removal deletes it;",
   "then it unlinks link-deps links at the root and beside tracked manifests, deletes a clean worktree, then its",
@@ -64,9 +64,14 @@ const validName = (name: string): void => {
     fail(`Invalid directory name: ${name}`);
 };
 
-/** A root-relative dependency path: each segment a valid name, so no `.`, `..`, or empty one. */
+/**
+ * A root-relative dependency path Git could track: no empty, `.`, `..`, or `.git` segment, so it
+ * stays inside the worktree; linked parents are refused where it is used.
+ */
 const validDepPath = (path: string): void => {
-  for (const segment of path.split("/")) validName(segment);
+  for (const segment of path.split("/"))
+    if (segment === "" || segment === "." || segment === ".." || /^\.git$/i.test(segment))
+      fail(`Invalid dependency path: ${path}`);
 };
 
 /** Manifests whose directory holds a project's installed dependencies. */
@@ -284,10 +289,11 @@ export const devWorktree: Command = (ctx) => {
         const links = depLinks(wt);
         const linked = new Set(links.map((e) => e.slice(wt.length + 1)));
         const statusOf = (args: string[]): string[] => {
-          const r = git(["status", "--porcelain", ...args], { cwd: wt, env });
+          // -z leaves names unquoted, so a link under a name with spaces matches its path.
+          const r = git(["status", "--porcelain", "-z", ...args], { cwd: wt, env });
           o.err(r.stderr);
           if (r.code !== 0) fail(`Cannot read the status of ${wt}.`);
-          return lines(r.stdout).filter((l) => !linked.has(l.slice(3)));
+          return r.stdout.split("\0").filter((l) => l !== "" && !linked.has(l.slice(3)));
         };
         if (statusOf(["--untracked-files=all"]).length !== 0)
           fail(`Worktree has uncommitted or untracked changes: ${wt}`);

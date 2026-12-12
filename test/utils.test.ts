@@ -700,11 +700,13 @@ test("dependency discovery reads the worktree's manifests, any directory name, l
   // directory whose name is a glob that would match a tracked file named vendor.
   write(`${main}/packages/@scope/x/package.json`, "{}\n");
   write(`${main}/pkg*/composer.json`, "{}\n");
+  write(`${main}/my app/package.json`, "{}\n");
   write(`${main}/pkgA/vendor`, "tracked\n");
   git(main, "add", "-A");
   git(main, "commit", "-q", "-m", "projects");
   write(`${main}/packages/@scope/x/node_modules/keep.txt`, "scoped\n");
   write(`${main}/branch-only/node_modules/keep.txt`, "branch\n");
+  write(`${main}/my app/node_modules/keep.txt`, "spaced\n");
 
   const tree = out(w(["create", "m2", "feature/m2", "main"]));
   write(`${tree}/branch-only/package.json`, "{}\n");
@@ -712,6 +714,11 @@ test("dependency discovery reads the worktree's manifests, any directory name, l
   git(tree, "commit", "-q", "-m", "branch project");
   out(w(["link-deps", tree]));
   assert.ok(isLink(`${tree}/packages/@scope/x/node_modules`), "a scoped directory links");
+  assert.ok(isLink(`${tree}/my app/node_modules`), "a directory with a space links");
+  out(w(["isolate-dep", tree, "packages/@scope/x/node_modules"]));
+  assert.ok(!isLink(`${tree}/packages/@scope/x/node_modules`), "a scoped link isolates");
+  assert.equal(read(`${main}/packages/@scope/x/node_modules/keep.txt`), "scoped\n");
+  rejects(w(["isolate-dep", tree, ".git/node_modules"]), "a .git segment");
   assert.ok(isLink(`${tree}/branch-only/node_modules`), "a project only the branch has links");
 
   // A tracked change to pkgA/vendor survives the dependency filter for pkg*/vendor.
@@ -721,4 +728,11 @@ test("dependency discovery reads the worktree's manifests, any directory name, l
   assert.match(diff, /^\+changed$/m, diff);
   assert.ok(!/^deleted file/m.test(diff), diff);
   out(w(["scratch-remove", scratch]));
+
+  // remove reads Git's unquoted names, so the link under "my app" is no change.
+  git(main, "init", "--bare", "-q", `${ROOT}/mono2-origin.git`);
+  git(main, "remote", "add", "origin", `${ROOT}/mono2-origin.git`);
+  git(tree, "push", "-q", "origin", "feature/m2");
+  assert.equal(out(w(["remove", tree, "--ignored-checked"])), "deleted feature/m2");
+  assert.equal(read(`${main}/my app/node_modules/keep.txt`), "spaced\n");
 });
