@@ -37,8 +37,9 @@ const USAGE = [
   "a project's package.json. A dependency path is relative to the worktree, without . or .. segments; one whose",
   "parent is missing or a link is skipped. Existing local content is preserved.",
   "remove first lists any ignored content and exits 4 until rerun with --ignored-checked, since removal deletes it;",
-  "then it unlinks link-deps links at the root and beside tracked manifests, deletes a clean worktree, then its local branch only when origin/<branch> has the",
-  'same tip, and prints "deleted <branch>" or "kept <branch>", with the reason for keeping on stderr.',
+  "then it unlinks link-deps links at the root and beside tracked manifests, deletes a clean worktree, then its",
+  'local branch only when origin/<branch> has the same tip, and prints "deleted <branch>" or "kept <branch>", with',
+  "the reason for keeping on stderr.",
   "scratch makes a detached <repo>-<name> under <worktrees root>/scratch at <ref>, applies the patches three-way",
   "(removing it if one fails), links dependencies, and prints its path. scratch-diff prints the changes since <ref>,",
   "new unignored files included, as a patch limited to the paths given; it omits dependency links, isolated",
@@ -156,8 +157,8 @@ export const devWorktree: Command = (ctx) => {
     };
 
     const linkDeps = (worktree: string, names: readonly string[]): void => {
+      for (const d of names) validDepPath(d);
       const deps = names.length > 0 ? names : depCandidates(worktree, env);
-      for (const d of deps) validDepPath(d);
       for (const d of deps) linkDep(MAIN, worktree, d);
     };
 

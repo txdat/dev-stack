@@ -690,3 +690,35 @@ test("dependencies beside a tracked manifest link, isolate, diff, and remove lik
   assert.equal(read(`${main}/api/node_modules/keep.txt`), "api sentinel\n");
   assert.equal(read(`${main}/web/node_modules/keep.txt`), "web sentinel\n");
 });
+
+test("dependency discovery reads the worktree's manifests, any directory name, literally", () => {
+  const main = repo(`${ROOT}/mono2`);
+  const env2 = { AI_WORKTREES_ROOT: `${ROOT}/mono2-wt` };
+  const w = (argv: string[], cwd = main) => run(devWorktree, argv, { cwd, env: env2 });
+  fs.appendFileSync(`${main}/.git/info/exclude`, "node_modules/\n");
+  // A scoped package directory, which a dependency-path argument could not name, and a project
+  // directory whose name is a glob that would match a tracked file named vendor.
+  write(`${main}/packages/@scope/x/package.json`, "{}\n");
+  write(`${main}/pkg*/composer.json`, "{}\n");
+  write(`${main}/pkgA/vendor`, "tracked\n");
+  git(main, "add", "-A");
+  git(main, "commit", "-q", "-m", "projects");
+  write(`${main}/packages/@scope/x/node_modules/keep.txt`, "scoped\n");
+  write(`${main}/branch-only/node_modules/keep.txt`, "branch\n");
+
+  const tree = out(w(["create", "m2", "feature/m2", "main"]));
+  write(`${tree}/branch-only/package.json`, "{}\n");
+  git(tree, "add", "-A");
+  git(tree, "commit", "-q", "-m", "branch project");
+  out(w(["link-deps", tree]));
+  assert.ok(isLink(`${tree}/packages/@scope/x/node_modules`), "a scoped directory links");
+  assert.ok(isLink(`${tree}/branch-only/node_modules`), "a project only the branch has links");
+
+  // A tracked change to pkgA/vendor survives the dependency filter for pkg*/vendor.
+  const scratch = out(w(["scratch", "g1", "main"]));
+  write(`${scratch}/pkgA/vendor`, "changed\n");
+  const diff = out(w(["scratch-diff", scratch]));
+  assert.match(diff, /^\+changed$/m, diff);
+  assert.ok(!/^deleted file/m.test(diff), diff);
+  out(w(["scratch-remove", scratch]));
+});
