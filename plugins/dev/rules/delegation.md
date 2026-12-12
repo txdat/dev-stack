@@ -14,7 +14,7 @@ Without subagents, run each delegated step in this session, one at a time, and s
 
 A subagent starts without the conversation, so its prompt carries the whole handoff:
 
-- its agent file, `$DEV_LIB/agents/<role>.md`, where it has one, and the skill it runs, `$DEV_LIB/skills/<name>/SKILL.md`;
+- its agent file, `$DEV_LIB/agents/<role>.md`, where it has one, and the skill it runs, `$DEV_LIB/skills/<name>/SKILL.md`, where it runs one;
 - for a phase, its plan path under [plan.md — Artifact](plan.md#artifact);
 - its inputs, exclusive files, verification, delegated commits, off-limits actions, and expected return;
 - any `Failed fixes: <n>/<limit>`, and that others share the codebase.
