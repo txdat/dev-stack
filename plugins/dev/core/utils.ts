@@ -16,6 +16,7 @@ const USAGE = [
   "Paths/refs are printed on stdout; errors go to stderr.",
   "recent-issues and recent-prs list 7 days back by default, newest first, at most 100.",
   "search-production preserves rg status: 0 matches, 1 none, 2 error.",
+  "Exit: 0 ok, 1 failure, 2 usage.",
 ].join("\n");
 
 /** The main working-tree root from `cwd`; throws Exit with the old messages. */
@@ -170,16 +171,16 @@ export const devUtils: Command = (ctx) => {
   return guard(o, () => {
     switch (sub) {
       case "main-root":
-        if (n !== 1) fail("main-root takes no arguments.");
+        if (n !== 1) fail("main-root takes no arguments.", 2);
         o.out(`${mainRoot(ctx.cwd, ctx.env, o)}\n`);
         return o.done();
       case "diagnostic-base":
-        if (n !== 1) fail("diagnostic-base takes no arguments.");
+        if (n !== 1) fail("diagnostic-base takes no arguments.", 2);
         o.out(`${diagnosticBase(ctx.cwd, ctx.env)}\n`);
         return o.done();
       case "search-production":
         if (!(n >= 2 && n <= 3 && rest[0]))
-          fail("search-production requires a literal symbol and optional directory.");
+          fail("search-production requires a literal symbol and optional directory.", 2);
         return o.done(0, [
           "rg",
           "-n",
@@ -203,7 +204,7 @@ export const devUtils: Command = (ctx) => {
         // gh runs in ctx.cwd, so a relative body file is checked there.
         const at = body?.startsWith("/") ? body : `${ctx.cwd}/${body}`;
         if (!(n >= 3 && title && body !== undefined && isReadableFile(at)))
-          fail("issue-create requires a nonempty title and a readable body file.");
+          fail("issue-create requires a nonempty title and a readable body file.", 2);
         return o.done(0, [
           "gh",
           "issue",
@@ -216,7 +217,7 @@ export const devUtils: Command = (ctx) => {
         ]);
       }
       case "recent-issues":
-        if (n > 2) fail("recent-issues takes an optional number of days.");
+        if (n > 2) fail("recent-issues takes an optional number of days.", 2);
         return recent(
           ctx,
           o,
@@ -232,7 +233,7 @@ export const devUtils: Command = (ctx) => {
           rest[0] ?? "7",
         );
       case "recent-prs":
-        if (n > 2) fail("recent-prs takes an optional number of days.");
+        if (n > 2) fail("recent-prs takes an optional number of days.", 2);
         return recent(
           ctx,
           o,

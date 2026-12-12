@@ -126,11 +126,22 @@ export const lockLog = (log: string): (() => void) | undefined => {
         } catch {}
       };
     } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== "EEXIST") return () => {};
+      const code = (e as NodeJS.ErrnoException).code;
+      // Where no process may create the lock, such as a read-only directory, none can hold it, so
+      // the caller writes as its holder; any other failure leaves it unheld.
+      if (code === "EACCES" || code === "EPERM" || code === "EROFS") return () => {};
+      if (code !== "EEXIST") return undefined;
     }
+    // A stale lock is moved aside by rename, which one waiter wins, and removed only when the
+    // entry it moved is still stale; a fresh lock taken meanwhile goes back.
     try {
-      if (Math.abs(Date.now() - fs.lstatSync(P(lock)).mtimeMs) > LOCK_STALE_MS)
-        fs.rmSync(P(lock), { recursive: true, force: true });
+      if (Math.abs(Date.now() - fs.lstatSync(P(lock)).mtimeMs) > LOCK_STALE_MS) {
+        const aside = `${lock}.stale-${token.trim()}`;
+        fs.renameSync(P(lock), P(aside));
+        if (Math.abs(Date.now() - fs.lstatSync(P(aside)).mtimeMs) > LOCK_STALE_MS)
+          fs.rmSync(P(aside), { recursive: true, force: true });
+        else fs.renameSync(P(aside), P(lock));
+      }
     } catch {}
     if (Date.now() >= deadline) return undefined;
     sleepSync(10);
@@ -207,7 +218,8 @@ const parsePlan = (text: string): Parsed | undefined => {
     if (fenced) continue;
     if (row.startsWith("## ")) body = true;
     const l = row.replace(/^[ \t\n\v\f\r>*_-]+/, "");
-    if (/^stacks[ \t\n\v\f\r]+on/i.test(l)) {
+    // Only a "Stacks On:" label counts; prose such as "stacks on top of" is no header line.
+    if (/^stacks[ \t\n\v\f\r]+on[ \t]*:/i.test(l)) {
       n++;
       if (body || !row.startsWith("Stacks On:")) bad = true;
       line = row.replace(/^Stacks On:[ \t\n\v\f\r]*/, "").replace(/[ \t\n\v\f\r]+$/, "");
@@ -408,10 +420,12 @@ export class PlanLib {
         out += `${row}\n`;
         return;
       }
+      // A CRLF plan keeps its line breaks: a set or added field ends as its row does.
+      const cr = row.endsWith("\r") ? "\r" : "";
       const v = val.get(key);
-      out += v === undefined ? `${row}\n` : `${key}: ${v}\n`;
+      out += v === undefined ? `${row}\n` : `${key}: ${v}${cr}\n`;
       if (key === "Status")
-        for (const [k] of pairs) if (!present.has(k)) out += `${k}: ${val.get(k) ?? ""}\n`;
+        for (const [k] of pairs) if (!present.has(k)) out += `${k}: ${val.get(k) ?? ""}${cr}\n`;
     });
     try {
       replaceBytes(plan, out);
@@ -520,11 +534,11 @@ export class PlanLib {
     while (queue.length > 0) {
       const cur = queue.shift() as string;
       for (const child of this.childPlans(cur)) {
-        if (!child.startsWith("!") && seen.has(child)) continue;
-        out.push(child);
-        if (child.startsWith("!")) continue;
+        // Each plan or unreadable entry once, however many paths reach it.
+        if (seen.has(child)) continue;
         seen.add(child);
-        queue.push(child);
+        out.push(child);
+        if (!child.startsWith("!")) queue.push(child);
       }
     }
     return out;
@@ -708,8 +722,7 @@ export class PlanLib {
       });
       tip = r.code === 0 ? stripNewlines(r.stdout) : `${stripNewlines(r.stdout)}-`;
     }
-    let status = this.fieldOr(plan, "Status");
-    if (statusRank(status) === 0) status = "planning";
+    const status = this.fieldOr(plan, "Status");
     const h = this.hashObject(`${status} ${this.fieldOr(plan, "Tip")}\n${hash}\n${tip}\n`);
     return h === "" ? undefined : h;
   }
@@ -806,6 +819,16 @@ export class PlanLib {
     return { round: k, limit: l };
   }
 
+  /**
+   * How plan's stop, given its reason, ends: a held stop (a round limit or the fix limit) only by
+   * the user's resume; any other when the plan changes, too.
+   */
+  stopEnds(plan: string, reason: string): string {
+    return heldStop(reason) || this.fixStop(plan) !== ""
+      ? "Only the user clears it, with dev-stack.js resume (rules/plan-stops.md)."
+      : "Report it and what the user would decide; it ends when the plan is revised or its Branch tip changes, or when the user runs dev-stack.js resume (rules/plan-stops.md).";
+  }
+
   /** Whether plan's last review-code verdict since its last reopen is a pass logged at its Tip. */
   passedAtTip(plan: string): boolean {
     const tip = this.greenOf(plan);
@@ -874,13 +897,13 @@ export class PlanLib {
     const rank = statusRank(status);
     if (rank === 4) return "";
     if (rank === 0)
-      return `it was approved at ${approved}, but its Status is '${status}'; an approved plan never returns to planning. The user reverts the change, or reopens it with dev-stack.js reopen; where a change goes instead follows rules/plan-changes.md`;
+      return `it was approved at ${approved}, but its Status is '${status}'; an approved plan never returns to planning. The user reverts the change, or reopens it with dev-stack.js reopen, or autopilot reopens its own approval with dev-stack.js auto-reopen; where a change goes instead follows rules/plan-changes.md`;
     const hash = this.planHash(plan);
     if (hash === undefined)
       return `it was approved at ${approved}, but a plan below it is missing or unreadable`;
     return hash === approved
       ? ""
-      : `its spec, or a spec below it, changed since its approval at ${approved}; an approved plan is frozen. The user reverts the change, or reopens it with dev-stack.js reopen (rules/plan-changes.md)`;
+      : `its spec, or a spec below it, changed since its approval at ${approved}; an approved plan is frozen. The user reverts the change, or reopens it with dev-stack.js reopen, or autopilot reopens its own approval with dev-stack.js auto-reopen (rules/plan-changes.md)`;
   }
 }
 

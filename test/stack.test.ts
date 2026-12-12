@@ -2,11 +2,12 @@
 // whose runnable actions must pass their gates. The tests run in order over one repository.
 
 import assert from "node:assert/strict";
-import * as fs from "node:fs";
+import fsDefault, * as fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import * as path from "node:path";
 import { test } from "node:test";
 import { b, utf8 } from "../plugins/dev/core/bytes.ts";
-import { PlanLib } from "../plugins/dev/core/plan-lib.ts";
+import { PlanLib, withLogLock } from "../plugins/dev/core/plan-lib.ts";
 import { devStack } from "../plugins/dev/core/stack.ts";
 import { design, type Env, gate, git, read, repo, run, tmp, write } from "./helpers.ts";
 
@@ -467,6 +468,11 @@ test("run stops", () => {
   setStatus(S, "approved");
   assert.ok(!stopped(), "a status change kept the stop");
   setStatus(S, "planning");
+  // A Status change between unapproved values ends a stop too (rules/plan-stops.md).
+  ok("stop", S, "needs a decision");
+  setStatus(S, "needs-changes");
+  assert.ok(!stopped(), "a change from planning to needs-changes kept the stop");
+  setStatus(S, "planning");
   ok("stop", S, "needs a decision");
   ok("resume", S);
   assert.ok(!stopped(), "resume kept the stop");
@@ -852,6 +858,80 @@ test("renumber and drop", () => {
   ok("approve", `${D}/pr2.spec.md`);
 });
 
+test("renumber puts every plan back when it fails midway; stack reports a leftover", () => {
+  const K = `${REPO}/docs/plans/12_rollback`;
+  const k = (n: number) => `${K}/pr${n}.spec.md`;
+  writePlan(k(1), "planning", "feat/r1");
+  writePlan(k(2), "planning", "feat/r2", "pr1");
+  writePlan(k(3), "planning", "feat/r3", "pr2");
+  const before = [1, 2, 3].map((n) => read(k(n)));
+  // A directory at pr4's temporary name makes the second rename fail after the first moved pr2.
+  fs.mkdirSync(`${K}/pr4.spec.md`);
+  fs.writeFileSync(`${K}/pr4.spec.md/x`, "");
+  const out = fails("back as it was", "renumber", k(1), "2=4", "3=5");
+  assert.ok(!out.includes("could not be put back"), out);
+  fs.rmSync(`${K}/pr4.spec.md`, { recursive: true });
+  assert.deepEqual(
+    [1, 2, 3].map((n) => read(k(n))),
+    before,
+    "every plan holds its old name and bytes",
+  );
+  assert.ok(!fs.readdirSync(K).some((n) => n.startsWith(".renumber-")), String(fs.readdirSync(K)));
+  // A process that died mid-renumber leaves a temporary name, which stack reports.
+  fs.renameSync(k(3), `${K}/.renumber-pr3.spec.md`);
+  const r = st(["stack", k(1)]);
+  assert.match(r.err, /\.renumber-pr3\.spec\.md is left from an interrupted renumber/);
+});
+
+test("drop puts every child back when a write fails midway", () => {
+  const K = `${REPO}/docs/plans/12_droproll`;
+  const k = (n: number) => `${K}/pr${n}.spec.md`;
+  writePlan(k(1), "planning", "feat/x1");
+  writePlan(k(2), "planning", "feat/x2", "pr1");
+  writePlan(k(3), "planning", "feat/x3", "pr1");
+  const before = [1, 2, 3].map((n) => read(k(n)));
+  // The first child's write lands; the second child's rename throws.
+  const real = fsDefault.renameSync;
+  let renames = 0;
+  fsDefault.renameSync = ((from: fs.PathLike, to: fs.PathLike) => {
+    if (++renames === 2) throw new Error("disk full");
+    real(from, to);
+  }) as typeof fs.renameSync;
+  syncBuiltinESMExports();
+  try {
+    fails("back as they were", "drop", k(1));
+  } finally {
+    fsDefault.renameSync = real;
+    syncBuiltinESMExports();
+  }
+  assert.deepEqual(
+    [1, 2, 3].map((n) => read(k(n))),
+    before,
+    "the plan and its children hold their old bytes",
+  );
+});
+
+test("a body line that says a plan stacks on another is prose, not a Stacks On line", () => {
+  const K = `${REPO}/docs/plans/12_prose`;
+  writePlan(`${K}/pr1.spec.md`, "planning", "feat/p1");
+  writePlan(`${K}/pr2.spec.md`, "planning", "feat/p2", "pr1");
+  addAfterGoal(`${K}/pr2.spec.md`, "Stacks on top of the parser rewrite.");
+  assert.equal(lib().parent(b(`${K}/pr2.spec.md`)), b(`${K}/pr1.spec.md`));
+  addAfterGoal(`${K}/pr2.spec.md`, "Stacks On: pr1");
+  assert.equal(
+    lib().parent(b(`${K}/pr2.spec.md`)),
+    undefined,
+    "a labelled line in the body is malformed",
+  );
+});
+
+test("a CRLF plan's header keeps its line breaks when a field is set", () => {
+  const F = `${REPO}/docs/plans/12_crlf/pr1.spec.md`;
+  write(F, "# CRLF\r\nStatus: planning\r\nSpec: -\r\nTip: -\r\n\r\n## Goal\r\nX.\r\n");
+  assert.ok(lib().setHeader(b(F), [["Status", "ready"]]));
+  assert.equal(read(F), "# CRLF\r\nStatus: ready\r\nSpec: -\r\nTip: -\r\n\r\n## Goal\r\nX.\r\n");
+});
+
 test("header fields", () => {
   const F = `${E}/pr3.spec.md`;
   write(
@@ -1117,4 +1197,32 @@ test("audit 1B regressions: stray non-numeric pr*.spec.md ignored and empty HOME
   } finally {
     fs.rmSync(D, { recursive: true, force: true });
   }
+});
+
+test("unstack keeps a fenced Stacks On example; descendants list each entry once; an odd lock failure is unheld", () => {
+  const K = `${REPO}/docs/plans/12_small`;
+  const k = (n: number) => `${K}/pr${n}.spec.md`;
+  writePlan(k(1), "planning", "feat/s1");
+  writePlan(k(2), "planning", "feat/s2", "pr1");
+  // A fenced example in the header region is no header line.
+  edit(k(2), (t) => t.replace("Stacks On: pr1\n", "Stacks On: pr1\n```\nStacks On: pr9\n```\n"));
+  ok("drop", k(1));
+  assert.ok(!hasLine(k(2), "Stacks On: pr1"), "the header line went");
+  assert.ok(hasLine(k(2), "Stacks On: pr9"), "the fenced example stayed");
+
+  // An unreadable plan shows under every plan whose children are read, once in the descendants.
+  const M = `${REPO}/docs/plans/12_many`;
+  const m = (n: number) => `${M}/pr${n}.spec.md`;
+  writePlan(m(1), "planning", "feat/m1");
+  writePlan(m(2), "planning", "feat/m2", "pr1");
+  writePlan(m(3), "planning", "feat/m3", "prX");
+  const ds = lib().descendantPlans(b(m(1)));
+  assert.equal(new Set(ds).size, ds.length, `a duplicate entry: ${ds.join(" ")}`);
+
+  // A lock the system refuses for another reason, such as a missing directory, is not held.
+  const missing = `${REPO}/docs/plans/12_missing`;
+  assert.equal(
+    withLogLock(b(`${missing}/log`), (locked) => locked),
+    false,
+  );
 });

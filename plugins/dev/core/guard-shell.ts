@@ -14,7 +14,7 @@ import { stripHeredocs } from "./serial-check.ts";
 import { basename, dirname, P, realpathM } from "./sys.ts";
 
 export const LOG_BLOCK =
-  "The stack log is written only by dev-stack.js (review, code-review, approve, stop, fix-failed, and autopilot's claim, release, and auto-reopen) and dev-check.js red (a proof rerun); resume and reopen are the user's. Read it, never write it (rules/plan-gate.md).";
+  "The stack log is written only by dev-stack.js (review, code-review, approve, stop, fix-failed, renumber, drop, and autopilot's claim, release, and auto-reopen) and dev-check.js red (a proof rerun); resume and reopen are the user's. Read it, never write it (rules/plan-gate.md).";
 
 // ── shell commands, before they run ──────────────────────────────────
 

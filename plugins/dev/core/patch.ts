@@ -4,7 +4,7 @@
 // model that names one, is refused.
 
 import * as path from "node:path";
-import { b, utf8 } from "./bytes.ts";
+import { b, trimSpace, utf8 } from "./bytes.ts";
 import { gateCheck } from "./gate-check.ts";
 import type { GateCtx } from "./hook-input.ts";
 import { GUARDED_PATH, snapshotPlans } from "./record-guard.ts";
@@ -65,7 +65,11 @@ export const patchOps = (patch: string, cwd: string): PatchOps | undefined => {
         i++;
         const anchor = b(hunkHead.slice(2).trim());
         if (anchor !== "") {
-          const found = fileLines.findIndex((l, k) => k >= at && l.trim() === anchor);
+          // The file's lines are bytes: an exact line first, then one trimmed of ASCII space only,
+          // so a 0xA0 byte inside a UTF-8 character, such as "à", is never trimmed away.
+          let found = fileLines.findIndex((l, k) => k >= at && l === anchor);
+          if (found === -1)
+            found = fileLines.findIndex((l, k) => k >= at && trimSpace(l) === anchor);
           if (found === -1) return undefined;
           at = found + 1;
         }

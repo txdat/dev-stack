@@ -216,7 +216,7 @@ const verdict = (run: () => void): GateResult => {
 };
 
 const STACKS_ON_HELP =
-  "Write it as one plain header line, 'Stacks On: pr<K>', naming a plan in the same directory with a lower number, or delete it for the stack's root (rules/plan-stacks.md).";
+  "Write it as one plain header line, 'Stacks On: pr<K>', naming a plan in the same directory with a lower number, or delete it for the stack's root (rules/plan-schema.md).";
 
 type Proof = { re: RegExp | undefined; what: string };
 
@@ -345,10 +345,7 @@ class Gate {
       block(
         `Cannot hash ${plan} with the plans below it: one is missing or has an unreadable 'Stacks On:' line.`,
       );
-    if (reason !== "")
-      block(
-        `${what}: ${reason}. Only the user clears it, with dev-stack.js resume (rules/plan-stops.md).`,
-      );
+    if (reason !== "") block(`${what}: ${reason}. ${this.lib.stopEnds(plan, reason)}`);
   }
 
   /** Plan has a worktree; the block names where it belongs. */
@@ -577,7 +574,7 @@ class Gate {
       );
     if (state !== "ready")
       block(
-        `Plan ${plan} has no ready 'Spec:' hash for its current spec and the specs below it: it changed after review-feature, its verdict was needs-changes, or no verdict was recorded. An approved plan is frozen: the user reverts the change, or reopens it with dev-stack.js reopen (rules/plan-changes.md).`,
+        `Plan ${plan} has no ready 'Spec:' hash for its current spec and the specs below it: it changed after review-feature, its verdict was needs-changes, or no verdict was recorded. An approved plan is frozen: the user reverts the change, or reopens it with dev-stack.js reopen, or autopilot reopens its own approval with dev-stack.js auto-reopen (rules/plan-changes.md).`,
       );
   }
 

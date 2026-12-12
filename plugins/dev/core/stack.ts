@@ -121,7 +121,7 @@ const usage = (): never => {
 };
 
 const REOPEN_HINT =
-  "The user reverts the change, or reopens it with dev-stack.js reopen (rules/plan-changes.md)";
+  "The user reverts the change, or reopens it with dev-stack.js reopen, or autopilot reopens its own approval with dev-stack.js auto-reopen (rules/plan-changes.md)";
 
 class Stack {
   readonly lib: PlanLib;
@@ -235,8 +235,7 @@ class Stack {
     const frozen = this.lib.freezeReason(plan);
     if (frozen !== "") fail(`${plan} is frozen: ${frozen}.`);
     const reason = this.stoppedWhy(plan);
-    if (reason !== "")
-      fail(`${plan} is stopped: ${reason}. Only the user clears it, with dev-stack.js resume.`);
+    if (reason !== "") fail(`${plan} is stopped: ${reason}. ${this.lib.stopEnds(plan, reason)}`);
   }
 
   /**
@@ -567,16 +566,50 @@ class Stack {
           `${plan} is '${this.lib.status(plan)}' and stacks on pr${k}; renumbering its parent would change its frozen spec.`,
         );
     }
+    // Each Stacks On line to rewrite, at the plan's new path.
+    const restack: [string, string][] = [];
     for (const plan of this.dirPlans(dir)) {
       const parent = this.lib.parent(plan);
       if (!parent) continue;
       const k = planNumber(parent);
-      if (to.get(k) !== k) this.setHeader(plan, [["Stacks On", `pr${to.get(k)}`]]);
+      if (to.get(k) !== k)
+        restack.push([`${dir}/pr${to.get(planNumber(plan))}.spec.md`, `pr${to.get(k)}`]);
     }
-    for (const [o] of moves)
-      fs.renameSync(P(`${dir}/pr${o}.spec.md`), P(`${dir}/.renumber-pr${o}.spec.md`));
-    for (const [o, n] of moves)
-      fs.renameSync(P(`${dir}/.renumber-pr${o}.spec.md`), P(`${dir}/pr${n}.spec.md`));
+    // Renames first, then the headers at their new paths; a failure anywhere puts every plan back
+    // under its old name with its old bytes, so the stack never holds half a renumber.
+    const before = new Map(this.dirPlans(dir).map((f) => [f, readBytes(f)] as const));
+    const done: [string, string][] = [];
+    const rename = (from: string, into: string): void => {
+      fs.renameSync(P(from), P(into));
+      done.push([from, into]);
+    };
+    try {
+      for (const [o] of moves) rename(`${dir}/pr${o}.spec.md`, `${dir}/.renumber-pr${o}.spec.md`);
+      for (const [o, n] of moves)
+        rename(`${dir}/.renumber-pr${o}.spec.md`, `${dir}/pr${n}.spec.md`);
+      this.lib.reload(restack.map(([f]) => f));
+      for (const [f, parent] of restack) this.setHeader(f, [["Stacks On", parent]]);
+    } catch (e) {
+      const lost: string[] = [];
+      for (const [from, into] of done.reverse())
+        try {
+          fs.renameSync(P(into), P(from));
+        } catch {
+          lost.push(into);
+        }
+      for (const [f, text] of before)
+        try {
+          if (text !== undefined) replaceBytes(f, text);
+        } catch {
+          lost.push(f);
+        }
+      const why = e instanceof Exit ? e.text.trim() : e instanceof Error ? e.message : String(e);
+      fail(
+        lost.length === 0
+          ? `Renumber failed (${why}); every plan in ${dir} is back as it was.`
+          : `Renumber failed (${why}), and these could not be put back: ${lost.join(" ")}. Tell the user.`,
+      );
+    }
     this.remapLog(dir, new Map(moves));
     this.o.out(`Renumbered in ${dir}:\n`);
     for (const [o, n] of moves) this.o.out(`  pr${o} -> pr${n}\n`);
@@ -598,15 +631,33 @@ class Stack {
         fail(
           `${child} is '${this.lib.status(child)}'; dropping its parent would change its frozen spec.`,
         );
+    // The children are restacked, then the plan removed; a failure anywhere puts every child back.
+    const kept = children.map((c) => [c, readBytes(c)] as const);
     let first = "";
-    for (const child of children) {
-      if (parent !== "") this.setHeader(child, [["Stacks On", `pr${planNumber(parent)}`]]);
-      else if (first === "") {
-        first = child;
-        this.unstack(child);
-      } else this.setHeader(child, [["Stacks On", `pr${planNumber(first)}`]]);
+    try {
+      for (const child of children) {
+        if (parent !== "") this.setHeader(child, [["Stacks On", `pr${planNumber(parent)}`]]);
+        else if (first === "") {
+          first = child;
+          this.unstack(child);
+        } else this.setHeader(child, [["Stacks On", `pr${planNumber(first)}`]]);
+      }
+      fs.rmSync(P(plan));
+    } catch (e) {
+      const lost: string[] = [];
+      for (const [f, text] of kept)
+        try {
+          if (text !== undefined) replaceBytes(f, text);
+        } catch {
+          lost.push(f);
+        }
+      const why = e instanceof Exit ? e.text.trim() : e instanceof Error ? e.message : String(e);
+      fail(
+        lost.length === 0
+          ? `Drop failed (${why}); ${plan} and its children are back as they were.`
+          : `Drop failed (${why}), and these could not be put back: ${lost.join(" ")}. Tell the user.`,
+      );
     }
-    fs.rmSync(P(plan));
     this.remapLog(dir, new Map([[planNumber(plan), "-"]]));
     this.o.out(`Dropped ${plan}${first !== "" ? `; ${first} is the root` : ""}\n`);
   }
@@ -617,10 +668,13 @@ class Stack {
     if (text === undefined) fail(`Cannot write the header of ${plan}.`);
     const rows = rowsOf(text);
     let body = false;
+    let fenced = false;
     let out = "";
     for (const row of rows) {
-      if (!body && row.startsWith("## ")) body = true;
-      if (body || !row.startsWith("Stacks On:")) out += `${row}\n`;
+      if (/^[ \t\n\v\f\r]*(```|~~~)/.test(row)) fenced = !fenced;
+      if (!body && !fenced && row.startsWith("## ")) body = true;
+      // A fenced "Stacks On:" is an example, not the header line.
+      if (body || fenced || !row.startsWith("Stacks On:")) out += `${row}\n`;
     }
     try {
       replaceBytes(plan, out);
@@ -992,9 +1046,20 @@ export const devStack: Command = (ctx) => {
     const s = new Stack(root, ctx, o);
     const need3 = (): string => (n === 3 ? (third as string) : usage());
     switch (cmd) {
-      case "stack":
-        for (const p of s.listedPlans(s.requirePlan(arg))) o.out(`${p}\n`);
+      case "stack": {
+        const plan = s.requirePlan(arg);
+        for (const p of s.listedPlans(plan)) o.out(`${p}\n`);
+        // A renumber the process died in leaves a plan under a temporary name.
+        let names: string[] = [];
+        try {
+          names = fs.readdirSync(P(dirname(plan)), { encoding: "latin1" });
+        } catch {}
+        for (const f of names.filter((n) => /^\.renumber-pr[0-9]+\.spec\.md$/.test(n)))
+          o.err(
+            `${f} is left from an interrupted renumber; restore it to its pr<N>.spec.md name.\n`,
+          );
         break;
+      }
       case "next": {
         const plan = s.requirePlan(arg);
         const view = third ?? "--tab";

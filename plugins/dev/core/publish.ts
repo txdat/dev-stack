@@ -231,7 +231,14 @@ class Publish {
           this.problems.push(
             `tip ${tip} differs from the reviewed ${green}; changed code returns to review`,
           );
-        const diff = this.git(["diff", "--quiet", parentSha, green]);
+        const diff = this.git([
+          "diff",
+          "--quiet",
+          "--no-ext-diff",
+          "--no-textconv",
+          parentSha,
+          green,
+        ]);
         if (diff.code === 0) this.problems.push(`empty diff from ${this.target}`);
         else if (diff.code !== 1)
           this.problems.push(

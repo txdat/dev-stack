@@ -7,7 +7,7 @@ import * as path from "node:path";
 import { test } from "node:test";
 import { devUtils } from "../plugins/dev/core/utils.ts";
 import { devWorktree } from "../plugins/dev/core/worktree.ts";
-import { exec, git, gitOk, read, repo, run, tmp, withEnv, write } from "./helpers.ts";
+import { cli, exec, git, gitOk, read, repo, run, tmp, withEnv, write } from "./helpers.ts";
 
 const ROOT = tmp("dev-utils-test");
 const WT = `${ROOT}/worktrees`;
@@ -257,6 +257,32 @@ test("remove deletes clean worktrees and only branches origin already holds", ()
 
   rejects(wt(["remove", REPO]), "remove the main root");
   rejects(wt(["remove", ROOT]), "remove outside");
+
+  // A branch a plan records as its Base stays, even when origin holds it.
+  const based = make("based");
+  push(based, "based");
+  write(
+    `${REPO}/docs/plans/1_b/pr1.spec.md`,
+    "# B\nStatus: planning\nBase: feature/based\nBranch: feature/child\n",
+  );
+  assert.equal(out(wt(["remove", based])), "kept feature/based");
+  assert.ok(hasBranch("feature/based"));
+  fs.rmSync(`${REPO}/docs/plans/1_b`, { recursive: true });
+
+  // A locked worktree is refused before its dependency links go.
+  const locked = make("locked");
+  out(wt(["link-deps", locked, "node_modules"]));
+  push(locked, "locked");
+  git(REPO, "worktree", "lock", locked);
+  rejects(wt(["remove", locked]), "a locked worktree");
+  assert.ok(isLink(`${locked}/node_modules`), "the refusal kept the links");
+  git(REPO, "worktree", "unlock", locked);
+
+  // A worktree outside the root create uses is reported, never removed.
+  const other = `${ROOT}/elsewhere`;
+  git(REPO, "worktree", "add", "-q", "-b", "feature/elsewhere", other, "main");
+  const r2 = wt(["remove", other]);
+  assert.ok(r2.code !== 0 && r2.all.includes("not a plan worktree") && exists(other), r2.all);
 });
 
 test("a monorepo's dependencies link beside each tracked manifest", () => {
@@ -720,4 +746,17 @@ test("audit 1B regressions: create rejects non-plain branch refs and remove keep
   assert.equal(removed.code, 0, removed.all);
   assert.equal(out(removed), "kept release/1.0");
   assert.equal(exec(["git", "-C", r, "show-ref", "--verify", "refs/heads/release/1.0"]).code, 0);
+});
+
+test("a program the CLI execs that a signal kills exits 128 plus the signal", () => {
+  const bin = `${ROOT}/signal-bin`;
+  write(`${bin}/gh`, "#!/bin/sh\nkill -TERM $$\n");
+  fs.chmodSync(`${bin}/gh`, 0o755);
+  const body = `${ROOT}/signal-body.md`;
+  write(body, "body\n");
+  const r = cli("dev-utils", ["issue-create", "title", body], {
+    cwd: ROOT,
+    env: { PATH: `${bin}:${process.env["PATH"]}` },
+  });
+  assert.equal(r.code, 143, r.all);
 });

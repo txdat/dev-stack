@@ -23,18 +23,21 @@ import {
   readBytes,
   run,
   spawnEnv,
+  supervised,
 } from "./sys.ts";
 import { testPath } from "./test-path.ts";
 import { mainRoot } from "./utils.ts";
 import { dependencyPaths, realParents } from "./worktree.ts";
 
 const USAGE =
-  "usage: dev-check.js proof <commit> [--test path] [--stub path] | sequence <base> --type feature|fix|refactor|config [--test path] [--stub path] | red <proof commit> --plan <plan> --tc TC-<n> ... [--refactor] [--cwd relative-dir] --expect <test name> ... -- <command> [arg ...] | red <proof commit, or base for config> --type <type> [--cwd relative-dir] [--expect <test name> ...] -- <command> [arg ...] | artifacts <base> [head] | pcs <plan> [--cwd dir] [PC-<n> ...]";
+  "usage: dev-check.js proof <commit> [--test path] [--stub path] | sequence <base> --type feature|fix|refactor|config [--test path] [--stub path] | red <proof commit> --plan <plan> --tc TC-<n> ... [--refactor] [--cwd relative-dir] [--expect <test name> ...] -- <command> [arg ...] (--expect is required unless the plan's Type is config) | red <proof commit, or base for config> --type <type> [--cwd relative-dir] [--expect <test name> ...] -- <command> [arg ...] | artifacts <base> [head] | pcs <plan> [--cwd dir] [PC-<n> ...]\nExit: 0 pass, 1 block, 2 usage.";
 
 const block: (text: string) => never = (text) => {
   throw new Exit(1, `BLOCK ${text}\n`);
 };
-const usage = (): never => block(USAGE);
+const usage = (): never => {
+  throw new Exit(2, `${USAGE}\n`);
+};
 
 /** rg's [[:space:]] inside a line. */
 const S = "[ \\t\\v\\f\\r]";
@@ -52,12 +55,18 @@ const BODYLESS = new RegExp(
   `^${S}*(pass|\\.\\.\\.)${S}*$|:${S}*(pass|\\.\\.\\.)${S}*$|\\)[^{]*\\{${S}*\\}${S}*$|^${S}*return${S}*;?${S}*$|:${S}*return${S}*$`,
 );
 
+/**
+ * Options that keep a patch Git prints in the shape the parsers read, whatever the user's config
+ * sets: no color, no external diff or textconv driver, and binary-marked files shown as text.
+ */
+const PATCH = ["--no-color", "--no-ext-diff", "--no-textconv", "--text"] as const;
+
 /** Lines as a here-string feeds them to a line tool: `$(...)` output plus one newline. */
 const hereLines = (text: string): string[] => stripNewlines(text).split("\n");
 
 /** Added lines of a commit's diff for one path: `sed -n 's/^+\([^+]\)/\1/p'`. */
 const additions = (cwd: string, env: Env, commit: string, path: string): string => {
-  const r = git(["show", "--format=", "--unified=0", commit, "--", path], { cwd, env });
+  const r = git(["show", ...PATCH, "--format=", "--unified=0", commit, "--", path], { cwd, env });
   if (r.code !== 0)
     block(
       `cannot read diff of ${commit} for ${path}: ${stripNewlines(r.stderr) || `exit ${r.code}`}`,
@@ -83,7 +92,10 @@ const changedLines = (
 ): { removed: number[]; added: number[] } => {
   const removed: number[] = [];
   const added: number[] = [];
-  const diff = git(["show", "--format=", "--unified=0", commit, "--", path], { cwd, env });
+  const diff = git(["show", ...PATCH, "--format=", "--unified=0", commit, "--", path], {
+    cwd,
+    env,
+  });
   if (diff.code !== 0)
     block(
       `cannot read diff of ${commit} for ${path}: ${stripNewlines(diff.stderr) || `exit ${diff.code}`}`,
@@ -242,8 +254,7 @@ const sha = (cwd: string, env: Env, ref: string): string => {
 
 /** Where a direct edit's branch leaves base: their merge-base with HEAD, or a block. */
 const forkPoint = (cwd: string, env: Env, base: string): string => {
-  sha(cwd, env, base);
-  const r = git(["merge-base", base, "HEAD"], { cwd, env });
+  const r = git(["merge-base", sha(cwd, env, base), sha(cwd, env, "HEAD")], { cwd, env });
   if (r.code !== 0) block(`no merge-base between ${base} and HEAD`);
   return stripNewlines(r.stdout);
 };
@@ -370,20 +381,13 @@ const artifacts = (cwd: string, env: Env, argv: readonly string[], o: Output): O
   if (argv.length < 2 || argv.length > 3) usage();
   const base = argv[1] as string;
   if (base === "") block("invalid ref: empty base");
-  if (
-    git(["rev-parse", "--verify", "--quiet", "--end-of-options", `${base}^{commit}`], { cwd, env })
-      .code !== 0
-  )
-    block(`invalid ref: ${base}`);
+  const from = sha(cwd, env, base);
   const end = argv.length === 3 ? (argv[2] as string) : "HEAD";
   if (end === "") block("invalid ref: empty head");
-  if (
-    git(["rev-parse", "--verify", "--quiet", "--end-of-options", `${end}^{commit}`], { cwd, env })
-      .code !== 0
-  )
-    block(`invalid ref: ${end}`);
+  const to = sha(cwd, env, end);
   const range = `${base}..${end}`;
-  const diff = git(["diff", range], { cwd, env });
+  // Resolved SHAs reach Git, so a ref shaped like an option or a range is never read as one.
+  const diff = git(["diff", ...PATCH, from, to], { cwd, env });
   if (diff.code !== 0)
     block(`cannot diff ${range}: ${stripNewlines(diff.stderr) || `exit ${diff.code}`}`);
   const added = hereLines(
@@ -703,17 +707,27 @@ const runCheck = (cmd: string, cwd: string, env: Env): { code: number; out: stri
   const fd = fs.openSync(file, "w");
   let closed = false;
   try {
-    const r = spawnSync("bash", ["-c", utf8(cmd)], {
-      cwd: utf8(cwd),
-      env: spawnEnv(env),
-      stdio: ["ignore", fd, fd],
-      timeout: 120_000,
-      killSignal: "SIGTERM",
-    });
+    // A timeout ends the Check's whole process group, so no child outlives it.
+    const sup = supervised(["bash", "-c", cmd], 120_000);
+    const [prog = "", ...args] = sup.argv;
+    let r: ReturnType<typeof spawnSync>;
+    let marked = false;
+    try {
+      r = spawnSync(prog, args, {
+        cwd: utf8(cwd),
+        env: spawnEnv(env),
+        stdio: ["ignore", fd, fd],
+        timeout: sup.backstop,
+        killSignal: "SIGKILL",
+      });
+      marked = sup.timedOut();
+    } finally {
+      sup.done();
+    }
     fs.closeSync(fd);
     closed = true;
     const raw = readBytes(b(file)) ?? "";
-    const timedOut = (r.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT";
+    const timedOut = (r.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT" || marked;
     const errText = r.error && !timedOut ? `${b(r.error.message)}\n` : "";
     return { code: timedOut ? 124 : exitCode(r), out: raw + errText };
   } finally {
