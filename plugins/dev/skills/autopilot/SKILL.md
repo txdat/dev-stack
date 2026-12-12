@@ -97,4 +97,4 @@ Report:
 
 List every decision taken for the user in one table for the user to audit, with columns Decision, Options, Why, and Plan. The table lists each `DD-*` whose Choice ends `by autopilot`, from every plan in each stack this run worked on, then each decision recorded only in the report.
 
-Then list what needs the user: each stop's reason, options, and recommendation, with any round such as `3/3` and any `Failed fixes: <n>/<limit>`; each evidence or access need a bug stop asks for; and the handoff path. CI follows CORE.md — Work: cite known results or report it unverified.
+Then list what needs the user: each stop's reason, options, and recommendation, with any round such as `3/3` and any `Failed fixes: <n>/<limit>`; each evidence or access need a bug stop asks for; and the handoff path. CI follows [CORE.md — Work](../../rules/CORE.md#work).

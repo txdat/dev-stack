@@ -89,7 +89,7 @@ Before `git commit`, apply and `git add` only the approved artifact changes beyo
 ## 6. Verify
 
 1. **Content.** `git diff --binary --no-renames -U0 rebuild/<previous> rebuild/<branch> -- . <excludes> | git patch-id --verbatim` must equal the same command on `$(cat <dir>/<pr>.base) origin/<C>`, with the same `<excludes>`. `<excludes>` is `':!<path>'` for each approved artifact path, and `origin/<trunk>` replaces `rebuild/<previous>` for the bottom PR. For each artifact path, `git diff` it between the same two pairs; the diffs must differ only in the approved artifact lines. A mismatch means dropped or changed content: stop.
-2. **Checks.** At each rebuilt tip, run the project's local checks and the affected tests under [CODING.md — Tests](../../rules/CODING.md#tests).
+2. **Checks.** At each rebuilt tip, run the project's local checks and the affected tests under [CODING.md — Tests](../../rules/CODING.md#tests). Run the same checks at each PR's original head in `node $DEV_LIB/bin/dev-worktree.js scratch 0_pr<C>-orig origin/<C>`, then run `scratch-remove`. A failure only the rebuilt tip shows stops before step 7; report a failure both show.
 3. **Next merge.** Create `node $DEV_LIB/bin/dev-worktree.js scratch 0_pr<bottom open PR>-sim origin/<trunk>` and run the block below there. The bottom commit must drop as already applied, the rest must replay without conflict, and the block must print `top tree identical`. Otherwise run `git rebase --abort` there and stop before step 7. Run `scratch-remove` after it, or on a stop.
 
 ```bash

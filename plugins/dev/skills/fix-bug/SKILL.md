@@ -15,7 +15,7 @@ When the task carries a grill-me brief, take it under [grill-me — Using the br
 
 ## Reproduce
 
-Reproduce the bug where it was reported — test, CLI, API, or UI — before ranking causes. If it does not reproduce, build the trigger, narrow the conditions, or add logging until it does. If it never reproduces, say so: later claims are unconfirmed.
+Reproduce the bug where it was reported — test, CLI, API, or UI — before ranking causes. If it does not reproduce, build the trigger, narrow the conditions, or add logging. After three consecutive attempts that add no new evidence, stop reproducing and say so: later claims are unconfirmed.
 
 When the reported surface is out of reach, reproduce on an equivalent surface reachable now, such as an existing build or test harness. When none exists, ask the user for access to the reported surface. An unreachable device or proxy never blocks reproduction while an equivalent surface exists.
 

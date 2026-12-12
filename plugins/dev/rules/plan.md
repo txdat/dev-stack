@@ -17,7 +17,7 @@ Read only the files a step needs:
 
 ## Sequence
 
-**design-feature → review-feature → user sets `Status: approved` (or run-stack `--auto-approve` sets `auto-approved`) → execute-feature → review-code → create-pr**
+design-feature → review-feature → user sets `Status: approved` (or run-stack `--auto-approve` sets `auto-approved`) → execute-feature → review-code → create-pr
 
 | Status | Set by |
 |---|---|
@@ -30,6 +30,8 @@ Read only the files a step needs:
 | `published` | create-pr's `dev-publish.js publish` |
 
 A gate blocks each phase until its entry status holds, and blocks every gated phase on a stopped plan ([plan-stops.md](plan-stops.md)) or a frozen one ([plan-changes.md](plan-changes.md)). The create-pr gate also blocks a `reviewed` plan whose last logged review-code verdict is not a pass at its `Tip:`. No phase resumes or edits a published plan.
+
+Without a Skill tool, read a gated phase's skill (review-feature, execute-feature, review-code, or create-pr) as [CORE.md — Skills](CORE.md#skills) says, in a message that says `Starting <phase> on <plan path>` and names no other plan.
 
 ## Artifact
 

@@ -324,7 +324,7 @@ test("PreToolUse gates a shell read of the plugin's phase SKILL.md on the transc
   assert.match(readUp(mainRollout("/root/executor", "/root")) ?? "", /Starting review-feature on/);
   // The same message sent down is the subagent's task, which names the late plan.
   assert.match(readUp(mainRollout("/root", "/root/executor")) ?? "", /review-feature/);
-  // An orchestrator's read must name its plan too (rules/CORE.md#skills).
+  // An orchestrator's read must name its plan too (rules/plan.md#sequence).
   assert.match(
     readSkill(`cat ${skill("review-feature")}`, "$dev:autopilot issue 12", "Next phase.") ?? "",
     /none was named.*Starting review-feature on/s,

@@ -2,7 +2,7 @@
 
 When a goal needs several PRs, each gets its own plan, and the plans form a stack in one directory that shares the issue. Every plan but the root, the lowest-numbered, stacks on one parent; a parent may carry several children. A plan's parent, the parent's parent, and so on are the plans below it.
 
-One issue may hold several stacks, one directory each, since each unit of work takes its own ([scope.md](scope.md)). Review enforces the unit rule; the gate reads no prose, so it cannot.
+One issue may hold several stacks, one directory each, since each unit of work takes its own ([scope.md](scope.md)). Review enforces the unit rule ([plan-gate.md](plan-gate.md)).
 
 Two plans neither of which is below the other change disjoint files; when they cannot, stack one on the other. This applies only within one unit.
 
