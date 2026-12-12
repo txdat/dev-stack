@@ -28,12 +28,13 @@ Where a skill or a rule keeps a subagent across rounds, send each next round thr
 Take each of a subagent's model and effort from the first of these sources that sets it:
 
 1. the model and effort the user names;
-2. the harness's delegation rule, where the harness has one;
-3. the agent file's frontmatter.
+2. for a reviewer's child subagent, the reviewer's model and effort from the reviewer's handoff ([review.md — Reviewer](review.md#reviewer));
+3. the harness's delegation rule, where the harness has one;
+4. the agent file's frontmatter.
 
 From a harness's delegation rule:
 
 - For a row with an env var, read it in the spawning process's environment; when it is unset or empty, pass the row's fallback.
 - A role or step that two rows claim takes the earlier row.
 
-When a spawn fails on that model, retry as the harness rule says, or without the model where there is none, and report the model that ran.
+When a spawn fails on that model, retry as the harness rule says, or without the model where there is none, and report the model that ran. The reviewer retries a child subagent's failed spawn as the main agent would retry the reviewer's spawn.

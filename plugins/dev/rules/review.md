@@ -10,6 +10,7 @@ Give the reviewer only:
 
 - the review skill and the files that skill links directly;
 - the artifact path, the user's request, and the worktree and refs it needs;
+- the model and effort it runs on, which its child subagents take under [delegation.md — Models](delegation.md#models);
 - for review-code, execute-feature's per-TC report and, outside a review-only request, its round's scratch path ([plan-review-scratch.md](plan-review-scratch.md));
 - for a re-review, the prior findings and the diff of the repair.
 
