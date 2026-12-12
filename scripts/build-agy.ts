@@ -1,6 +1,6 @@
 // Builds dist/dev-agy, the plugin for Antigravity: the common build plus its native manifest, root
-// hooks.json, mapped agent and skill frontmatter, and the delegation-agy rule rendered with each role's
-// and each review skill's model.
+// hooks.json, mapped agent and skill frontmatter, and the delegation-agy rule rendered with each
+// role's model.
 // Usage: node scripts/build-agy.ts [--out <dir>]
 
 import * as fs from "node:fs";
@@ -9,16 +9,11 @@ import { dropHarnessRules, formatRoles, main, SRC, stripClaudeOnly } from "./bui
 
 const AGY_DELEGATION_RULE = "rules/delegation-agy.md";
 
-/** Renders `delegation-agy.md` with the role and review models and `always_on` trigger for Antigravity. */
-const renderAgyDelegationRule = (
-  rulePath: string,
-  models: ReadonlyMap<string, string>,
-  reviews: ReadonlyMap<string, string>,
-): string =>
+/** Renders `delegation-agy.md` with the role models and `always_on` trigger for Antigravity. */
+const renderAgyDelegationRule = (rulePath: string, models: ReadonlyMap<string, string>): string =>
   `---\ntrigger: always_on\n---\n\n${fs
     .readFileSync(rulePath, "utf8")
-    .replace("{{ROLE_MODELS}}", formatRoles(models))
-    .replace("{{REVIEW_MODELS}}", formatRoles(reviews))}`;
+    .replace("{{ROLE_MODELS}}", formatRoles(models))}`;
 
 // Antigravity's native tool for each Claude Code grant, as its plugin import maps them. A grant with
 // no native tool, such as Skill, is dropped: agy surfaces a skill as a read of its SKILL.md.
@@ -97,8 +92,6 @@ const adaptForAgy = (work: string): void => {
     if (next !== text) fs.writeFileSync(file, next);
   }
 
-  // A reviewer runs on its review skill's model (rules/review.md), read before stripping.
-  const reviewModels = new Map<string, string>();
   const skillsDir = path.join(work, "skills");
   for (const entry of fs
     .readdirSync(skillsDir, { withFileTypes: true })
@@ -107,17 +100,12 @@ const adaptForAgy = (work: string): void => {
     const file = path.join(skillsDir, entry.name, "SKILL.md");
     if (!fs.existsSync(file)) continue;
     const text = fs.readFileSync(file, "utf8");
-    const model = entry.name.startsWith("review-") ? agyModel(text) : undefined;
-    if (model !== undefined) reviewModels.set(entry.name, model);
     const next = stripClaudeOnly(text);
     if (next !== text) fs.writeFileSync(file, next);
   }
 
   const delegationRulePath = path.join(work, AGY_DELEGATION_RULE);
-  fs.writeFileSync(
-    delegationRulePath,
-    renderAgyDelegationRule(delegationRulePath, agentModels, reviewModels),
-  );
+  fs.writeFileSync(delegationRulePath, renderAgyDelegationRule(delegationRulePath, agentModels));
 
   const rulesDir = path.join(work, "rules");
   for (const entry of fs.readdirSync(rulesDir, { withFileTypes: true })) {

@@ -1,6 +1,6 @@
 # Changes
 
-After approval only `Status:` and `Tip:` change: the spec is frozen. The user approves by changing `ready` to `approved`, leaving `Spec:` as it is. Only autopilot, through run-stack `--auto-approve`, runs `dev-stack.js autopilot <root>`, which claims the stack in its log, and `dev-stack.js approve`, which sets `auto-approved` and refuses a plan of an unclaimed stack. Execution decides only details that are not design choices, such as names and internal structure.
+After approval only `Status:` and `Tip:` change: the spec is frozen. The user approves by changing `ready` to `approved`, leaving `Spec:` as it is; autopilot approves under [plan.md — Sequence](plan.md#sequence) and [plan-gate.md](plan-gate.md). Execution decides only details that are not design choices, such as names and internal structure.
 
 The gates and `next` block a plan whose spec, or a spec below it, changed since its approval, or whose Status went back below `approved`. A plan is unapproved when its Status is below `approved` and it has no approval since its last reopen.
 

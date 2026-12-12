@@ -23,7 +23,7 @@ Unless the request is review-only, the main agent records each review-system or 
 
 `Spec:` starts as `-` and holds the hash of the document without its `Status:` and `Spec:` lines, line-ending carriage returns, and trailing blank lines. `doc-review` sets it, or resets it to `-` with `needs-changes`; an agent may also reset a draft's `Spec:` to `-`.
 
-A review or approval holds only while `Spec:` equals that hash, so the user approves only a `ready` document whose Spec holds. After approval the document is frozen except for its Status line.
+A review or approval holds only while `Spec:` equals that hash, so the user approves only a `ready` document whose Spec holds. After approval the document is frozen except for its Status line; a needed change to an approved document goes to the user with options and a recommendation.
 
 `node $DEV_LIB/bin/dev-stack.js doc-check <document>` prints the Status and whether Spec holds. It exits 1 when a `ready` or later document's Spec does not hold, or when the header is malformed. These agents run it:
 

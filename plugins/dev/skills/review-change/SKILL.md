@@ -20,7 +20,7 @@ A re-review covers only what [review.md — Rounds](../../rules/review.md#rounds
 
 Where you can start subagents, run each pass, group, and check below in its own fresh child subagent under [review.md — Reviewer](../../rules/review.md#reviewer): the passes or groups in parallel, then the checks in parallel; otherwise run them here, one after another.
 
-Run three passes over the change. With 10 or fewer changed files, untracked files included, give each pass the diff, the changed-file list, the author's intent, and this file.
+Run three passes over the change. With 10 or fewer changed files, untracked files included, give each pass the target's worktree path or PR number and `headRefOid`, the diff, the changed-file list, the author's intent, and this file.
 
 1. **Diff bugs:** read only the diff. Report code that fails to build or parse, and logic that is wrong for every input the changed code can receive.
 2. **Context bugs:** read the changed code with its callers, callees, and the contracts it relies on under [CODING.md — Impact](../../rules/CODING.md#impact). Report security, data-integrity, concurrency, and failure-path defects, a wrong result or crash for a concrete input or state the changed code can receive, and unbounded or repeated work on a production path.
@@ -29,7 +29,7 @@ Run three passes over the change. With 10 or fewer changed files, untracked file
 When the change has more than 10 changed files, untracked files included, split each pass into groups, which replace the whole-change run of each pass:
 
 - A group holds at most 10 related files, such as an interface with its implementations or a resource with its locale variants.
-- Give each group the author's intent, this file, the list of its files, and only the diff hunks and untracked contents of its files.
+- Give each group the target's worktree path or PR number and `headRefOid`, the author's intent, this file, the list of its files, and only the diff hunks and untracked contents of its files.
 
 Each pass, and each group, lists every changed file it was given as `reviewed`, or as `skipped` with its reason. `skipped` applies only to a file with no source of its own to read, such as a binary or a file generated from another changed file. A file `skipped` for any other reason counts as left off the list.
 
@@ -50,7 +50,7 @@ Never report:
 
 Merge candidates that name the same defect at the same `file:line` into one, keeping the evidence of each. Then check each candidate before reporting it:
 
-1. Check each candidate against the code, not against the reasoning that found it; a check's subagent gets only the diff, the author's intent, and the candidate.
+1. Check each candidate against the code, not against the reasoning that found it; give a check's subagent only the target's worktree path or PR number and `headRefOid`, the diff, the author's intent, the candidate, this file, and [review.md](../../rules/review.md).
 2. Confirm that the cited code does what the finding says, and that the failure follows for a concrete input or state. For a project rule, confirm that the rule applies to the file and the change breaks it.
    - For a Unit of work candidate, confirm from the code that no chain of needs under scope.md connects the two named changes, through the change's other changes or, for a PR, the PRs stacked on it. The finding cites one hunk of each change.
 3. Prove runtime behavior with a run where an existing command, such as an affected test with crafted inputs, shows it without changing a file or shared state. For a PR, run it only when the current checkout is at `headRefOid`; otherwise the finding is at most `traced`.

@@ -7,7 +7,7 @@ effort: medium
 
 # /design-system — Architecture Design
 
-Use for changed service boundaries, communication patterns, or cross-system integrations; ordinary features use [design-feature.md](../design-feature/SKILL.md). Assess impact under [CODING.md — Impact](../../rules/CODING.md#impact).
+Use for changed service boundaries, communication patterns, or cross-system integrations; ordinary features use [design-feature.md](../design-feature/SKILL.md). Assess impact under [CODING.md — Impact](../../rules/CODING.md#impact) and keep the design to [design-principles.md](../../rules/design-principles.md).
 
 When the task carries a grill-me brief, take it under [grill-me — Using the brief](../grill-me/SKILL.md#4-using-the-brief). Its Constraints and non-goals go into `Goal and Constraints`, its Outcomes into `SC-n`, and its Definitions into the `SC-n` and `CT-n` that depend on them.
 
@@ -45,4 +45,4 @@ Finish when the recommendation meets the constraints, every contract has an owne
 
 On `NEEDS CHANGES`, revise under [documents.md — Revise](../../rules/documents.md#revise).
 
-[documents.md](../../rules/documents.md) owns approval and freezing; a needed change to an approved document goes to the user with options and a recommendation.
+[documents.md](../../rules/documents.md) owns approval, freezing, and post-approval changes.

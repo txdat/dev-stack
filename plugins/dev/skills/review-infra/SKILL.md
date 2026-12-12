@@ -1,8 +1,8 @@
 ---
 name: review-infra
 description: "Independently review an infra/devops runbook against live state."
-model: sonnet
-effort: high
+model: opus
+effort: medium
 ---
 
 # /review-infra — Review a Runbook
@@ -15,7 +15,7 @@ Validate each `CL-n` claim and `RS-n` resource against live workloads, images, n
 
 `Claim / expected state | Live observation | Source, command, time | MATCH, MISMATCH, MISSING, EXTRA, STALE, or UNVERIFIED | Affected PH-n`
 
-Failed collection is `UNVERIFIED`, never proof of absence. Check the phases against design-infra's ordering and gate rules, especially coexistence and duplicate processing, traffic dependencies, and whether rollback resources survive their promised window. Gates need observable pass and stop conditions: a phase's Prerequisites gate its Commands, and its Verification gates the next phase. Missing evidence that affects execution safety blocks.
+Failed collection is `UNVERIFIED`, never proof of absence. Check the phases against design-infra's ordering and gate rules, especially coexistence and duplicate processing, traffic dependencies, and whether rollback resources survive their promised window. Gates need observable pass and stop conditions: a phase's Prerequisites gate its Commands, and its Verification gates the next phase. Missing evidence that affects execution safety, or an unresolved `OQ-n` blocking a phase, blocks `READY`.
 
 Return `READY` or `NEEDS CHANGES` with findings ranked by severity and the decisive command evidence; a re-review is a delta review under [review.md — Rounds](../../rules/review.md#rounds). The main agent records it under [documents.md — Lifecycle](../../rules/documents.md#lifecycle).
 

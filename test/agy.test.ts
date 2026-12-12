@@ -747,11 +747,6 @@ test("scripts/build-agy.ts builds a valid Antigravity bundle", () => {
   const swarmRule = read(path.join(out, "rules/delegation-agy.md"));
   assert.ok(swarmRule.startsWith("---\ntrigger: always_on\n---\n"));
   assert.doesNotMatch(swarmRule, /\{\{[A-Z_]+\}\}/);
-  // A reviewer runs on its review skill's model and effort (rules/review.md).
-  assert.match(
-    swarmRule,
-    /`review-change`, `review-code`, `review-infra`: `gemini-4-hydrogen-high`; `review-feature`, `review-system`: `gemini-4-neon-medium`/,
-  );
   assert.match(
     swarmRule,
     /`code-reviewer`: `gemini-4-hydrogen-high`; `executor`: `gemini-4-hydrogen-medium`; `inspector`, `plan-reviewer`, `planner`: `gemini-4-neon-medium`/,

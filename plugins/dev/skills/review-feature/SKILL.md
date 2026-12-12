@@ -39,7 +39,8 @@ A finding blocks when the defect is in the contract or design:
 - an invalid PC;
 - an untraced user decision;
 - a refactor in the same plan as a feature or fix, or a refactor plan not below the feature or fix plan that needs it;
-- a plan not safe to merge after the plans below it alone;
+- a plan not safe to merge after the plans below it alone, or changing a file that a sibling plan changes (section 2);
+- a narrower variant that meets the same ACs without adopting it or recording why it falls short (section 2);
 - a plan or stack holding more than one unit of work (section 2);
 - a wrong implementation that every TC accepts;
 - a TC whose test cannot run as the Delivery check in section 2 requires;

@@ -45,7 +45,7 @@ A review has 3 rounds: round 1 and two re-reviews. For a plan, dev-stack.js coun
 
 ## Findings
 
-Preferences and style never block, except that in review-change and review-code a rule quoted from an applicable instruction file blocks ([review-change.md — Blocking](../skills/review-change/SKILL.md#blocking)).
+Preferences and style never block, except that in review-change and review-code a broken rule quoted from an applicable project instruction file blocks.
 
 ## Code review
 
