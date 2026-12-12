@@ -35,7 +35,7 @@ A missing input is supplied before the subagent starts, never guessed; one no so
 
 | Step | Agent, job | Inputs | Delegated | Off-limits | Returns |
 |---|---|---|---|---|---|
-| fix-bug | [inspector](../../agents/inspector.md); fix-bug | report or issue, expected and actual behavior, where it was seen; the brief under [Grill-me brief](#grill-me-brief); that the main agent, not the inspector, decides for the user under [Decisions](decisions.md), so the inspector confirms nothing and returns each open question | fix-bug's scratch, the task's temporary directory | applying a fix, commits, refs, plan worktrees, shared-environment writes | whether it reproduced, mechanism support, the Proposal, regression patch path, each open question with its options, including each deferred brief question the fix relies on |
+| fix-bug | [inspector](../../agents/inspector.md); fix-bug | report or issue, expected and actual behavior, where it was seen; the brief under [Grill-me brief](#grill-me-brief); that the main agent, not the inspector, decides for the user under [Decisions](decisions.md), so the inspector confirms nothing and returns each open question | fix-bug's scratch, the task's temporary directory | applying a fix, commits, refs, plan worktrees, shared-environment writes | whether it reproduced, mechanism support, the Proposal, regression patch path, each evidence or access need, each open question with its options, including each deferred brief question the fix relies on |
 
 ## 1. Triage
 
@@ -80,6 +80,7 @@ On a stop, write a [handoff](../handoff/SKILL.md) recording the input, any brief
 - for a plan-backed run, each stack's root plan path, marking the roots run-stack has not run on, or, before any plan is saved, the planner's open questions with their options;
 - for a direct edit, its Type, edit points and test files, proof commits with their test commands, worktree, branch, any PR, its review-change round, and its open blocking findings with their evidence;
 - for a resume's failed `remove` or `git branch -m`, that step, whether `remove` succeeded, and the route as plan-backed by the user's answer;
+- for a bug stop, each evidence or access need fix-bug returned;
 - for a split input, the issue's `#N`, the undelivered units, and each delivered unit's worktrees, branches, and PRs;
 - after a route switch on resume, any kept `<branch>-direct` branch and any draft PR the direct edit opened.
 
@@ -96,4 +97,4 @@ Report:
 
 List every decision taken for the user in one table for the user to audit, with columns Decision, Options, Why, and Plan. The table lists each `DD-*` whose Choice ends `by autopilot`, from every plan in each stack this run worked on, then each decision recorded only in the report.
 
-Then list what needs the user: each stop's reason, options, and recommendation, with any round such as `3/3` and any `Failed fixes: <n>/<limit>`, and the handoff path. CI follows CORE.md — Work: cite known results or report it unverified.
+Then list what needs the user: each stop's reason, options, and recommendation, with any round such as `3/3` and any `Failed fixes: <n>/<limit>`; each evidence or access need a bug stop asks for; and the handoff path. CI follows CORE.md — Work: cite known results or report it unverified.

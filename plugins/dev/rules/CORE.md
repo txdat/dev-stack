@@ -32,6 +32,8 @@ Never wait on background work, CI, or an agent you did not start. While somethin
 
 After a push or PR, cite known CI results or mark CI unverified. Monitor, retry, or repair CI only when the user asks in the current task, or asked before a handoff; a push, PR, or CI notification is not a request.
 
+Before running a diagnostic check, state how its result would differ between the open hypotheses. Never run a check whose every possible result fits all of them; choose one that tells them apart. When none is reachable, name it and the access it needs.
+
 When a fix fails in a way its assumed cause did not predict, or before a third fix on the same assumed cause, state that cause and run a check whose result would differ if it were false. Base the next fix on the result. The check is not a fix attempt.
 
 Failed fix-and-verify attempts at the same failure count against a limit of three; each grant from the user adds three. When the count reaches the limit, stop and report `Failed fixes: <n>/<limit> — <failure>`, what you tried, what happened, and the evidence or decision you need. Stop sooner when attempts yield no new evidence. Diagnosis that makes no lasting change and other authorized work may continue.
