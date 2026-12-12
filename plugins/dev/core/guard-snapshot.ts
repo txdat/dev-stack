@@ -14,6 +14,7 @@ import {
   isLink,
   lstat,
   P,
+  privateDir,
   readBytes,
   replaceBytes,
   stat,
@@ -48,15 +49,7 @@ const snapDir = (input: HookInput, ctx: GateCtx): string | undefined => {
   if (id === "") return undefined;
   const uid = process.getuid?.() ?? 0;
   const base = `${ctx.env["XDG_RUNTIME_DIR"] || ctx.env["TMPDIR"] || "/tmp"}/dev-gate-check-${uid}`;
-  try {
-    fs.mkdirSync(P(base), { recursive: true, mode: 0o700 });
-    const st = fs.lstatSync(P(base));
-    if (!st.isDirectory() || st.uid !== uid) return undefined;
-    fs.chmodSync(P(base), 0o700);
-  } catch {
-    return undefined;
-  }
-  return `${base}/${id}`;
+  return privateDir(base) ? `${base}/${id}` : undefined;
 };
 
 /**
@@ -279,6 +272,52 @@ const LOG_VERBS = [
 ];
 
 /**
+ * The shape of every line dev-stack.js and dev-check.js write to a stack log, as `renumber` and
+ * `drop` relabel them too; a line a shell call adds in no such shape was written by something
+ * else. A new line format in stack.ts or check.ts needs its pattern here. Tokens stay loose: a
+ * missing Branch logs `at -`, and a forged line in the right shape passes anyway.
+ */
+const AT = "[^ ]+";
+const ROUND = "\\([0-9]+/[0-9]+\\)";
+const LOG_LINE = new RegExp(
+  `^(?:stack: autopilot|${LOG_PREFIX}(?:approve (?:approved|auto-approved) at ${AT}|stop .+ at ${AT}|fix-failed ${ROUND} .*|cleared|reopened|auto-reopened|review [a-z-]+ ${ROUND} at ${AT}|code-review [a-z-]+ ${ROUND} at ${AT}|red pass ${AT} [^ ]* -- .*))$`,
+);
+/** A resume's or reopen's line: the user's alone. */
+const USER_LINE = new RegExp(`${LOG_PREFIX}(?:cleared|reopened)$`);
+
+/**
+ * Removes from log `now` the lines it gained since `old` that `drop` selects, under the log's lock,
+ * keeping every other line in its order. Returns the removed lines and the report's ending.
+ */
+const dropAdded = (
+  old: string,
+  now: string,
+  drop: (line: string) => boolean,
+): { removed: string[]; ending: string } =>
+  withLogLock(now, (locked) => {
+    const left = new Map<string, number>();
+    for (const l of fileRows(old)) left.set(l, (left.get(l) ?? 0) + 1);
+    const removed: string[] = [];
+    const kept = fileRows(now).filter((l) => {
+      const n = left.get(l) ?? 0;
+      if (n > 0) {
+        left.set(l, n - 1);
+        return true;
+      }
+      if (!drop(l)) return true;
+      removed.push(l);
+      return false;
+    });
+    if (removed.length === 0) return { removed, ending: "" };
+    try {
+      replaceBytes(now, kept.map((l) => `${l}\n`).join(""));
+      return { removed, ending: `They were removed.${locked ? "" : UNLOCKED}` };
+    } catch {
+      return { removed, ending: "Could not remove them; tell the user." };
+    }
+  });
+
+/**
  * After a shell call: compares the cwd repository's plans with the snapshot and restores any
  * change only dev-stack, dev-check, or the user may make: a frozen or published plan changed,
  * moved, or deleted, an approved plan back below approved, a plan moved or deleted while the stack
@@ -384,18 +423,27 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
   const all = uniqSorted([...planFiles(files, 2), ...planFiles(base, 2)]);
 
   // Stack logs first: a lost stop or review line acts as the user's resume. A resume or reopen
-  // line is the user's alone, refused before the call, but the user may run one from outside it.
+  // line is the user's alone, refused before the call, but the user may run one from outside it, so
+  // one gained is kept and reported: removing it would undo the user's reopen and the revision after
+  // it. A line no dev CLI writes is removed.
   for (const rel of all) {
     if (!rel.endsWith("/log")) continue;
     const old = `${files}/${rel}`;
     const now = `${base}/${rel}`;
-    const user = /^pr[1-9][0-9]*: (cleared|reopened)$/;
     const [before, after] = [fileRows(old), fileRows(now)];
-    if (count(after, user) > count(before, user))
+    if (count(after, USER_LINE) > count(before, USER_LINE))
       notes.push(
         `${now}: it gained a resume or reopen line while the command ran. Only the user's dev-stack.js writes one, and the check cannot tell it from a forged one; the user confirms it was theirs; otherwise the user restores the plan and its log from before the command.`,
       );
-    if (LOG_VERBS.some((re) => count(after, re) < count(before, re)))
+    // Checked first without the lock, so a log with no such line never waits on it.
+    if (isFile(now) && after.some((l) => !LOG_LINE.test(l))) {
+      const { removed, ending } = dropAdded(old, now, (l) => !LOG_LINE.test(l));
+      if (removed.length > 0)
+        msgs.push(
+          `${now}: it gained lines no dev CLI writes while the command ran: ${removed.join(" | ")}. ${ending}`,
+        );
+    }
+    if (LOG_VERBS.some((re) => count(fileRows(now), re) < count(before, re)))
       msgs.push(
         `${now}: it lost a line only dev-stack.js or dev-check.js writes. ${restoreLines(old, now)}`,
       );
@@ -467,6 +515,8 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
     if (frozen) {
       if (!hasNew) why = `it is '${os}' and was moved or deleted`;
       else if (os === "published") why = "it is published and changed";
+      else if (ns === "published" && !(os === "reviewed" && lib.passedAtTip(old)))
+        why = `its Status was set to published from '${os}'; it becomes published only from reviewed with a logged review-code pass at its Tip, set by dev-publish.js`;
       else if (ns === "approved" && os !== "approved")
         why = "its Status was set to approved, which only the user sets";
       else if (ns === "auto-approved" && os !== "auto-approved")

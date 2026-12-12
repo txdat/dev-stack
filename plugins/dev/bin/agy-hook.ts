@@ -14,9 +14,14 @@ import { gateCheck, isPhaseCall } from "../core/gate-check.ts";
 import { type HookInput, type Json, member, str } from "../core/hook-input.ts";
 import { planMentions } from "../core/plan-lib.ts";
 import { serialCheck } from "../core/serial-check.ts";
-import { skillFromPath, skillReadBlock } from "../core/skill-read.ts";
+import {
+  shellSkillRead,
+  skillFromPath,
+  skillReadBlock,
+  unresolvedReadBlock,
+} from "../core/skill-read.ts";
 import { stackCommand } from "../core/stack-command.ts";
-import { readBytes } from "../core/sys.ts";
+import { privateDir, readBytes } from "../core/sys.ts";
 import { COMMANDS, RULE_FILES, rulesText } from "../hooks/commands.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -34,12 +39,8 @@ const noticeFile = (conversationId: string): string | undefined => {
     process.env["XDG_RUNTIME_DIR"] || process.env["TMPDIR"] || os.tmpdir(),
     `dev-agy-notices-${uid}`,
   );
-  try {
-    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-    return path.join(dir, `${safe}.txt`);
-  } catch {
-    return undefined;
-  }
+  // A notice is injected as a system message, so only a directory this user owns is trusted.
+  return privateDir(b(dir)) ? path.join(dir, `${safe}.txt`) : undefined;
 };
 
 const pushNotice = (conversationId: string, text: string): void => {
@@ -118,6 +119,29 @@ const parseStackCommand = (text: string): { name: string; args: string } | undef
 const jsonText = (v: Json | undefined): string | undefined =>
   typeof v === "string" ? v : undefined;
 
+/** A shell command that reaches a gated phase's skill in a form the gate cannot resolve. */
+class UnresolvedRead extends Error {}
+
+/**
+ * The Skill call a read of skill `slug` stands for, its text the model's latest message when that
+ * names a plan, else the user's latest input.
+ */
+const skillCall = (
+  base: HookInput,
+  raw: HookInput,
+  call: Json | undefined,
+  slug: string,
+): HookInput => {
+  const assistant =
+    jsonText(raw["lastAssistantMessage"]) ??
+    jsonText(raw["assistantMessage"]) ??
+    jsonText(member(call, "message")) ??
+    "";
+  const user = jsonText(raw["lastUserInput"]) ?? "";
+  const text = planMentions(b(assistant)).length > 0 ? assistant : user;
+  return { ...base, tool_name: "Skill", tool_input: { skill: `dev:${slug}`, arguments: text } };
+};
+
 /**
  * Converts an Antigravity PreToolUse/PostToolUse payload into the Claude-shaped HookInput. Its
  * values stay UTF-8 text, as Claude Code's are; converting them to bytes here would encode
@@ -134,11 +158,20 @@ const toHookInput = (raw: HookInput, event: string): HookInput | undefined => {
   };
 
   if (name === "run_command") {
-    return {
-      ...base,
-      tool_name: "Bash",
-      tool_input: { command: jsonText(member(args, "CommandLine")) ?? "" },
-    };
+    const command = jsonText(member(args, "CommandLine")) ?? "";
+    if (event === "PreToolUse") {
+      // A shell read of a phase's SKILL.md loads it as read_file does, so it is gated the same way.
+      const cwd = jsonText(raw["cwd"]) || process.cwd();
+      const read = shellSkillRead(command, {
+        cwd: path.resolve(cwd, jsonText(member(args, "Cwd")) ?? ""),
+        roots: [pluginRoot(process.env)],
+        home: process.env["HOME"] ?? "",
+      });
+      if (read !== undefined && "unresolved" in read)
+        throw new UnresolvedRead(unresolvedReadBlock(read.unresolved, pluginRoot(process.env)));
+      if (read !== undefined) return skillCall(base, raw, call, read.slug);
+    }
+    return { ...base, tool_name: "Bash", tool_input: { command } };
   }
   if (event !== "PreToolUse") return undefined;
 
@@ -199,21 +232,7 @@ const toHookInput = (raw: HookInput, event: string): HookInput | undefined => {
       ? skillFromPath(canonical) || skillFromPath(resolved)
       : "";
     if (slug === "") return undefined;
-    const assistant =
-      jsonText(raw["lastAssistantMessage"]) ??
-      jsonText(raw["assistantMessage"]) ??
-      jsonText(member(call, "message")) ??
-      "";
-    const user = jsonText(raw["lastUserInput"]) ?? "";
-    const text = planMentions(b(assistant)).length > 0 ? assistant : user;
-    return {
-      ...base,
-      tool_name: "Skill",
-      tool_input: {
-        skill: `dev:${slug}`,
-        arguments: text,
-      },
-    };
+    return skillCall(base, raw, call, slug);
   }
   return undefined;
 };
@@ -308,13 +327,23 @@ const run = (raw: HookInput): void => {
       writeJson({ decision: "deny", reason: utf8(serial) });
       return;
     }
-    const reason = skillReadBlock(mapped, ctx);
+    // Antigravity may not send the message that issued the call; then the text is the user's input.
+    const issuer = [
+      raw["lastAssistantMessage"],
+      raw["assistantMessage"],
+      member(raw["toolCall"], "message"),
+    ].some((v) => typeof v === "string");
+    const reason = skillReadBlock(mapped, ctx, issuer);
     if (reason !== undefined) {
       writeJson({ decision: "deny", reason: utf8(reason) });
       return;
     }
     writeJson({ decision: "allow" });
   } catch (e) {
+    if (e instanceof UnresolvedRead) {
+      writeJson({ decision: "deny", reason: e.message });
+      return;
+    }
     const why = e instanceof Error ? e.message : String(e);
     const callName = str(member(raw["toolCall"], "name")) ?? "";
     if ((mapped !== undefined && isPhaseCall(mapped)) || callName === "read_file") {

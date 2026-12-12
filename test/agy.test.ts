@@ -125,6 +125,33 @@ test("PreToolUse passes non-ASCII edit text to the record guard as written", () 
   assert.match(String(relative["reason"]), /frozen/);
 });
 
+test("PreToolUse gates run_command reads of a phase's SKILL.md, however written", () => {
+  const dir = repo(tmp("dev-agy-shell-read"));
+  const skillDir = path.join(PLUGIN, "skills/review-code");
+  const run = (command: string, args: Record<string, string> = {}) =>
+    runHook({
+      hookEventName: "PreToolUse",
+      cwd: dir,
+      lastUserInput: "review code please",
+      toolCall: { id: "sh", name: "run_command", args: { CommandLine: command, ...args } },
+    });
+  for (const [cmd, args] of [
+    [`cat ${skillDir}/SKILL.md`, {}],
+    [`cd ${skillDir} && cat SKILL.md`, {}],
+    [`cat ${skillDir}/SKILL.m?`, {}],
+    ["cat SKILL.md", { Cwd: skillDir }],
+  ] as const) {
+    const out = run(cmd, args);
+    assert.equal(out["decision"], "deny", cmd);
+    assert.match(String(out["reason"]), /review-code operates on a plan and none was named/, cmd);
+  }
+  const unresolved = run(`ls ${skillDir}`);
+  assert.equal(unresolved["decision"], "deny");
+  assert.match(String(unresolved["reason"]), /in a form the phase gate cannot resolve/);
+  for (const cmd of [`cat ${PLUGIN}/skills/explore/SKILL.md`, "git status", `ls ${PLUGIN}/skills`])
+    assert.equal(run(cmd)["decision"], "allow", cmd);
+});
+
 test("PreToolUse gates read_file on gated dev skills and allows ungated skills", () => {
   const dir = repo(tmp("dev-agy-skill"));
   const deny = runHook({
@@ -318,6 +345,20 @@ test("PreToolUse allows read_file on gated SKILL.md when autopilot/run-stack del
     },
   });
   assert.equal(out["decision"], "allow", JSON.stringify(out));
+  // When Antigravity sends the message that issued the read, that message must name the plan.
+  const issued = runHook({
+    hookEventName: "PreToolUse",
+    cwd: dir,
+    lastUserInput: "/dev:autopilot issue 37088",
+    lastAssistantMessage: "Next phase.",
+    toolCall: {
+      id: "s3b",
+      name: "read_file",
+      args: { Path: path.join(PLUGIN, "skills/review-feature/SKILL.md") },
+    },
+  });
+  assert.equal(issued["decision"], "deny", JSON.stringify(issued));
+  assert.match(String(issued["reason"]), /Starting review-feature on/);
 
   // Multi-plan / multi-stack: lastUserInput names pr1.spec.md while another plan is runnable,
   // or invokes bare run-stack / autopilot when a runnable plan exists.

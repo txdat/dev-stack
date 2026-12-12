@@ -1,15 +1,41 @@
 // Before a shell command: refuses one that runs a test runner listed in SERIAL_FLAG without that
-// runner's serial flag, as ../rules/CODING.md#tests requires. Each simple-command segment is
-// tokenized to its invoked command (skipping env assignments and wrapper commands such as npx,
-// pnpm exec, or bash -c), so non-execution mentions such as git commit messages, cat, or grep
-// pass. Unreadable input passes.
+// runner's serial flag or an equivalent form, as ../rules/CODING.md#tests requires. Each
+// simple-command segment is tokenized to its invoked command (skipping env assignments and wrapper
+// commands such as npx, pnpm exec, nice, xargs, or bash -c), so non-execution mentions such as git
+// commit messages, cat, or grep pass. Heredoc bodies are data and are skipped, unless the heredoc
+// feeds a shell. Unreadable input passes.
 
 import { type HookInput, member, str } from "./hook-input.ts";
 
-/** A command that runs a runner must pass its serial flag. */
-const SERIAL_FLAG: readonly (readonly [string, string])[] = [
-  ["jest", "--runInBand"],
-  ["vitest", "--no-file-parallelism"],
+/** Whether `args` pass `flag` as a word, optionally with `=value`. */
+const hasWord = (args: string, flag: string): boolean =>
+  new RegExp(`(^|[^A-Za-z0-9_-])${flag}([^A-Za-z0-9_-]|$)`).test(args);
+
+/** A command that runs a runner must pass its serial flag or an equivalent form. */
+const SERIAL_FLAG: readonly (readonly [
+  runner: string,
+  flag: string,
+  serial: (args: string[]) => boolean,
+])[] = [
+  [
+    "jest",
+    "--runInBand",
+    (args) =>
+      hasWord(args.join(" "), "--runInBand") ||
+      args.some(
+        (a, k) =>
+          a === "-i" ||
+          a === "--maxWorkers=1" ||
+          a === "-w=1" ||
+          ((a === "--maxWorkers" || a === "-w") && args[k + 1] === "1"),
+      ),
+  ],
+  [
+    "vitest",
+    "--no-file-parallelism",
+    (args) =>
+      hasWord(args.join(" "), "--no-file-parallelism") || args.includes("--fileParallelism=false"),
+  ],
 ];
 
 /** Shell executables whose `-c` (or combined short flag ending in `c`) runs a command string. */
@@ -48,6 +74,8 @@ const WRAPPERS = new Set([
   "command",
   "nohup",
   "sudo",
+  "nice",
+  "xargs",
   ...SHELL_WRAPPERS,
 ]);
 
@@ -60,8 +88,6 @@ const COMMON_FLAGS_WITH_ARG = new Set([
   "-F",
   "--prefix",
   "--workspace",
-  "-u",
-  "-p",
   "--package",
   "--require",
   "--import",
@@ -73,20 +99,24 @@ const COMMON_FLAGS_WITH_ARG = new Set([
  * A package manager's entry also applies after its subcommands, as in `npm exec -w <pkg>`.
  */
 const WRAPPER_FLAGS_WITH_ARG: Readonly<Record<string, ReadonlySet<string>>> = {
-  npm: new Set(["-w"]),
-  npx: new Set(["-w"]),
+  npm: new Set(["-w", "-p"]),
+  npx: new Set(["-w", "-p"]),
+  pnpm: new Set(["-p"]),
+  pnpx: new Set(["-p"]),
+  yarn: new Set(["-p"]),
+  bun: new Set(["-p"]),
+  bunx: new Set(["-p"]),
   node: new Set(["-r", "--env-file", "--env-file-if-exists"]),
-  sudo: new Set(["-g"]),
+  sudo: new Set(["-g", "-u"]),
+  env: new Set(["-u"]),
+  nice: new Set(["-n", "--adjustment"]),
+  xargs: new Set(["-I", "-n", "-P", "-L", "-d", "-E", "-s", "-a", "-J", "-R", "-S"]),
   bash: new Set(["--rcfile", "--init-file"]),
   timeout: new Set(["-k", "-s"]),
 };
 
 /** Package managers whose flags stay in effect after their subcommands (`exec`, `run`, `dlx`). */
 const PACKAGE_MANAGERS = new Set(["npm", "npx", "pnpm", "pnpx", "yarn", "bun", "bunx"]);
-
-/** A word: not preceded or followed by a letter, digit, _, or -. */
-const hasWord = (cmd: string, word: string): boolean =>
-  new RegExp(`(^|[^A-Za-z0-9_-])${word}([^A-Za-z0-9_-]|$)`).test(cmd);
 
 /** Removes shell quoting and unquoted backslash escapes from one token. */
 const unquote = (token: string): string => {
@@ -114,6 +144,105 @@ const unquote = (token: string): string => {
       out += token[++i] as string;
       continue;
     }
+    out += ch;
+  }
+  return out;
+};
+
+/** A heredoc line whose command is a shell: its body runs as commands. */
+const FEEDS_SHELL = /(^|[ \t;|&(/])(?:bash|sh|zsh|dash|ksh)(?=[ \t;|&)]|$)/;
+
+/**
+ * Drops heredoc bodies (and their delimiter lines), which are data, except those whose line names a
+ * shell, which run as commands. Tracks quotes and `$(...)` so a heredoc inside `"$(cat <<'EOF'` counts.
+ */
+export const stripHeredocs = (src: string, feeds: RegExp = FEEDS_SHELL): string => {
+  if (!src.includes("<<")) return src;
+  const stack: ("cmd" | "sub" | "dq" | "sq")[] = ["cmd"];
+  const pending: { delim: string; dash: boolean; keep: boolean }[] = [];
+  let out = "";
+  let lineStart = 0;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i] as string;
+    const top = stack[stack.length - 1];
+    if (top === "sq") {
+      if (ch === "'") stack.pop();
+      out += ch;
+      continue;
+    }
+    if (ch === "\\" && i + 1 < src.length) {
+      out += ch + (src[++i] as string);
+      continue;
+    }
+    if (top === "dq") {
+      if (ch === '"') stack.pop();
+      else if (ch === "$" && src[i + 1] === "(") {
+        stack.push("sub");
+        out += "$(";
+        i++;
+        continue;
+      }
+      out += ch;
+      continue;
+    }
+    if (ch === "'") stack.push("sq");
+    else if (ch === '"') stack.push("dq");
+    else if (ch === "$" && src[i + 1] === "(") {
+      stack.push("sub");
+      out += "$(";
+      i++;
+      continue;
+    } else if (ch === "(") stack.push("sub");
+    else if (ch === ")" && top === "sub") stack.pop();
+    else if (ch === "#" && /[ \t\r\n;|&(]/.test(src[i - 1] ?? "\n")) {
+      while (i + 1 < src.length && src[i + 1] !== "\n") i++;
+      continue;
+    } else if (ch === "<" && src[i + 1] === "<" && src[i + 2] !== "<" && src[i - 1] !== "<") {
+      let j = i + 2;
+      const dash = src[j] === "-";
+      if (dash) j++;
+      while (src[j] === " " || src[j] === "\t") j++;
+      const wordStart = j;
+      let q = "";
+      while (j < src.length) {
+        const c = src[j] as string;
+        if (q !== "") {
+          if (c === q) q = "";
+        } else if (c === "'" || c === '"') q = c;
+        else if (c === "\\") j++;
+        else if (/[ \t\r\n;|&()<>]/.test(c)) break;
+        j++;
+      }
+      const lineEnd = src.indexOf("\n", i);
+      const line = src.slice(lineStart, lineEnd < 0 ? src.length : lineEnd);
+      pending.push({
+        delim: unquote(src.slice(wordStart, j)),
+        dash,
+        keep: feeds.test(line),
+      });
+      out += src.slice(i, j);
+      i = j - 1;
+      continue;
+    } else if (ch === "\n" && pending.length > 0) {
+      out += ch;
+      let pos = i + 1;
+      for (const h of pending) {
+        while (pos < src.length) {
+          let nl = src.indexOf("\n", pos);
+          if (nl < 0) nl = src.length;
+          const text = src.slice(pos, nl);
+          pos = nl + 1;
+          const done = (h.dash ? text.replace(/^\t+/, "") : text) === h.delim;
+          if (h.keep && !done) out += `${text}\n`;
+          if (done) break;
+        }
+      }
+      pending.length = 0;
+      i = pos - 1;
+      lineStart = pos;
+      continue;
+    }
+    if (ch === "\n") lineStart = i + 1;
     out += ch;
   }
   return out;
@@ -287,8 +416,9 @@ const REDIR_OP = /^(?:[0-9]*(?:<<<|<<?-?|>>?|<>|>&|<&)|&>>?)$/;
  * Checks one shell command string (recursing into `sh -c` / `bash -c` arguments) and returns the
  * first refusal reason, or undefined when every runner invocation carries its serial flag.
  */
-const checkCommand = (cmd: string, depth = 0): string | undefined => {
+const checkCommand = (source: string, depth = 0): string | undefined => {
   if (depth > 3) return undefined;
+  const cmd = stripHeredocs(source);
   for (const sub of commandSubs(cmd)) {
     const inner = checkCommand(sub, depth + 1);
     if (inner !== undefined) return inner;
@@ -359,8 +489,9 @@ const checkCommand = (cmd: string, depth = 0): string | undefined => {
           i++;
         continue;
       }
-      for (const [runner, flag] of SERIAL_FLAG) {
-        if (matchesRunner(tok, runner) && !hasWord(seg, flag))
+      const args = tokens.slice(i + 1).map(unquote);
+      for (const [runner, flag, serial] of SERIAL_FLAG) {
+        if (matchesRunner(tok, runner) && !serial(args))
           return `This command names ${runner} without ${flag}. Run tests serially (rules/CODING.md#tests): add ${flag}, after -- for npm (npm test -- ${flag}).`;
       }
       break;

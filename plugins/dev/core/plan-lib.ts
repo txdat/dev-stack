@@ -448,8 +448,10 @@ export class PlanLib {
   }
 
   /** The Tip SHA review-code recorded on a `reviewed` plan; "" otherwise. */
+  /** A reviewed plan's Tip when it is a hex SHA, full or abbreviated, else "": Git never reads it as an option or a ref name. */
   greenOf(plan: string): string {
-    return this.status(plan) === "reviewed" ? this.fieldOr(plan, "Tip") : "";
+    const tip = this.status(plan) === "reviewed" ? this.fieldOr(plan, "Tip") : "";
+    return /^[0-9a-f]{7,64}$/.test(tip) ? tip : "";
   }
 
   isPublished(plan: string): boolean {

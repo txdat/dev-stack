@@ -30,14 +30,16 @@ import { inject, messageText } from "./api.ts";
 
 export { inject };
 
+import { gatePhaseLoad, type PhaseEntry } from "../core/adapter.ts";
+import { utf8 } from "../core/bytes.ts";
 import {
   bashPostCall,
   check,
   failedClosed,
+  gateCtx,
   gatedPhase,
   planText,
   serialDeny,
-  skillCall,
   toolCall,
   typedPhase,
 } from "./gate.ts";
@@ -98,8 +100,11 @@ const rules = (): string => {
   return full;
 };
 
-/** What the latest user and assistant messages said, for the gate's plan resolution. */
-type Seen = { user: string; assistant: string };
+/**
+ * What the latest user and assistant messages said, for the gate's plan resolution, and the latest
+ * phase entered, so loading it again mid-phase continues it.
+ */
+type Seen = { user: string; assistant: string; phase?: PhaseEntry };
 const seen = new WeakMap<Session, Seen>();
 
 const seenOf = (session: Session): Seen => {
@@ -136,26 +141,31 @@ const gateSkill = (ctx: DshContext, exec: ToolExecution): PreToolDecision | unde
   const phase = gatedPhase(name);
   if (phase === "") return undefined;
   const agent = exec.agent;
-  if (agent === undefined) return undefined;
+  // Without the agent there is no session to read the plan or directory from: the load blocks.
+  if (agent === undefined)
+    return {
+      kind: "deny",
+      reason: refusal(`/${phase}`, failedClosed("the call carries no agent session")),
+    };
   const state = seenOf(agent.session);
-  const hint = planText(state.assistant, state.user);
-  const verdict = check(
-    skillCall(phase, hint, exec.callId),
-    ctx.workingDirectory.get(agent.session),
-  );
-  if (verdict === undefined) return undefined;
-  if ("block" in verdict) return { kind: "deny", reason: refusal(`/${phase}`, verdict.block) };
-  if ("error" in verdict)
-    return { kind: "deny", reason: refusal(`/${phase}`, failedClosed(verdict.error)) };
+  const text = planText(state.assistant, state.user);
+  const cwd = ctx.workingDirectory.get(agent.session);
+  const v = gatePhaseLoad(phase, text, exec.callId, state.phase, true, gateCtx(cwd));
+  if ("block" in v) return { kind: "deny", reason: refusal(`/${phase}`, utf8(v.block)) };
+  state.phase = v.entry;
   return undefined;
 };
 
 /** The record guard, the serial-test check, and the post check, on the three mutator tools. */
 const gateMutator = (ctx: DshContext, exec: ToolExecution): PreToolDecision | undefined => {
-  const agent = exec.agent;
-  if (agent === undefined) return undefined;
   const tool = exec.name;
   if (tool !== "bash" && tool !== "write" && tool !== "edit") return undefined;
+  const agent = exec.agent;
+  if (agent === undefined) {
+    // The guards fail open, but visibly: with no session there is no directory to check.
+    process.stderr.write(`[dev] ${tool} ran unguarded: the call carries no agent session\n`);
+    return undefined;
+  }
   const cwd = ctx.workingDirectory.get(agent.session);
   if (tool === "bash") {
     let serial: string | undefined;
@@ -175,21 +185,30 @@ const gateMutator = (ctx: DshContext, exec: ToolExecution): PreToolDecision | un
   return undefined;
 };
 
-/** A typed gated phase the gate refuses: the turn ends blocked rather than load it ungated. */
-const typedGate = (ctx: DshContext, messages: readonly Message[], agent: Session): string =>
-  (() => {
-    for (const message of messages) {
-      const text = messageText(message);
-      const phase = typedPhase(text);
-      if (phase === "") continue;
-      const verdict = check(
-        { hook_event_name: "UserPromptSubmit", prompt: text },
-        ctx.workingDirectory.get(agent),
-      );
-      if (verdict !== undefined) return phase;
-    }
-    return "";
-  })();
+/**
+ * The refusal of a typed gated phase the gate refuses, or "" to pass: the turn ends blocked rather
+ * than load it ungated.
+ */
+const typedGate = (ctx: DshContext, messages: readonly Message[], agent: Session): string => {
+  for (const message of messages) {
+    const text = messageText(message);
+    const phase = typedPhase(text);
+    if (phase === "") continue;
+    const verdict = check(
+      { hook_event_name: "UserPromptSubmit", prompt: text },
+      ctx.workingDirectory.get(agent),
+    );
+    if (verdict === undefined) continue;
+    const why =
+      "block" in verdict
+        ? utf8(verdict.block)
+        : "error" in verdict
+          ? failedClosed(verdict.error)
+          : utf8(verdict.postBlock);
+    return refusal(`/${phase}`, why);
+  }
+  return "";
+};
 
 /**
  * Registers the plugin on `ctx`: one prompt section, every skill, every /dev-stack-* command, and
@@ -240,7 +259,11 @@ export function apply(ctx: DshContext): void {
     if (decision.kind !== "enter") return decision;
     // A typed gated phase: the harness injects the skill without the skill tool, so refusing the
     // turn is the only verdict that keeps it unloaded.
-    return typedGate(ctx, decision.messages, agent.session) === "" ? decision : { kind: "reject" };
+    const refused = typedGate(ctx, decision.messages, agent.session);
+    if (refused === "") return decision;
+    // DSH's reject carries no reason, so the refusal reaches the session as a note first.
+    agent.inject(note(refused));
+    return { kind: "reject" };
   });
 
   ctx.on("tools/pre-execute", async (exec, next) => {

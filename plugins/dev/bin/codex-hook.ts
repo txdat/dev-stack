@@ -17,16 +17,16 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { asciiLower, b, utf8 } from "../core/bytes.ts";
+import { b, utf8 } from "../core/bytes.ts";
 import { processCtx } from "../core/cli.ts";
 import { gateCheck, isPhaseCall } from "../core/gate-check.ts";
 import { type GateCtx, type HookInput, type Json, member } from "../core/hook-input.ts";
 import { patchBlock } from "../core/patch.ts";
 import { planMentions } from "../core/plan-lib.ts";
 import { serialCheck } from "../core/serial-check.ts";
-import { skillFromPath, skillReadBlock } from "../core/skill-read.ts";
+import { shellSkillRead, skillReadBlock, unresolvedReadBlock } from "../core/skill-read.ts";
 import { stackCommand } from "../core/stack-command.ts";
-import { COMMANDS, GATED_PHASES, RULE_FILES, rulesText } from "../hooks/commands.ts";
+import { COMMANDS, RULE_FILES, rulesText } from "../hooks/commands.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 /** The delegation rule Codex loads with the shared rules; scripts/build-codex.ts renders it. */
@@ -156,70 +156,34 @@ const promptText = (prompt: string): string => {
   return first === undefined ? prompt : asCommand(first, prompt);
 };
 
-const real = (p: string): string => {
-  try {
-    return fs.realpathSync(p);
-  } catch {
-    return path.resolve(p);
-  }
-};
-
-/** Expands plugin and home prefixes that shell commands use to name files. */
-const expandPath = (file: string): string => {
-  const root = pluginRoot();
-  if (/^\$(?:DEV_LIB|\{DEV_LIB\}|PLUGIN_ROOT|\{PLUGIN_ROOT\})\//.test(file))
-    return file.replace(/^\$(?:DEV_LIB|\{DEV_LIB\}|PLUGIN_ROOT|\{PLUGIN_ROOT\})/, root);
-  const home = process.env["HOME"] ?? "";
-  if (home !== "" && /^(?:~|\$HOME|\$\{HOME\})\//.test(file))
-    return file.replace(/^(?:~|\$HOME|\$\{HOME\})/, home);
-  return file;
-};
-
-/**
- * The canonical plugin-local path of `file` if it resolves inside the plugin's install root, or ""
- * otherwise.
- */
-const pluginPath = (file: string, cwd: string): string => {
-  const resolved = path.resolve(cwd, expandPath(file));
-  const canonical = real(resolved);
-  for (const r of new Set([path.resolve(pluginRoot()), real(pluginRoot())])) {
-    for (const t of new Set([canonical, resolved])) {
-      const rel = path.relative(r, t);
-      if (rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel)) return t;
-    }
-  }
-  return "";
-};
-
 /**
  * The Skill call a shell command that reads this plugin's SKILL.md stands for, its text the
- * model's latest message when that names a plan, else the user's latest prompt; undefined for any
- * other command. Codex reads files only through its shell, so such a read loads the skill; a skill
- * file elsewhere, such as this repository's sources, is no skill load.
+ * model's latest message when that names a plan, else the user's latest prompt; a refusal for a
+ * command that reaches a gated phase's skill in a form shellSkillRead cannot resolve; undefined for
+ * any other command. Codex reads files only through its shell, so such a read loads the skill.
  */
-const skillRead = (input: HookInput, command: string, cwd: string): HookInput | undefined => {
-  let slug = "";
-  for (const m of command.matchAll(/[^ \t\r\n;|&<>()]+/g)) {
-    const clean = m[0].replace(/['"`]/g, "");
-    if (clean === "") continue;
-    const target = pluginPath(clean, cwd);
-    if (target === "") continue;
-    const found = skillFromPath(target);
-    if (found === "") continue;
-    if (GATED_PHASES.includes(asciiLower(found))) {
-      slug = found;
-      break;
-    }
-    if (slug === "") slug = found;
-  }
-  if (slug === "") return undefined;
+const skillRead = (
+  input: HookInput,
+  command: string,
+  cwd: string,
+): { call: HookInput } | { refuse: string } | undefined => {
+  const workdir = text(member(input["tool_input"], "workdir"));
+  const read = shellSkillRead(command, {
+    cwd: path.resolve(cwd, workdir),
+    roots: [pluginRoot()],
+    home: process.env["HOME"] ?? "",
+  });
+  if (read === undefined) return undefined;
+  if ("unresolved" in read) return { refuse: unresolvedReadBlock(read.unresolved, pluginRoot()) };
   const { assistant, user } = latestMessages(text(input["transcript_path"]));
   const said = planMentions(b(assistant)).length > 0 ? assistant : promptText(user);
   return {
-    hook_event_name: "PreToolUse",
-    tool_name: "Skill",
-    tool_use_id: text(input["tool_use_id"]),
-    tool_input: { skill: `dev:${slug}`, arguments: said },
+    call: {
+      hook_event_name: "PreToolUse",
+      tool_name: "Skill",
+      tool_use_id: text(input["tool_use_id"]),
+      tool_input: { skill: `dev:${read.slug}`, arguments: said },
+    },
   };
 };
 
@@ -274,22 +238,22 @@ const preTool = (input: HookInput, ctx: GateCtx, cwd: string): void => {
     deny(utf8(serial));
     return;
   }
-  const read = skillRead(input, text(member(input["tool_input"], "command")), cwd);
-  if (read !== undefined) {
-    let reason: string | undefined;
-    try {
-      reason = skillReadBlock(read, ctx);
-    } catch (e) {
-      if (!isPhaseCall(read)) throw e;
-      const why = e instanceof Error ? e.message : String(e);
-      reason = b(
-        `codex-hook.js failed (${why}) before reaching a verdict; this blocks rather than passing.`,
-      );
+  // Mapping the read is part of the phase gate, so its own error refuses too.
+  let reason: string | undefined;
+  try {
+    const read = skillRead(input, text(member(input["tool_input"], "command")), cwd);
+    if (read !== undefined && "refuse" in read) reason = read.refuse;
+    else if (read !== undefined) {
+      const block = skillReadBlock(read.call, ctx, true);
+      if (block !== undefined) reason = utf8(block);
     }
-    if (reason !== undefined) {
-      deny(utf8(reason));
-      return;
-    }
+  } catch (e) {
+    const why = e instanceof Error ? e.message : String(e);
+    reason = `codex-hook.js failed (${why}) before reaching a verdict; this blocks rather than passing.`;
+  }
+  if (reason !== undefined) {
+    deny(reason);
+    return;
   }
   const result = gateCheck(input, ctx);
   if (result && "block" in result) deny(utf8(result.block));

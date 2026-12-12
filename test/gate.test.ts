@@ -1979,9 +1979,13 @@ test("record guard: Bash, Edit, and Write calls", () => {
     "a quoted dev CLI path after cd is no log write",
   );
   blocks(
-    bashGuard(`bun ${PLUGIN}/bin/dev-stack.ts next ${P}; cat ${LOG}`),
+    bashGuard(`bun ${PLUGIN}/bin/dev-stack.ts next ${P} ${LOG}`),
     logOnly,
     "a dev CLI under bun is any script",
+  );
+  passes(
+    bashGuard(`bun ${PLUGIN}/bin/dev-stack.ts next ${P}; cat ${LOG}`),
+    "a script in one segment and a log read in another is no log write",
   );
   // Only this plugin's own bin/ is trusted: a lookalike name or a copy elsewhere is any script.
   const fake = fs.mkdtempSync(`${TMP}/fakebin.`);
@@ -2110,6 +2114,192 @@ test("record guard: Bash, Edit, and Write calls", () => {
   );
 });
 
+test("record guard: quoting, runners, keywords, and an earlier cd never hide a user verb or a log write", () => {
+  useRepo();
+  writePlan(P, "planning");
+  const D = path.dirname(P);
+  const userOnly = "is the user's alone";
+  const logOnly = "written only by dev-stack.js";
+  for (const cmd of [
+    `node $DEV_LIB/bin/dev-stack.js re''sume ${P}`,
+    `node $DEV_LIB/bin/dev-stack.js \\resume ${P}`,
+    `timeout 60 node $DEV_LIB/bin/dev-stack.js resume ${P}`,
+    `nice -n 5 dev-stack.js reopen ${P}`,
+    `echo ${P} | xargs dev-stack.js resume`,
+    `if true; then dev-stack.js resume ${P}; fi`,
+    `! dev-stack.js resume ${P}`,
+    `x=$(dev-stack.js reopen ${P})`,
+    `"dev-stack.js" "resume" ${P}`,
+  ])
+    blocks(bashGuard(cmd), userOnly, cmd);
+  for (const cmd of [
+    `cd ${D} && echo hi >> log`,
+    `cd ${PD} && cd 12_gate && echo hi > log`,
+    `echo hi >> ${D}/lo''g`,
+    `echo hi >> ${D}/l\\og`,
+    `cd ${D}; rm -f log`,
+    `cd ${D} && sed -i /x/d lo''g`,
+    `tee -a "${D}/log" < /dev/null`,
+  ])
+    blocks(bashGuard(cmd), logOnly, cmd);
+  for (const cmd of [
+    `cat ${D}/log && rm -f /tmp/x`,
+    `tail ${D}/log; git -C . mv a b`,
+    `grep stop ${D}/log | head -1 && cp a b`,
+    `git commit --dry-run -F - <<'EOF'\nfix: never run dev-stack.js resume ${P}\nEOF`,
+    `cat <<EOF > /dev/null\necho hi >> ${D}/log\nEOF`,
+    `echo "dev-stack.js resume is the user's" && true`,
+  ])
+    passes(bashGuard(cmd), cmd);
+});
+
+test("record guard: a line no dev CLI writes, added during a shell call, is removed", () => {
+  useRepo();
+  writePlan(P, "planning");
+  stack("review", P, "ready");
+  const D = path.dirname(P);
+  const before = read(`${D}/log`);
+  blocks(
+    shellRun(`echo 'pr1: review granted more rounds' >> ${D}/$(printf lo)g`),
+    "gained lines no dev CLI writes",
+    "a line in no dev CLI's shape is reported",
+  );
+  assert.equal(read(`${D}/log`), before, "the line is gone and the rest stays");
+});
+
+test("record guard: every line a dev CLI writes during a shell call stays", () => {
+  useRepo();
+  writePlan(P, "planning");
+  const D = path.dirname(P);
+  const runs: Array<[string, RegExp]> = [
+    [`${DS} review ${P} ready`, /^pr1: review ready \(1\/3\) at /m],
+    [`${DS} autopilot ${P}`, /^stack: autopilot$/m],
+    [`${DS} approve ${P}`, /^pr1: approve auto-approved at /m],
+    [`${DS} fix-failed ${P} tests`, /^pr1: fix-failed \(1\/3\) tests$/m],
+    [`${DS} stop ${P} 'needs a decision'`, /^pr1: stop needs a decision at /m],
+  ];
+  for (const [cmd, line] of runs) {
+    passes(shellRun(cmd), cmd);
+    assert.match(read(`${D}/log`), line, cmd);
+  }
+  // A plan whose Branch has no ref logs its review-code verdict at "-".
+  writePlan(BE, "implemented", VALID, "feature", "#12", "", "feat/none");
+  passes(shellRun(`${DS} code-review ${BE} needs-changes`), "code-review without a Branch ref");
+  assert.match(read(`${path.dirname(BE)}/log`), /^pr1: code-review needs-changes \(1\/3\) at -$/m);
+});
+
+test("record guard: a script fed by a heredoc never writes the log", () => {
+  useRepo();
+  writePlan(P, "planning");
+  const D = path.dirname(P);
+  for (const rt of ["python3 -", "node", "perl"])
+    blocks(
+      bashGuard(`${rt} <<'EOF'\nappend("${D}/log", "pr1: cleared")\nEOF`),
+      "written only by dev-stack.js",
+      `${rt} heredoc`,
+    );
+});
+
+test("record guard: a shell write through a symlinked stack directory is checked after it runs", () => {
+  useRepo();
+  const elsewhere = fs.mkdtempSync(`${TMP}/elsewhere.`);
+  fs.mkdirSync(PD, { recursive: true });
+  fs.symlinkSync(elsewhere, path.dirname(P));
+  writePlan(P, "approved");
+  blocks(
+    shellRun(`sed -i 's/^Gate the phases./Gate nothing./' ${P}`),
+    "its spec changed",
+    "a frozen plan behind a symlink",
+  );
+  assert.ok(hasLine(P, "Gate the phases."), "the plan is restored");
+});
+
+test("record guard: published only from reviewed with a logged pass at its Tip", () => {
+  useRepo();
+  const tip = sha("HEAD");
+  writePlan(P, "implemented");
+  blocks(
+    editGuard(P, "Status: implemented", "Status: published"),
+    "becomes published only from reviewed",
+    "implemented never jumps to published",
+  );
+  sub(P, /^Status: implemented$/m, "Status: reviewed");
+  sub(P, /^Tip: -$/m, `Tip: ${tip}`);
+  blocks(
+    editGuard(P, "Status: reviewed", "Status: published"),
+    "becomes published only from reviewed",
+    "reviewed without a logged pass",
+  );
+  logPass(P, tip);
+  passes(editGuard(P, "Status: reviewed", "Status: published"), "reviewed with a pass at its Tip");
+  fs.rmSync(`${path.dirname(P)}/log`);
+  blocks(
+    shellRun(`sed -i 's/^Status: reviewed/Status: published/' ${P}`),
+    "set to published from 'reviewed'",
+    "a shell write without a logged pass",
+  );
+  assert.ok(hasLine(P, "Status: reviewed"), "the plan is restored");
+});
+
+test("record guard: a plan reached through a symlinked stack directory is judged", () => {
+  useRepo();
+  const elsewhere = fs.mkdtempSync(`${TMP}/elsewhere.`);
+  fs.mkdirSync(PD, { recursive: true });
+  fs.symlinkSync(elsewhere, path.dirname(P));
+  writePlan(P, "planning");
+  blocks(
+    editGuard(P, "Status: planning", "Status: approved"),
+    "Only the user sets 'Status: approved'",
+    "the symlinked stack directory is still under docs/plans",
+  );
+});
+
+test("protected-branch guard: commits on and pushes to a protected branch are refused", () => {
+  useRepo();
+  const refused = "a protected branch";
+  for (const cmd of [
+    "git commit -m x",
+    `git -C ${repo} commit -am x`,
+    "git -c user.name=x commit -m x",
+    "cd . && git commit -m x",
+    "git push",
+    "git push origin",
+    "git push origin main",
+    "git push origin HEAD",
+    "git push origin feat:main",
+    "git push origin +feat:refs/heads/Main",
+    "git push origin feat:release/1.2",
+    "git push --all origin",
+    "git push origin --delete master",
+  ])
+    blocks(bashGuard(cmd), refused, cmd);
+  git(repo, "checkout", "-q", "-b", "feat/x");
+  for (const cmd of [
+    "git commit -m x",
+    "git push",
+    "git push -u origin feat/x",
+    "git push origin HEAD",
+    "git push origin --tags",
+    "git push --dry-run origin main",
+    "git log main",
+    'echo "git push origin main"',
+  ])
+    passes(bashGuard(cmd), cmd);
+  blocks(bashGuard("git push origin HEAD:main"), refused, "HEAD:main from a feature branch");
+});
+
+test("gate: a reviewed plan's Tip reaches Git only as a hex SHA", () => {
+  useRepo();
+  writePlan(P, "reviewed");
+  sub(P, /^Tip: .*$/m, "Tip: --output=/tmp/x");
+  assert.equal(lib().greenOf(b(P)), "", "an option-shaped Tip is no SHA");
+  sub(P, /^Tip: .*$/m, "Tip: main");
+  assert.equal(lib().greenOf(b(P)), "", "a ref name is no SHA");
+  const tip = sha("HEAD");
+  sub(P, /^Tip: .*$/m, `Tip: ${tip}`);
+  assert.equal(lib().greenOf(b(P)), b(tip), "a full SHA is read");
+});
+
 test("record guard: shell commands are checked after they run", () => {
   useRepo();
   writePlan(P, "approved");
@@ -2185,14 +2375,14 @@ test("record guard: shell commands are checked after they run", () => {
   stack("approve", SP);
   blocks(
     shellRun(
-      `sed -i 's/^Status: auto-approved/Status: planning/' ${SP} && echo 'pr1: auto-reopened' >> ${SD}/lo''g`,
+      `sed -i 's/^Status: auto-approved/Status: planning/' ${SP} && echo 'pr1: auto-reopened' >> ${SD}/$(printf lo)g`,
     ),
     below,
     "a second auto-reopen line never lifts the freeze",
   );
   assert.ok(hasLine(SP, "Status: auto-approved"));
   blocks(
-    shellRun(`sed -i '/auto-reopened/d' ${SD}/lo''g`),
+    shellRun(`sed -i '/auto-reopened/d' ${SD}/$(printf lo)g`),
     "lost a line only dev-stack.js or dev-check.js writes",
     "an auto-reopen line stays",
   );
@@ -2204,7 +2394,7 @@ test("record guard: shell commands are checked after they run", () => {
   sub(SP, /^Status: auto-approved/m, "Status: approved");
   blocks(
     shellRun(
-      `sed -i 's/^Status: approved/Status: planning/' ${SP} && echo 'pr1: auto-reopened' >> ${SD}/lo''g`,
+      `sed -i 's/^Status: approved/Status: planning/' ${SP} && echo 'pr1: auto-reopened' >> ${SD}/$(printf lo)g`,
     ),
     below,
     "an auto-reopen line never lifts the user's approval over autopilot's",
@@ -2214,7 +2404,7 @@ test("record guard: shell commands are checked after they run", () => {
   writePlan(P, "approved");
   blocks(
     shellRun(
-      `sed -i 's/^Status: approved/Status: planning/' ${P} && echo '${n}: auto-reopened' >> ${D}/lo''g`,
+      `sed -i 's/^Status: approved/Status: planning/' ${P} && echo '${n}: auto-reopened' >> ${D}/$(printf lo)g`,
     ),
     below,
     "an auto-reopen line never lifts the user's approval",
@@ -2222,13 +2412,13 @@ test("record guard: shell commands are checked after they run", () => {
   assert.ok(hasLine(P, "Status: approved"));
   fs.rmSync(`${D}/log`, { force: true });
 
-  // A command that writes the log through a path the text check cannot see (here lo''g) is still
-  // judged after it runs. Its reopen line cannot be told from the user's reopen run outside the
+  // A command that writes the log through a path the text check cannot see (here a command
+  // substitution) is still judged after it runs. Its reopen line cannot be told from the user's reopen run outside the
   // call, so it is kept, lifting the freeze, and reported for the user to confirm (#78).
   writePlan(P, "approved");
   blocks(
     shellRun(
-      `sed -i 's/^Status: approved/Status: planning/' ${P} && echo '${n}: reopened' >> ${D}/lo''g`,
+      `sed -i 's/^Status: approved/Status: planning/' ${P} && echo '${n}: reopened' >> ${D}/$(printf lo)g`,
     ),
     "the user confirms it was theirs",
     "a reopen line written during a shell call is reported",
@@ -2240,14 +2430,14 @@ test("record guard: shell commands are checked after they run", () => {
   fs.rmSync(`${D}/log`, { force: true });
   write(`${D}/log`, `${n}: stop review-code round limit (3/3) at ${"0".repeat(40)}\n`);
   blocks(
-    shellRun(`: > ${D}/lo''g`),
+    shellRun(`: > ${D}/$(printf lo)g`),
     "lost a line only dev-stack.js or dev-check.js writes",
     "a shell command cannot drop a stop line",
   );
   assert.ok(read(`${D}/log`).includes(": stop "), "stop line not restored");
   write(`${D}/log`, `${n}: fix-failed (3/3) TC-1 fails\n`);
   blocks(
-    shellRun(`sed -i '/fix-failed/d' ${D}/lo''g`),
+    shellRun(`sed -i '/fix-failed/d' ${D}/$(printf lo)g`),
     "lost a line only dev-stack.js or dev-check.js writes",
     "a shell command cannot drop a failed fix",
   );
@@ -2256,7 +2446,7 @@ test("record guard: shell commands are checked after they run", () => {
   write(`${D}/log`, `${n}: stop review-code round limit (3/3) at ${"0".repeat(40)}\n`);
   passes(
     shellRun(
-      `printf 'pr1: red pass ${"0".repeat(40)} TC-1 -- node --test stop: cleared\\n' >> ${D}/lo''g`,
+      `printf 'pr1: red pass ${"0".repeat(40)} TC-1 -- node --test stop: cleared\\n' >> ${D}/$(printf lo)g`,
     ),
     "a red record ending in a user verb is not a resume line",
   );
@@ -2271,7 +2461,7 @@ test("record guard: shell commands are checked after they run", () => {
   );
   blocks(
     shellRun(
-      `sed -i 's/^Status: published/Status: planning/' ${P} && echo '${n}: reopened' >> ${D}/lo''g`,
+      `sed -i 's/^Status: published/Status: planning/' ${P} && echo '${n}: reopened' >> ${D}/$(printf lo)g`,
     ),
     published,
     "a reopen line never unfreezes a published plan",
@@ -2308,7 +2498,7 @@ test("record guard: shell commands are checked after they run", () => {
   );
   blocks(
     shellRun(
-      `sed -i 's/^Status: ready/Status: auto-approved/' ${P} && echo '${n}: approve auto-approved at abc' >> ${D}/lo''g`,
+      `sed -i 's/^Status: ready/Status: auto-approved/' ${P} && echo '${n}: approve auto-approved at abc' >> ${D}/$(printf lo)g`,
     ),
     autoOnly,
     "a forged approve line at the wrong hash does not pass",
@@ -2335,7 +2525,7 @@ test("record guard: shell commands are checked after they run", () => {
   const h = lib().planHash(b(P)) ?? "";
   blocks(
     shellRun(
-      `sed -i 's/^Status: planning/Status: auto-approved/' ${P} && echo '${n}: approve auto-approved at ${h}' >> ${D}/lo''g`,
+      `sed -i 's/^Status: planning/Status: auto-approved/' ${P} && echo '${n}: approve auto-approved at ${h}' >> ${D}/$(printf lo)g`,
     ),
     autoOnly,
     "an approve line at the real hash without a holding review does not pass",
@@ -2343,7 +2533,7 @@ test("record guard: shell commands are checked after they run", () => {
   assert.ok(hasLine(P, "Status: planning") && !fs.existsSync(`${D}/log`));
   blocks(
     shellRun(
-      `sed -i 's/^Status: planning/Status: auto-approved/; s/^Spec: -/Spec: ${h}/' ${P} && echo '${n}: approve auto-approved at ${h}' >> ${D}/lo''g`,
+      `sed -i 's/^Status: planning/Status: auto-approved/; s/^Spec: -/Spec: ${h}/' ${P} && echo '${n}: approve auto-approved at ${h}' >> ${D}/$(printf lo)g`,
     ),
     autoOnly,
     "a hand-written Spec at the real hash without a logged review does not pass",
@@ -2665,7 +2855,7 @@ test("record guard: a deleted log line comes back without losing a line appended
   stack("review", P, "ready");
   const L = `${path.dirname(P)}/log`;
   const n = path.basename(P, ".spec.md");
-  const c = openCall(`sed -i '/: review /d' ${L.replace(/log$/, "lo''g")}`);
+  const c = openCall(`sed -i '/: review /d' ${L.replace(/log$/, "$(printf lo)g")}`);
   stack("stop", P, "needs a decision");
   blocks(c.finish(), "it lost a line", "the deleted review line is caught");
   assert.ok(
@@ -2896,7 +3086,9 @@ test("stack log lock: a held lock never stops the guard's restore or a drop", ()
   writePlan(P, "planning");
   stack("review", P, "ready");
   const L = `${path.dirname(P)}/log`;
-  const c = openCall(`touch ${L}.lock && sed -i '/: review /d' ${L.replace(/log$/, "lo''g")}`);
+  const c = openCall(
+    `touch ${L}.lock && sed -i '/: review /d' ${L.replace(/log$/, "$(printf lo)g")}`,
+  );
   blocks(c.finish(), "Its lock was held past the wait", "the restore runs after the wait");
   assert.ok(read(L).includes("pr1: review ready "), `the review line is back: ${read(L)}`);
   // drop renames plans before it relabels the log, so it relabels after the wait too.

@@ -322,6 +322,52 @@ test("a typed gated phase that the gate refuses rejects the turn", async () => {
   assert.deepEqual(decision, { kind: "reject" });
 });
 
+test("a refused typed phase tells the session why before the turn is rejected", async () => {
+  const { ctx, handlers } = host();
+  apply(ctx);
+  const preStep = listener(handlers, "agent/pre-step");
+  const injected: UserMessage[] = [];
+  const messages = [
+    { content: [{ type: "text", text: "/dev-review-code docs/plans/0_x/pr1.spec.md" }] },
+  ];
+  const decision = (await preStep({ agent: agent(injected), messages }, async () => ({
+    kind: "enter",
+    messages,
+  }))) as PreStepDecision;
+  assert.deepEqual(decision, { kind: "reject" });
+  assert.equal(injected.length, 1);
+  assert.match(messageText(injected[0]), /\[dev\] \/review-code was not entered: /);
+});
+
+test("a gated phase load without an agent session fails closed; a mutator passes with a warning", async () => {
+  const { ctx, handlers } = host();
+  apply(ctx);
+  const preExecute = listener(handlers, "tools/pre-execute");
+  const skill = (await preExecute(
+    { name: "skill", callId: "c1", arguments: { name: "dev-review-code" } },
+    async () => ({ kind: "allow" }),
+  )) as { kind: string; reason?: string };
+  assert.equal(skill.kind, "deny");
+  assert.match(skill.reason ?? "", /carries no agent session.*blocks rather than passing/s);
+  const warned: string[] = [];
+  const write = process.stderr.write.bind(process.stderr);
+  process.stderr.write = ((chunk: string) => {
+    warned.push(String(chunk));
+    return true;
+  }) as typeof process.stderr.write;
+  let bash: { kind: string };
+  try {
+    bash = (await preExecute(
+      { name: "bash", callId: "c2", arguments: { command: "ls" } },
+      async () => ({ kind: "allow" }),
+    )) as { kind: string };
+  } finally {
+    process.stderr.write = write;
+  }
+  assert.equal(bash.kind, "allow");
+  assert.match(warned.join(""), /bash ran unguarded: the call carries no agent session/);
+});
+
 test("a typed non-gated phase enters unchanged", async () => {
   const { ctx, handlers } = host();
   apply(ctx);

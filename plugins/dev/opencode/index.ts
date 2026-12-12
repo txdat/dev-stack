@@ -12,8 +12,9 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { b, utf8 } from "../core/bytes.ts";
-import { type GateResult, gateContinue, skillSlug } from "../core/gate-check.ts";
+import { gatePhaseLoad, type PhaseEntry } from "../core/adapter.ts";
+import { utf8 } from "../core/bytes.ts";
+import { skillSlug } from "../core/gate-check.ts";
 import { patchBlock } from "../core/patch.ts";
 import { stackCommand } from "../core/stack-command.ts";
 import { COMMANDS, RULE_FILES, RULES_MARK, rulesText } from "../hooks/commands.ts";
@@ -28,7 +29,6 @@ import type {
 import {
   bashPostCall,
   check,
-  failedClosed,
   gateCtx,
   gatedPhase,
   messageText,
@@ -36,7 +36,6 @@ import {
   plansIn,
   planText,
   serialDeny,
-  skillCall,
   toolCall,
 } from "./gate.ts";
 import { readSkills } from "./skills.ts";
@@ -50,9 +49,29 @@ const SKILL_PREFIX = "dev-";
 /** The prompt metadata marking a skill attachment this plugin already gated. */
 const GATED_PROMPT = "dev-stack-gated";
 
-/** The latest skill entered in a session, with the plans it was entered on. */
-type PhaseEntry = { skill: string; plans: readonly string[] };
-const phases = new Map<string, PhaseEntry>();
+/**
+ * Each plugin instance's latest skill entered per session. OpenCode reports no session's end, so a
+ * map keeps its most recent MAX_SESSIONS sessions; an evicted session's next load is an entry.
+ */
+const instancePhases = new WeakMap<OpenCodeContext, Map<string, PhaseEntry>>();
+const MAX_SESSIONS = 256;
+
+const phasesOf = (ctx: OpenCodeContext): Map<string, PhaseEntry> => {
+  let map = instancePhases.get(ctx);
+  if (map === undefined) {
+    map = new Map();
+    instancePhases.set(ctx, map);
+  }
+  return map;
+};
+
+/** Records `entry` as `sessionID`'s latest skill, evicting the least recent session past the cap. */
+const remember = (ctx: OpenCodeContext, sessionID: string, entry: PhaseEntry): void => {
+  const map = phasesOf(ctx);
+  map.delete(sessionID);
+  map.set(sessionID, entry);
+  if (map.size > MAX_SESSIONS) map.delete(map.keys().next().value as string);
+};
 
 const objectOf = (v: unknown): Record<string, unknown> =>
   v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
@@ -136,23 +155,10 @@ const planTextFor = async (
   return planText(assistant, user);
 };
 
-/** The plans of the phase in progress when reading `skill` continues it rather than entering one. */
-const continuedPlans = (
-  sessionID: string,
-  skill: string,
-  text: string,
-): readonly string[] | undefined => {
-  const last = phases.get(sessionID);
-  if (last?.skill !== skill) return undefined;
-  const plans = plansIn(text);
-  return plans.length === 0 || plans.join("\n") === last.plans.join("\n") ? last.plans : undefined;
-};
-
 /**
  * Runs a gated phase's gate and records the entry. Returns the refusal, or undefined when the
  * phase may load. With `allowContinue`, reading the phase in progress again with no new plan
- * continues it: only the unpublished, unfrozen, and unstopped checks run, since its Status has
- * moved on.
+ * continues it (core/adapter.ts gatePhaseLoad).
  */
 const gatePhase = async (
   ctx: OpenCodeContext,
@@ -163,30 +169,18 @@ const gatePhase = async (
   allowContinue: boolean,
 ): Promise<string | undefined> => {
   const cwd = await cwdOf(ctx, sessionID);
-  const continued = allowContinue ? continuedPlans(sessionID, phase, text) : undefined;
-  let verdict: GateResult | { error: string };
-  if (continued === undefined) {
-    verdict = check(skillCall(phase, text, callId), cwd);
-    if (verdict !== undefined && "block" in verdict) return `[dev] ${utf8(verdict.block)}`;
-    if (verdict !== undefined && "error" in verdict) return `[dev] ${failedClosed(verdict.error)}`;
-  } else {
-    try {
-      verdict = gateContinue(phase, continued.map(b), gateCtx(cwd));
-    } catch (e) {
-      return `[dev] ${failedClosed(e instanceof Error ? e.message : String(e))}`;
-    }
-    if (verdict !== undefined && "block" in verdict) return `[dev] ${utf8(verdict.block)}`;
-    if (verdict !== undefined && "postBlock" in verdict) return `[dev] ${utf8(verdict.postBlock)}`;
-  }
-  phases.set(sessionID, { skill: phase, plans: continued ?? plansIn(text) });
+  const last = phasesOf(ctx).get(sessionID);
+  const v = gatePhaseLoad(phase, text, callId, last, allowContinue, gateCtx(cwd));
+  if ("block" in v) return `[dev] ${utf8(v.block)}`;
+  remember(ctx, sessionID, v.entry);
   return undefined;
 };
 
 /** Records a skill of this plugin that is not gated, so a later gated load starts a new phase. */
-const recordSkill = (sessionID: string, id: string, text: string): void => {
+const recordSkill = (ctx: OpenCodeContext, sessionID: string, id: string, text: string): void => {
   const slug = skillSlug(id);
   if (slug === "" || !fs.existsSync(path.join(ROOT, "skills", slug, "SKILL.md"))) return;
-  phases.set(sessionID, { skill: slug, plans: plansIn(text) });
+  remember(ctx, sessionID, { skill: slug, plans: plansIn(text) });
 };
 
 /** Before a tool call: gate a skill load and run the record guard and serial-test check. */
@@ -196,7 +190,7 @@ const beforeTool = async (ctx: OpenCodeContext, event: ToolHookBefore): Promise<
     const skill = stringOf(objectOf(event.input)["id"]);
     const phase = gatedPhase(skill);
     if (phase === "") {
-      recordSkill(sessionID, skill, await planTextFor(ctx, sessionID, event.messageID));
+      recordSkill(ctx, sessionID, skill, await planTextFor(ctx, sessionID, event.messageID));
       return;
     }
     const text = await planTextFor(ctx, sessionID, event.messageID);
@@ -305,7 +299,7 @@ const register = async (ctx: OpenCodeContext): Promise<void> => {
               return;
             }
           } else {
-            phases.set(sessionID, { skill: slug, plans: plansIn(text) });
+            remember(ctx, sessionID, { skill: slug, plans: plansIn(text) });
           }
           await ctx.session.prompt({
             sessionID,
@@ -418,7 +412,7 @@ export const setup = async (ctx: OpenCodeContext): Promise<(() => Promise<void>)
   await register(ctx);
 
   return async () => {
-    phases.clear();
+    instancePhases.delete(ctx);
     for (const registration of registrations) await registration.dispose();
   };
 };

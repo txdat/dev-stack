@@ -44,6 +44,9 @@ process.env["XDG_CONFIG_HOME"] = tmp("dev-test-xdg");
 // Every child, such as a dev CLI a shell command runs, keeps worktrees out of ~/wt; a test
 // passes its own AI_WORKTREES_ROOT to in-process runs.
 process.env["AI_WORKTREES_ROOT"] = tmp("dev-test-worktrees");
+// The record guard's snapshots and Antigravity's notices go under XDG_RUNTIME_DIR, else /tmp; a
+// directory removed at exit keeps them from outliving the run.
+process.env["XDG_RUNTIME_DIR"] = tmp("dev-test-run");
 
 export type Ran = { code: number; out: string; err: string; all: string };
 

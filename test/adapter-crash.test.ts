@@ -1,0 +1,117 @@
+// The process adapters' fail-closed side (AGENTS.md#code): a phase gate that fails denies the call.
+// Every Git call throws inside the hook process, through a preload, so the error comes from the
+// real check. The record guard reads files without Git; gate.test.ts covers its fail-open side.
+
+import assert from "node:assert/strict";
+import path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { checkCall } from "../plugins/dev/core/adapter.ts";
+import { b } from "../plugins/dev/core/bytes.ts";
+import { exec, git, NODE, PLUGIN, tmp, write } from "./helpers.ts";
+
+const PRELOAD = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures/spawn-throws.ts");
+const CWD = tmp("adapter-crash");
+git(CWD, "init", "-q", "-b", "feat/x");
+write(`${CWD}/README.md`, "seed\n");
+git(CWD, "add", "README.md");
+git(CWD, "commit", "-qm", "seed");
+const header = (status: string) =>
+  `# X\nStatus: ${status}\nSpec: -\nTip: -\nType: feature\nBase: main\nBranch: feat/y\nIssue: #1\n\n## Goal\nX.\n`;
+// A plan the phase gate reads through Git.
+const PLAN = "docs/plans/1_x/pr1.spec.md";
+write(`${CWD}/${PLAN}`, header("approved"));
+
+const hook = (name: string, payload: unknown) =>
+  exec([...NODE, "--import", PRELOAD, path.join(PLUGIN, "bin", `${name}.ts`)], {
+    cwd: CWD,
+    env: { ...process.env, PLUGIN_ROOT: PLUGIN },
+    input: JSON.stringify(payload),
+  });
+
+test("bin/hook.ts: a phase gate that fails denies the call", () => {
+  const phase = hook("hook", {
+    hook_event_name: "PreToolUse",
+    tool_name: "Skill",
+    tool_input: { skill: "dev:execute-feature", args: PLAN },
+  });
+  assert.equal(phase.code, 0, phase.all);
+  assert.match(phase.out, /"deny"/);
+  assert.match(phase.out, /failed \(boom\)/);
+});
+
+test("bin/agy-hook.ts: a phase gate that fails denies the call", () => {
+  const base = {
+    hookEventName: "PreToolUse",
+    cwd: CWD,
+    lastUserInput: `Starting execute-feature on ${PLAN}`,
+  };
+  const phase = hook("agy-hook", {
+    ...base,
+    toolCall: {
+      name: "read_file",
+      args: { Path: path.join(PLUGIN, "skills/execute-feature/SKILL.md") },
+    },
+  });
+  assert.equal(phase.code, 0, phase.all);
+  assert.match(phase.out, /"deny"/);
+  assert.match(phase.out, /failed \(boom\)/);
+});
+
+test("bin/codex-hook.ts: a phase gate that fails denies the call", () => {
+  const base = {
+    session_id: "s",
+    turn_id: "t",
+    transcript_path: null,
+    cwd: CWD,
+    model: "gpt",
+    permission_mode: "default",
+  };
+  const phase = hook("codex-hook", {
+    ...base,
+    hook_event_name: "UserPromptSubmit",
+    prompt: `$dev:execute-feature ${PLAN}`,
+  });
+  assert.equal(phase.code, 0, phase.all);
+  assert.match(phase.out, /"block"/);
+  assert.match(phase.out, /failed \(boom\)/);
+});
+
+test("core/adapter.ts checkCall: a phase call that throws blocks; a guard call returns its error", () => {
+  // An env whose reads throw fails inside the check, as gate.test.ts's crash case does.
+  const env = new Proxy(
+    {},
+    {
+      get: () => {
+        throw new Error("boom");
+      },
+    },
+  );
+  const ctx = { cwd: b(CWD), env };
+  const phase = checkCall({ tool_input: { skill: "dev:execute-feature", args: PLAN } }, ctx);
+  assert.ok(
+    phase !== undefined && "block" in phase && phase.block.includes("boom"),
+    JSON.stringify(phase),
+  );
+  const guard = checkCall(
+    {
+      hook_event_name: "PreToolUse",
+      tool_name: "Bash",
+      tool_use_id: "crash0",
+      tool_input: { command: "true" },
+    },
+    ctx,
+  );
+  assert.deepEqual(guard, { error: "boom" });
+});
+
+test("bin/hook.ts: a protected-branch guard that fails passes the call with exit 1, never silently", () => {
+  const r = hook("hook", {
+    hook_event_name: "PreToolUse",
+    tool_name: "Bash",
+    tool_use_id: "g1",
+    tool_input: { command: "git commit -m x" },
+  });
+  assert.deepEqual([r.code, r.out], [1, ""], r.all);
+  assert.match(r.err, /boom/);
+});
