@@ -2,27 +2,28 @@
 
 Use `swarm` for same-harness delegation on Pi: it is this harness's subagent mechanism. This rule authorizes `swarm` without `/swarm` for each delegation the dev skills and rules call for. The no-subagent fallback in [delegation.md — Subagents](delegation.md#subagents) applies only when `swarm` is unavailable or the user asks not to use it.
 
-Pi delegation requires pi-swarm 0.3.5 or later, whose waiting guidance matches [Workers](#workers).
+Pi delegation requires pi-swarm 0.3.9 or later, whose waiting guidance matches [Workers](#workers) and whose `model` takes a `:<level>` suffix.
 
 ## Models
 
 | Roles | Env var | Fallback |
 | --- | --- | --- |
-| `planner` | `$PI_PLANNER_MODEL` | `opencode-go/deepseek-v4.1-flash` |
-| `executor` | `$PI_EXECUTOR_MODEL` | `opencode-go/deepseek-v4.1-flash` |
-| `plan-reviewer` | `$PI_PLAN_REVIEWER_MODEL` | `opencode-go/glm-5.3-flash` |
-| `code-reviewer` | `$PI_CODE_REVIEWER_MODEL` | `opencode-go/glm-5.3-flash` |
-| `inspector` | `$PI_INSPECTOR_MODEL` | `opencode-go/glm-5.3-flash` |
-| Every other role or step | `$PI_DEFAULT_MODEL` | `opencode-go/deepseek-v4.1-flash` |
+| `planner` | `$PI_PLANNER_MODEL` | `opencode-go/deepseek-v4.1-flash:high` |
+| `executor` | `$PI_EXECUTOR_MODEL` | `opencode-go/deepseek-v4.1-flash:high` |
+| `plan-reviewer` | `$PI_PLAN_REVIEWER_MODEL` | `opencode-go/glm-5.3-flash:high` |
+| `code-reviewer` | `$PI_CODE_REVIEWER_MODEL` | `opencode-go/glm-5.3-flash:high` |
+| `inspector` | `$PI_INSPECTOR_MODEL` | `opencode-go/glm-5.3-flash:high` |
+| Every other role or step | `$PI_DEFAULT_MODEL` | `opencode-go/deepseek-v4.1-flash:high` |
 
 - Pass each row's model as `model` in `swarm(action="add")` under [delegation.md — Models](delegation.md#models); a model the user names comes from `swarm(action="models")`.
-- When a spawn or a turn fails on that model, retry with the remaining models in order: the row's fallback, then `deepseek/deepseek-flash`; skip any model already tried.
-- Every worker must run at thinking level `high`. `swarm` takes no effort argument, so set `workerThinkingLevel: "high"` in `pi-swarm.json`. Without it, a worker takes `defaultThinkingLevel` from `settings.json`, which must then be `high`.
+- When a spawn or a turn fails on that model, retry with the remaining models in order: the row's fallback, then `deepseek/deepseek-flash:high`; skip any model already tried.
+- Replace a `#<level>` suffix on a `model` value, OpenCode's form, with `:<level>`; `<level>` is `off`, `minimal`, `low`, `medium`, `high`, or `xhigh`.
+- A `model` value that ends in `:<level>`, such as one from an env var, keeps that thinking level. Append to any other `model` value the level the user names, else `:high`. The suffix overrides `workerThinkingLevel`, so `pi-swarm.json` needs none.
 - `pi-swarm.json` must set `workerExtensions: "load"`, so each worker loads the dev extension with its rules and gates; the default `"none"` leaves a worker ungated.
 
 ## Workers
 
-- Spawn each delegated role with `swarm(action="add", name=<role-or-step>, workspace="inherit", brief=<...>)`. The `add` starts the swarm and turns the board tools on.
+- Spawn each delegated role with `swarm(action="add", name=<role-or-step>, model=<model>, workspace="inherit", brief=<...>)`. The `add` starts the swarm and turns the board tools on.
 - Use `workspace: "inherit"` for all workers, since `dev-worktree.js` isolates each plan or direct-edit branch in its own worktree under `~/wt/`. An `executor` works in the worktree path the main agent passes.
 - A `plan-reviewer` or `code-reviewer` worker may start the child subagents [review.md — Reviewer](review.md#reviewer) allows with `swarm`.
 - The `brief` carries the [delegation.md — Handoff](delegation.md#handoff); the gate reads the plan the latest message names, and the `brief` is that message. It also tells the worker that its result post must mention the member that spawned it: `@coordinator` for the main agent's workers.
