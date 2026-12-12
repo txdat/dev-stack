@@ -328,7 +328,11 @@ export const devWorktree: Command = (ctx) => {
           env,
         });
         o.err(local.stderr + remote.stderr);
-        if (stripNewlines(local.stdout) !== stripNewlines(remote.stdout)) {
+        if (
+          local.code !== 0 ||
+          remote.code !== 0 ||
+          stripNewlines(local.stdout) !== stripNewlines(remote.stdout)
+        ) {
           o.err(`Local ${branch} differs from origin/${branch}; keeping the branch.\n`);
           o.out(`kept ${branch}\n`);
           return o.done();

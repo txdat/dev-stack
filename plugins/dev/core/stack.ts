@@ -911,8 +911,10 @@ class Stack {
    * 'Stacks On:' line.
    */
   rootIn(dir: string): string {
-    for (const plan of globNames(dir, "pr", ".spec.md"))
+    for (const plan of globNames(dir, "pr", ".spec.md")) {
+      if (!/^pr[1-9][0-9]*\.spec\.md$/.test(basename(plan))) continue;
       if (this.lib.parent(plan) === undefined) fail(`${plan} has an unreadable 'Stacks On:' line.`);
+    }
     const roots = this.lib.rootPlans(`${dir}/pr1.spec.md`);
     if (roots.length !== 1)
       fail(

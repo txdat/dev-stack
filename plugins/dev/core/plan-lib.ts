@@ -317,14 +317,18 @@ export class PlanLib {
   private dirPlans(dir: string): string[] {
     return (
       this.planFiles.get(dir) ??
-      globNames(dir, "pr", ".spec.md").sort((x, y) => versionCompare(x, y))
+      globNames(dir, "pr", ".spec.md")
+        .filter((f) => /^pr[1-9][0-9]*\.spec\.md$/.test(basename(f)))
+        .sort((x, y) => versionCompare(x, y))
     );
   }
 
   /** Reads every plan in plan's directory, the worktrees, and the local branches once. */
   indexStack(plan: string): void {
     const dir = dirname(plan);
-    const files = globNames(dir, "pr", ".spec.md").sort((x, y) => versionCompare(x, y));
+    const files = globNames(dir, "pr", ".spec.md")
+      .filter((f) => /^pr[1-9][0-9]*\.spec\.md$/.test(basename(f)))
+      .sort((x, y) => versionCompare(x, y));
     this.planFiles.set(dir, files);
     this.load(files.filter((f) => isFile(f) && readable(f)));
     const wt = git(["worktree", "list", "--porcelain"], { cwd: this.repoRoot, env: this.env });
@@ -664,7 +668,9 @@ export class PlanLib {
     const hash = this.planHash(plan);
     if (hash === undefined) return undefined;
     if (rec === hash) return "ready";
-    if (rec === this.verdictHash(hash, "needs-changes")) return "needs-changes";
+    const nc = this.verdictHash(hash, "needs-changes");
+    if (nc === "") return undefined;
+    if (rec === nc) return "needs-changes";
     return "stale";
   }
 

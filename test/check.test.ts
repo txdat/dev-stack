@@ -738,4 +738,15 @@ test("audit 1B regressions: non-ASCII paths in sequence/proof, inlineTest deleti
     bad("proof", "HEAD", "--test", "src/mod.ts").all,
     /removes lines above its first test declaration/,
   );
+
+  // Proof on a parentless root commit finds its changed paths via --root.
+  const rootDir = tmp("dev-check-root");
+  git(rootDir, "init", "-qb", "main");
+  git(rootDir, "config", "user.email", "t@e");
+  git(rootDir, "config", "user.name", "t");
+  write(`${rootDir}/tests/init.test.ts`, "test('root', () => {});\n");
+  git(rootDir, "add", ".");
+  git(rootDir, "commit", "-qm", "test(red): root commit");
+  const rootRes = run(devCheck, ["proof", "HEAD"], { cwd: rootDir });
+  assert.equal(rootRes.code, 0, rootRes.all);
 });

@@ -1102,10 +1102,11 @@ test("audit 1B regressions: stray non-numeric pr*.spec.md ignored and empty HOME
   const D = `${REPO}/docs/plans/98_audit1b`;
   const p1 = `${D}/pr1.spec.md`;
   writePlan(p1, "planning", "feat/audit1b");
-  write(`${D}/pr-notes.spec.md`, "# stray notes\n");
+  write(`${D}/pr-notes.spec.md`, "Stacks On: pr1\n");
   try {
-    // Non-numeric pr-notes.spec.md does not break rootPlans or stack listing.
+    // Non-numeric pr-notes.spec.md (even with Stacks On) does not break rootPlans, childPlans, or tree.
     assert.match(ok("stack", p1), /pr1\.spec\.md/);
+    assert.match(ok("tree", "#98"), /98_audit1b\npr1 /);
     // Empty HOME does not misformat planFormat as ~/...
     const emptyHome = run(devStack, ["stack", "/nonexistent/pr1.spec.md"], {
       cwd: REPO,

@@ -179,6 +179,15 @@ export const idReport = (text: string, opts: { fields?: boolean } = {}): string[
       }
     }
 
+    if (
+      sec === "Implementation Steps" &&
+      decl === "" &&
+      /^[^ \t\n\v\f\r]/.test(line) &&
+      !/^([-*][ \t]*)?satisfies\b/i.test(line)
+    ) {
+      curst = "";
+    }
+
     if (n === 0) return;
     for (const id of ids) {
       if (/-0+$/.test(id)) bad(`line ${nr}: ${id} ${EM} IDs start at 1`);
@@ -228,10 +237,7 @@ export const idReport = (text: string, opts: { fields?: boolean } = {}): string[
         curst = decl;
         stref.set(curst, 0);
         sttxt.set(curst, trimSpace(line));
-      } else if (
-        decl !== "" ||
-        (/^[^ \t\n\v\f\r]/.test(line) && !/^([-*][ \t]*)?satisfies\b/i.test(line))
-      ) {
+      } else if (decl !== "") {
         curst = "";
       }
       const at = line.search(/satisfies/i);
