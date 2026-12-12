@@ -1,6 +1,6 @@
 # Resume
 
-A resume is `/dev:autopilot <handoff path> <answers>`. It takes the options and state from the handoff and checks them against Git, `gh`, and, for a plan-backed run with saved roots, `dev-stack.js next <root>` on each; a mismatch is reported, and nothing starts. Otherwise it continues at the step that stopped, with the answers labeled as the user's:
+A resume is `/dev:autopilot <handoff path> <answers>`. It takes the options, any brief, and state from the handoff and checks them against Git, `gh`, and, for a plan-backed run with saved roots, `dev-stack.js next <root>` on each; a mismatch is reported, and nothing starts. Otherwise it continues at the step that stopped, with the answers labeled as the user's:
 
 - **Triage:** rerun [Triage](SKILL.md#1-triage) on the stopped unit of a split input, or on the input, skipping create-issue when the handoff has `#N`.
 - **Split input:** after the stopped unit completes, including its remaining stacks, start each undelivered unit at [Triage](SKILL.md#1-triage) in turn, skipping create-issue.

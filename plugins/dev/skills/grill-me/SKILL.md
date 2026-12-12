@@ -60,6 +60,8 @@ Recommend the next step without starting it:
 - A direct edit when [scope.md](../../rules/scope.md) puts the settled change on the direct-edit path.
 - No change when the interview shows the request needs none; state why.
 
+When the recommended step is fix-bug, design-feature, or a direct edit, also offer [autopilot](../autopilot/SKILL.md#grill-me-brief) in this session.
+
 ## 4. Using the brief
 
 A next step that takes a brief follows this section and links here for it:
