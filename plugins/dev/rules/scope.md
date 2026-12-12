@@ -2,7 +2,7 @@
 
 The workflow applies when the user invokes a phase — design-feature, review-feature, execute-feature, review-code, or create-pr — or [run-stack](../skills/run-stack/SKILL.md), which runs review-feature through create-pr, or [autopilot](../skills/autopilot/SKILL.md), for the changes it routes plan-backed. It covers application code and developer tooling other than this dev flow, with their tests, including refactors.
 
-Docs, declarative config, and this dev flow — its skills and its [scripts](../bin) with their tests — take the direct-edit path under [CORE.md — Work](CORE.md#work). Inside plan work, such a change of the plan's unit of work goes on the plan's Branch with its implementation, after its proof commit.
+Docs, declarative config, and this dev flow — its skills and its [scripts](../bin) with their tests — take the direct-edit path under [CORE.md — Work](CORE.md#work). Inside plan work, such a change of the plan's unit of work goes on the plan's Branch with its implementation, after its proof commit; its test changes follow [plan-verification.md](plan-verification.md).
 
 The exception is a `Type: config` plan: a declarative config change that must merge as its own PR within a stack, such as a flag a plan above it reads.
 

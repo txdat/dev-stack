@@ -36,7 +36,7 @@ Do not write facts that unrelated merges can falsify: line numbers, counts, "the
 
 **Test commits.**
 
-- Never plan a test change in an implementation commit; [plan-verification.md](plan-verification.md) names the commit that holds each one, including for a revised plan.
+- Never plan a test change in a commit that also changes implementation; [plan-verification.md](plan-verification.md) names the commit that holds each one, including for a revised plan.
 - When a feature or fix step generates code that a TC's test needs and the review base lacks, the step states how the test loads at its proof commit, such as a throwing stub.
 
 A contract of a plan below this one follows [plan-stacks.md](plan-stacks.md).

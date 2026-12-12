@@ -40,7 +40,7 @@ A finding blocks when the defect is in the contract or design:
 - an untraced user decision;
 - a refactor in the same plan as a feature or fix, or a refactor plan not below the feature or fix plan that needs it;
 - a plan not safe to merge after the plans below it alone;
-- a plan that breaks a test-commit rule of plan-spec.md;
+- a plan that breaks a test-commit rule of [plan-spec.md](../../rules/plan-spec.md#write-the-spec);
 - a plan or stack holding more than one unit of work (section 2);
 - a wrong implementation that every TC accepts;
 - pseudo code that contradicts its DD's prose, an AC, or a TC, shows an obligation the prose omits, copies a `CT-n`'s pseudo code, or illustrates what [artifact.md — Pseudo code](../../rules/artifact.md#pseudo-code) does not allow.

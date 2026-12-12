@@ -23,7 +23,7 @@ The main agent integrates the result and verifies it, unless the skill that dele
 
 When a gate blocks a subagent under [CORE.md — Skills](CORE.md#skills):
 
-- When a corrected prompt alone clears the reason, the main agent resumes that subagent once with it, before recording any stop. A correction only gives the exact plan path, or tells a subagent whose task runs no gated phase not to invoke one. The task stays the same, and the correction never routes the work around the gate.
+- When a corrected prompt alone clears the reason, the main agent resumes that subagent once with it, before recording any stop. A correction only gives the exact plan path, or tells a subagent whose task runs no gated phase not to invoke one. The task stays the same; never correct a prompt to route the work around the gate, which [CORE.md — Safety](CORE.md#safety) forbids.
 - Without a message or resume tool, a new subagent with the corrected prompt replaces the blocked one.
 - When the resumed or replacement subagent is blocked again, or no such correction clears the reason, the main agent reports the reason to the user and asks how to proceed. For a plan's phase, that is a stop under [plan-stops.md](plan-stops.md).
 
