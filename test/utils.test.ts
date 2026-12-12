@@ -7,7 +7,7 @@ import * as path from "node:path";
 import { test } from "node:test";
 import { devUtils } from "../plugins/dev/core/utils.ts";
 import { devWorktree } from "../plugins/dev/core/worktree.ts";
-import { exec, git, gitOk, read, run, tmp, withEnv, write } from "./helpers.ts";
+import { exec, git, gitOk, read, repo, run, tmp, withEnv, write } from "./helpers.ts";
 
 const ROOT = tmp("dev-utils-test");
 const WT = `${ROOT}/worktrees`;
@@ -625,4 +625,61 @@ test("scratch-name prints a review-code round's scratch name", () => {
   rejects(wt(["scratch-name", "docs/plans/x/pr1.md", "1"]), "a non-plan path");
   rejects(wt(["scratch-name", plan, "0"]), "round 0");
   for (const kind of ["v0", "x", "f"]) rejects(wt(["scratch-name", plan, "1", kind]), kind);
+});
+
+test("dependencies beside a tracked manifest link, isolate, diff, and remove like root ones", () => {
+  const main = repo(`${ROOT}/mono`);
+  const env2 = { AI_WORKTREES_ROOT: `${ROOT}/mono-wt` };
+  const w = (argv: string[], cwd = main) => run(devWorktree, argv, { cwd, env: env2 });
+  fs.appendFileSync(`${main}/.git/info/exclude`, "node_modules\n");
+  write(`${main}/api/package.json`, "{}\n");
+  write(`${main}/web/package.json`, "{}\n");
+  write(`${main}/api/node_modules/keep.txt`, "api sentinel\n");
+  write(`${main}/web/node_modules/keep.txt`, "web sentinel\n");
+  write(`${main}/api/node_modules/inner/package.json`, "{}\n");
+  git(main, "add", "api/package.json", "web/package.json");
+  git(main, "commit", "-q", "-m", "projects");
+
+  const tree = out(w(["create", "mono", "feature/mono", "main"]));
+  out(w(["link-deps", tree]));
+  assert.equal(fs.readlinkSync(`${tree}/api/node_modules`), `${main}/api/node_modules`);
+  assert.equal(fs.readlinkSync(`${tree}/web/node_modules`), `${main}/web/node_modules`);
+  assert.ok(!exists(`${tree}/node_modules`), "no root dependency to link");
+
+  // An explicit path links; an escaping, absolute, or linked-parent path never writes outside.
+  out(w(["isolate-dep", tree, "web/node_modules"]));
+  assert.ok(!isLink(`${tree}/web/node_modules`));
+  assert.equal(read(`${main}/web/node_modules/keep.txt`), "web sentinel\n");
+  fs.rmSync(`${tree}/web/node_modules`, { recursive: true });
+  out(w(["link-deps", tree, "web/node_modules"]));
+  assert.ok(isLink(`${tree}/web/node_modules`));
+  rejects(w(["link-deps", tree, "api/../node_modules"]), "a .. segment");
+  rejects(w(["link-deps", tree, "/node_modules"]), "an absolute path");
+  rejects(w(["isolate-dep", tree, "api//node_modules"]), "an empty segment");
+  fs.symlinkSync(`${main}/web`, `${tree}/linked`);
+  out(w(["link-deps", tree, "linked/node_modules"]));
+  assert.ok(
+    !exists(`${main}/web/node_modules/node_modules`),
+    "nothing links through a parent link",
+  );
+  rejects(w(["isolate-dep", tree, "linked/node_modules"]), "an isolate under a linked parent");
+  fs.unlinkSync(`${tree}/linked`);
+
+  // A scratch links them too, and its diff leaves them out.
+  const scratch = out(w(["scratch", "s1", "main"]));
+  assert.ok(isLink(`${scratch}/api/node_modules`));
+  out(w(["isolate-dep", scratch, "api/node_modules"]));
+  write(`${scratch}/api/node_modules/local.txt`, "local\n");
+  write(`${scratch}/api/index.js`, "x\n");
+  const diff = out(w(["scratch-diff", scratch]));
+  assert.ok(diff.includes("api/index.js") && !diff.includes("node_modules"), diff);
+  out(w(["scratch-remove", scratch]));
+
+  // remove unlinks nested links without reading them as changes, and keeps their targets.
+  git(main, "init", "--bare", "-q", `${ROOT}/mono-origin.git`);
+  git(main, "remote", "add", "origin", `${ROOT}/mono-origin.git`);
+  git(tree, "push", "-q", "origin", "feature/mono");
+  assert.equal(out(w(["remove", tree])), "deleted feature/mono");
+  assert.equal(read(`${main}/api/node_modules/keep.txt`), "api sentinel\n");
+  assert.equal(read(`${main}/web/node_modules/keep.txt`), "web sentinel\n");
 });

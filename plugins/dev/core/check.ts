@@ -16,7 +16,6 @@ import {
   git,
   isDir,
   isFile,
-  P,
   readable,
   readBytes,
   run,
@@ -24,7 +23,7 @@ import {
 } from "./sys.ts";
 import { testPath } from "./test-path.ts";
 import { mainRoot } from "./utils.ts";
-import { DEFAULT_DEPS } from "./worktree.ts";
+import { depCandidates, linkDep } from "./worktree.ts";
 
 const USAGE =
   "usage: dev-check.js proof <commit> [--test path] [--stub path] | sequence <base> --type feature|fix|refactor|config [--test path] [--stub path] | red <proof commit> --plan <plan> --tc TC-<n> ... [--refactor] --expect <test name> ... -- <command> [arg ...] | red <proof commit, or base for config> --type <type> [--expect <test name> ...] -- <command> [arg ...] | artifacts <base> [head] | pcs <plan> [--cwd dir] [PC-<n> ...]";
@@ -563,9 +562,7 @@ const runAt = (
   try {
     const add = git(["worktree", "add", "--detach", "--quiet", wt, sha], { cwd, env });
     if (add.code !== 0) block(`cannot create a worktree at ${sha}: ${stripNewlines(add.stderr)}`);
-    for (const d of DEFAULT_DEPS)
-      if (isDir(`${root}/${d}`) && !fs.existsSync(P(`${wt}/${d}`)))
-        fs.symlinkSync(P(`${root}/${d}`), P(`${wt}/${d}`));
+    for (const d of depCandidates(root, env)) linkDep(root, wt, d);
     ran = run([...command], { cwd: wt, env, timeout: RED_TIMEOUT });
   } finally {
     git(["worktree", "remove", "--force", wt], { cwd, env });

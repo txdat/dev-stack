@@ -645,3 +645,17 @@ test("red: a config plan's TC check fails at the review base and passes at the B
   ok("red", base, "--plan", plan, "--tc", "TC-1", ...check);
   assert.equal(recorded(), `pr1: red pass ${tip} TC-1 -- grep -q cache config.json\n`);
 });
+
+test("red links a project's dependencies beside its tracked manifest", () => {
+  const { dir, ok, commit } = setup();
+  fs.appendFileSync(`${dir}/.git/info/exclude`, "node_modules\n");
+  commit("chore: project", { "pkg/package.json": "{}\n" });
+  write(`${dir}/pkg/node_modules/dep.txt`, "dep\n");
+  commit("test(baseline): dep", {
+    "tests/t.sh": 'echo "test: T1"; test -f pkg/node_modules/dep.txt\n',
+  });
+  const at = git(dir, "rev-parse", "HEAD");
+  const r = ok("red", at, "--type", "refactor", "--expect", "T1", "--", "sh", "tests/t.sh");
+  assert.match(r.out, /PASS .*: the baseline test passes/);
+  assert.equal(git(dir, "status", "--porcelain"), "");
+});

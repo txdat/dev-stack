@@ -8,6 +8,7 @@ import { type Command, fail, guard, Output, sh } from "./cli.ts";
 import { isProtectedBranch, PlanLib, PROTECTED_LABEL } from "./plan-lib.ts";
 import {
   basename,
+  type Env,
   exists,
   git,
   isDir,
@@ -23,8 +24,8 @@ import { mainRoot } from "./utils.ts";
 
 const USAGE = [
   "Usage: dev-worktree.js create <slug> <branch> <parent>",
-  "       dev-worktree.js link-deps <worktree> [dependency-name ...]",
-  "       dev-worktree.js isolate-dep <worktree> <dependency-name>",
+  "       dev-worktree.js link-deps <worktree> [dependency-path ...]",
+  "       dev-worktree.js isolate-dep <worktree> <dependency-path>",
   "       dev-worktree.js remove <worktree> [--ignored-checked]",
   "       dev-worktree.js scratch <name> <ref> [patch ...]",
   "       dev-worktree.js scratch-diff <scratch> [-- <path> ...]",
@@ -32,8 +33,9 @@ const USAGE = [
   "       dev-worktree.js scratch-name <plan> <round> [fix|v|v<k>|f<k>]",
   "create makes <repo>-<slug> under $AI_WORKTREES_ROOT, or $HOME/wt, on <branch> from <parent>,",
   "or on <branch> as it is when it exists, and prints the new path.",
-  "link-deps defaults to node_modules vendor .venv venv Pods.",
-  "Dependencies must be direct-child directory names. Existing local content is preserved.",
+  "link-deps defaults to node_modules vendor .venv venv Pods at the root and beside each tracked manifest, such as",
+  "a project's package.json. A dependency path is relative to the worktree, without . or .. segments; one whose",
+  "parent is missing or a link is skipped. Existing local content is preserved.",
   "remove first lists any ignored content and exits 4 until rerun with --ignored-checked, since removal deletes it;",
   "then it unlinks link-deps links, deletes a clean worktree, then its local branch only when origin/<branch> has the",
   'same tip, and prints "deleted <branch>" or "kept <branch>", with the reason for keeping on stderr.',
@@ -59,6 +61,67 @@ export const DEFAULT_DEPS = ["node_modules", "vendor", ".venv", "venv", "Pods"];
 const validName = (name: string): void => {
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name) && !/^\.[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name))
     fail(`Invalid directory name: ${name}`);
+};
+
+/** A root-relative dependency path: each segment a valid name, so no `.`, `..`, or empty one. */
+const validDepPath = (path: string): void => {
+  for (const segment of path.split("/")) validName(segment);
+};
+
+/** Manifests whose directory holds a project's installed dependencies. */
+const MANIFESTS = [
+  "package.json",
+  "composer.json",
+  "Gemfile",
+  "go.mod",
+  "pyproject.toml",
+  "requirements.txt",
+  "Pipfile",
+  "Podfile",
+];
+
+/**
+ * The dependency paths a worktree of root links, relative to root, whether or not they exist: each
+ * DEFAULT_DEPS name at the root and beside each manifest root tracks. A manifest inside a
+ * dependency directory names no project of the repository.
+ */
+export const depCandidates = (root: string, env: Env): string[] => {
+  const r = git(["ls-files", "-z", "--", ...MANIFESTS.map((m) => `:(glob)**/${m}`)], {
+    cwd: root,
+    env,
+  });
+  const dirs = new Set<string>([""]);
+  if (r.code === 0)
+    for (const file of r.stdout.split("\0")) {
+      const slash = file.lastIndexOf("/");
+      if (slash > 0) dirs.add(file.slice(0, slash));
+    }
+  const paths: string[] = [];
+  for (const dir of [...dirs].sort(byteCompare)) {
+    if (dir.split("/").some((segment) => DEFAULT_DEPS.includes(segment))) continue;
+    for (const dep of DEFAULT_DEPS) paths.push(dir === "" ? dep : `${dir}/${dep}`);
+  }
+  return paths;
+};
+
+/** Whether each parent of `dep` under `wt` is a directory and not a link, so nothing passes through one. */
+const realParents = (wt: string, dep: string): boolean => {
+  let parent = wt;
+  for (const segment of dep.split("/").slice(0, -1)) {
+    parent = `${parent}/${segment}`;
+    if (isLink(parent) || !isDir(parent)) return false;
+  }
+  return true;
+};
+
+/**
+ * Links `wt/dep` to `root/dep` when that is a directory, `wt/dep` is absent, and its parents are
+ * real directories of `wt`, so the link never lands outside `wt` or replaces local content.
+ */
+export const linkDep = (root: string, wt: string, dep: string): void => {
+  const target = `${wt}/${dep}`;
+  if (isDir(`${root}/${dep}`) && realParents(wt, dep) && !exists(target) && !isLink(target))
+    fs.symlinkSync(P(`${root}/${dep}`), P(target));
 };
 
 export const devWorktree: Command = (ctx) => {
@@ -93,32 +156,41 @@ export const devWorktree: Command = (ctx) => {
     };
 
     const linkDeps = (worktree: string, names: readonly string[]): void => {
-      const deps = names.length > 0 ? names : DEFAULT_DEPS;
-      for (const d of deps) validName(d);
-      for (const d of deps)
-        if (isDir(`${MAIN}/${d}`) && !exists(`${worktree}/${d}`) && !isLink(`${worktree}/${d}`))
-          fs.symlinkSync(P(`${MAIN}/${d}`), P(`${worktree}/${d}`));
+      const deps = names.length > 0 ? names : depCandidates(MAIN, env);
+      for (const d of deps) validDepPath(d);
+      for (const d of deps) linkDep(MAIN, worktree, d);
     };
 
+    // Links to the same path under the main root, in the worktree's root and in each directory a
+    // default dependency path names.
     const depLinks = (worktree: string): string[] => {
-      let names: string[];
-      try {
-        names = fs.readdirSync(P(worktree), { encoding: "latin1" });
-      } catch {
-        return [];
+      const dirs = new Set<string>([""]);
+      for (const dep of depCandidates(MAIN, env)) {
+        const slash = dep.lastIndexOf("/");
+        if (slash > 0) dirs.add(dep.slice(0, slash));
       }
-      const plain = names.filter((n) => !n.startsWith(".")).sort(byteCompare);
-      const dot = names.filter((n) => /^\.[^.]/.test(n)).sort(byteCompare);
-      return [...plain, ...dot]
-        .map((n) => `${worktree}/${n}`)
-        .filter((e) => {
-          if (!isLink(e)) return false;
+      const links: string[] = [];
+      for (const dir of [...dirs].sort(byteCompare)) {
+        const at = dir === "" ? worktree : `${worktree}/${dir}`;
+        if (dir !== "" && !realParents(worktree, `${dir}/x`)) continue;
+        let names: string[];
+        try {
+          names = fs.readdirSync(P(at), { encoding: "latin1" });
+        } catch {
+          continue;
+        }
+        const plain = names.filter((n) => !n.startsWith(".")).sort(byteCompare);
+        const dot = names.filter((n) => /^\.[^.]/.test(n)).sort(byteCompare);
+        for (const n of [...plain, ...dot]) {
+          const rel = dir === "" ? n : `${dir}/${n}`;
+          const e = `${worktree}/${rel}`;
+          if (!isLink(e)) continue;
           try {
-            return fs.readlinkSync(P(e), { encoding: "latin1" }) === `${MAIN}/${basename(e)}`;
-          } catch {
-            return false;
-          }
-        });
+            if (fs.readlinkSync(P(e), { encoding: "latin1" }) === `${MAIN}/${rel}`) links.push(e);
+          } catch {}
+        }
+      }
+      return links;
     };
 
     const scratchWorktree = (requested: string): { wt: string; base: string } => {
@@ -180,10 +252,17 @@ export const devWorktree: Command = (ctx) => {
         return o.done();
       }
       case "isolate-dep": {
-        if (n !== 3) fail("isolate-dep requires a registered worktree and a dependency name.");
+        if (n !== 3) fail("isolate-dep requires a registered worktree and a dependency path.");
         const wt = registered(argv[1] as string);
-        validName(argv[2] as string);
-        const dep = `${wt}/${argv[2]}`;
+        const rel = argv[2] as string;
+        validDepPath(rel);
+        // mkdir -p below would follow a linked parent out of the worktree.
+        const segments = rel.split("/");
+        for (let i = 1; i < segments.length; i++) {
+          const parent = `${wt}/${segments.slice(0, i).join("/")}`;
+          if (isLink(parent)) fail(`Dependency parent is a link: ${parent}`);
+        }
+        const dep = `${wt}/${rel}`;
         // Unlink only the directory entry; never traverse into the shared target.
         if (isLink(dep)) fs.unlinkSync(P(dep));
         else if (exists(dep) && !isDir(dep)) fail(`Dependency path is not a directory: ${dep}`);
@@ -330,14 +409,16 @@ export const devWorktree: Command = (ctx) => {
             sh(o, ["git", "-C", wt, ...args], { env: ienv, stdout });
           g(["read-tree", base]);
           g(paths.length > 0 ? ["add", "-A", "--", ...paths] : ["add", "-A"]);
-          for (const dep of DEFAULT_DEPS) {
-            const tracked = sh(o, ["git", "-C", wt, "ls-tree", "--name-only", base, "--", dep], {
+          const deps = depCandidates(MAIN, env);
+          const tracked = new Set(
+            sh(o, ["git", "-C", wt, "ls-tree", "-z", "--name-only", base, "--", ...deps], {
               env,
               stdout: "keep",
-            });
-            if (stripNewlines(tracked.stdout) === "")
-              g(["rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", dep]);
-          }
+            }).stdout.split("\0"),
+          );
+          const untracked = deps.filter((d) => !tracked.has(d));
+          if (untracked.length > 0)
+            g(["rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", ...untracked]);
           g(["diff-index", "--cached", "-p", "--binary", base]);
         } finally {
           fs.rmSync(index, { recursive: true, force: true });
