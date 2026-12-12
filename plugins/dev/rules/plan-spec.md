@@ -27,12 +27,17 @@ For each new boundary, stored state, or asynchronous result, cover each applicab
 
 **Pseudo code.** Pseudo code follows [artifact.md — Pseudo code](artifact.md#pseudo-code).
 
-**Steps.** Order steps by dependency. Never plan a TC's test in an implementation commit; [plan-verification.md](plan-verification.md) names the commit that holds it, including for a revised plan. For new state, record its invariant and initialization in the DD that introduces it. Turn performance, security, and other non-functional commitments into measurable ACs.
+**Steps.** Order steps by dependency. For new state, record its invariant and initialization in the DD that introduces it. Turn performance, security, and other non-functional commitments into measurable ACs.
 
 Do not write facts that unrelated merges can falsify: line numbers, counts, "the only caller", current config values. When the design depends on a fact about current code, record it as a `PC-n` under the first step that relies on it, with a Check that fails when the fact is false:
 
 - A Check tests structure, never a count: a definition with `grep -q`, or a forbidden use with `! grep -q`. The gate refuses a count of matches, such as `grep -c`, `rg -c`, or `wc -l`, and a Check that is not on the PC's own line.
 - A rule over a class of entities or states depends on finding every site that reads or writes that class: make that search a Check.
+
+**Test commits.**
+
+- Never plan a test change in an implementation commit; [plan-verification.md](plan-verification.md) names the commit that holds each one, including for a revised plan.
+- When a step generates code that a TC's test needs, state how the test loads before that step, such as a throwing stub of the generated API.
 
 A contract of a plan below this one follows [plan-stacks.md](plan-stacks.md).
 

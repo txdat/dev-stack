@@ -24,4 +24,4 @@ Stop for the user only when:
 - a `config` direct edit needs a file that is neither config nor docs;
 - review-change finds that a direct edit holds more than one unit of work, which no review-fixes chunk can split;
 - an approved plan's AC, TC, PC, or step cannot be met or followed as written, or it needs a contract from below, and `auto-reopen` refuses it;
-- a gate blocks a subagent, under [delegation.md — Handoff](../../rules/delegation.md#handoff).
+- a gate blocks a subagent and [delegation.md — Handoff](../../rules/delegation.md#handoff) sends the block to the user.
