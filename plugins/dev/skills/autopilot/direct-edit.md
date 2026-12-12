@@ -20,7 +20,7 @@ The run never commits to the checkout's branch or carries its uncommitted change
 
 The chunk builds the change by its Type, with the commit subjects of [plan-verification.md](../../rules/plan-verification.md):
 
-1. `fix` or `feature`: a `test(red): <scope>` commit holding only tests (for a bug, the regression patch) and throwing stubs where a new API needs them; its tests fail for the missing behavior. The change follows in commits that change no test file. A change to an existing test goes in the `test(red)` commit or a later `test(update): <scope>` commit.
+1. `fix` or `feature`: a `test(red): <scope>` commit holding only tests (for a bug, the regression patch) and throwing stubs where a new API, including generated code, needs them; its tests fail for the missing behavior. The change follows in commits that change no test file. A change to an existing test goes in the `test(red)` commit or a later `test(update): <scope>` commit.
 2. `refactor`: a `test(baseline): <scope>` commit holding only tests, which pass before the change, then the change. A later test change goes in a `test(update): <scope>` commit that leaves the baseline's files alone.
 3. `config`: the change, with a check that fails before it and passes after it, written under [plan-verification.md](../../rules/plan-verification.md), such as a lookup of the changed key.
 4. A docs change, such as this dev flow's skills ([scope.md](../../rules/scope.md)), is the change alone.
