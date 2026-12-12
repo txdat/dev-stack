@@ -232,3 +232,21 @@ export const globNames = (dir: string, prefix: string, suffix: string): string[]
     )
     .map((n) => `${dir}/${n}`);
 };
+
+/**
+ * Makes `dir` (a byte path) a directory only this user can use: creates it with mode 0700 and
+ * refuses one that is a link, not a directory, or owned by another user, so a directory another user
+ * made first under a shared /tmp is never trusted. Returns whether it is safe to use.
+ */
+export const privateDir = (dir: string): boolean => {
+  const uid = process.getuid?.() ?? 0;
+  try {
+    fs.mkdirSync(P(dir), { recursive: true, mode: 0o700 });
+    const st = fs.lstatSync(P(dir));
+    if (!st.isDirectory() || st.uid !== uid) return false;
+    fs.chmodSync(P(dir), 0o700);
+    return true;
+  } catch {
+    return false;
+  }
+};

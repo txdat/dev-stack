@@ -1,58 +1,34 @@
 // The gate, wire-level: OpenCode's tool names and arguments mapped onto the hook calls the core
-// gate reads (core/gate-check.ts), and the plan or phase a call names. The core works on
-// Claude-shaped hook JSON, so the adapter supplies that shape; nothing here decides policy.
+// gate reads (core/gate-check.ts). What every in-process adapter shares, such as which text names
+// the plan and how a gate error fails closed, is core/adapter.ts; nothing here decides policy.
 
+import { checkCall } from "../core/adapter.ts";
 import { b } from "../core/bytes.ts";
 import { byteEnv } from "../core/cli.ts";
-import { type GateResult, gateCheck, skillSlug } from "../core/gate-check.ts";
+import type { GateResult } from "../core/gate-check.ts";
 import type { GateCtx, HookInput } from "../core/hook-input.ts";
 import { serialCheck } from "../core/serial-check.ts";
-import { GATED_PHASES } from "../hooks/commands.ts";
 import type { SessionMessage } from "./api.ts";
 
-/** A plan as `<issue>_<slug>/pr<N>.spec.md`, however its path is written. */
-const PLAN_REF = /[^\s/]+\/pr\d+\.spec\.md/;
+export {
+  bashPostCall,
+  failedClosed,
+  gatedPhase,
+  plansIn,
+  planText,
+  skillCall,
+} from "../core/adapter.ts";
 
 /** Where a check runs: the session's directory and this process's environment, as bytes. */
 export const gateCtx = (cwd: string): GateCtx => ({ cwd: b(cwd), env: byteEnv(process.env) });
 
-/**
- * `gateCheck` with an error kept apart from a verdict: a phase call fails closed, an unreadable
- * guard input passes with a warning, as the other adapters do.
- */
-export const check = (input: HookInput, cwd: string): GateResult | { error: string } => {
-  try {
-    return gateCheck(input, gateCtx(cwd));
-  } catch (e) {
-    return { error: e instanceof Error ? e.message : String(e) };
-  }
-};
+/** core/adapter.ts's checkCall in the session's directory. */
+export const check = (input: HookInput, cwd: string): GateResult | { error: string } =>
+  checkCall(input, gateCtx(cwd));
 
 const stringOf = (v: unknown): string => (typeof v === "string" ? v : "");
 const objectOf = (v: unknown): Record<string, unknown> =>
   v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
-
-/** The plan text a call named, for the plan a gated phase must resolve. */
-export const planText = (assistant: string, user: string): string =>
-  PLAN_REF.test(assistant) ? assistant : user;
-
-/** The plan references a phase was entered on, in a stable order. */
-export const plansIn = (text: string): string[] =>
-  [...new Set(text.match(new RegExp(PLAN_REF.source, "g")) ?? [])].sort();
-
-/** The gated phase a skill ID invokes; "" for every other skill. */
-export const gatedPhase = (id: string): string => {
-  const slug = skillSlug(id);
-  return GATED_PHASES.includes(slug) ? slug : "";
-};
-
-/** The hook call for a gated phase's `skill` tool call, `plan` being the plan text. */
-export const skillCall = (phase: string, plan: string, callId: string): HookInput => ({
-  hook_event_name: "PreToolUse",
-  tool_name: "Skill",
-  tool_use_id: callId,
-  tool_input: { skill: `dev:${phase}`, arguments: plan },
-});
 
 /** The OpenCode tools the record guard reads, with their input shape. */
 export type GuardedTool = "shell" | "write" | "edit";
@@ -87,13 +63,6 @@ export const toolCall = (tool: GuardedTool, args: unknown, callId: string): Hook
   };
 };
 
-/** The Bash call after it ran or failed, whose post check compares the plans with its snapshot. */
-export const bashPostCall = (callId: string, failed: boolean): HookInput => ({
-  hook_event_name: failed ? "PostToolUseFailure" : "PostToolUse",
-  tool_name: "Bash",
-  tool_use_id: callId,
-});
-
 /** Why a shell command may not run, from the serial-test check; undefined to pass. */
 export const serialDeny = (args: unknown): string | undefined =>
   serialCheck(toolCall("shell", args, ""));
@@ -116,7 +85,3 @@ export const messageText = (message: SessionMessage | undefined): string => {
   }
   return typeof message.text === "string" ? message.text.trim() : "";
 };
-
-/** The refusal a phase call gets when the gate could not reach a verdict. */
-export const failedClosed = (reason: string): string =>
-  `the phase gate failed before a verdict (${reason}); this blocks rather than passing.`;

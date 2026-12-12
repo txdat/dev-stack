@@ -24,8 +24,6 @@ const CASES: [want: "deny" | "pass", command: string][] = [
   ["deny", "node node_modules/jest/bin/jest.js"],
   ["deny", "npm ci && npx jest 2>&1 | tail"],
   ["deny", "npx jest \\\n  src/a.test.ts"],
-  ["deny", "jest --maxWorkers=1"],
-  ["deny", "jest -i"],
   ["deny", "jest --runInBandX"],
   ["deny", "npx jest@29 src"],
   ["deny", 'bash -c "jest"'],
@@ -129,6 +127,31 @@ const CASES: [want: "deny" | "pass", command: string][] = [
   ["deny", "sudo -g staff jest"],
   ["deny", "jest # --runInBand"],
   ["pass", "# a; jest"],
+  // Equivalent serial forms.
+  ["pass", "jest -i"],
+  ["pass", "jest --maxWorkers=1"],
+  ["pass", "jest --maxWorkers 1 src"],
+  ["pass", "jest -w 1"],
+  ["deny", "jest --maxWorkers=2"],
+  ["deny", "jest -w 4"],
+  ["pass", "vitest run --fileParallelism=false"],
+  ["deny", "vitest run --fileParallelism=true"],
+  // Wrappers that run their argument: time -p, nice, xargs.
+  ["deny", "time -p jest"],
+  ["pass", "time -p jest --runInBand"],
+  ["deny", "nice jest"],
+  ["deny", "nice -n 10 jest"],
+  ["pass", "nice -n 10 jest --runInBand"],
+  ["deny", "echo src | xargs jest"],
+  ["deny", "echo src | xargs -n 1 jest"],
+  ["pass", "echo src | xargs jest --runInBand"],
+  // Heredoc bodies are data, unless the heredoc feeds a shell.
+  ["pass", "git commit -m \"$(cat <<'EOF'\nfix: tests\n\njest now runs serially\nEOF\n)\""],
+  ["pass", "cat > run.sh <<'EOF'\nvitest run\nEOF"],
+  ["pass", "cat <<-EOF > run.sh\n\tjest\n\tEOF\necho done"],
+  ["deny", "cat > run.sh <<'EOF'\nvitest run\nEOF\njest"],
+  ["deny", "bash <<'EOF'\njest\nEOF"],
+  ["deny", "sh -s <<EOF\nvitest run\nEOF"],
 ];
 
 test("each runner needs its serial flag", () => {

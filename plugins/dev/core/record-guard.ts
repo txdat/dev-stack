@@ -13,24 +13,28 @@
 // commands before they run), guard-snapshot.ts (after they run), guard-doc.ts (runbooks and
 // architecture documents), and guard-simulate.ts (an edit's result).
 
+import * as path from "node:path";
 import { docKind, runbookOfLog } from "./doc.ts";
 import { docGuard, runbookLogGuard } from "./guard-doc.ts";
 import { LOG_BLOCK, shellGuard } from "./guard-shell.ts";
 import { applyEdits, lf, NEW, OLD_LF, writeBytes } from "./guard-simulate.ts";
 import { libFor } from "./guard-snapshot.ts";
 import { block, type GateCtx, type HookInput, member, str } from "./hook-input.ts";
-import { statusRank } from "./plan-lib.ts";
+import { type PlanLib, statusRank } from "./plan-lib.ts";
 import { basename, isFile, readBytes, realpathM } from "./sys.ts";
 
 export { bashPostCheck, snapshotPlans } from "./guard-snapshot.ts";
+
+/** `raw` with a leading `~/` read as home. */
+const path0 = (raw: string, home: string): string =>
+  raw.startsWith("~/") && home !== "" ? `${home}/${raw.slice(2)}` : raw;
 
 const editGuard = (tool: string, input: HookInput, ctx: GateCtx): void => {
   const t = input["tool_input"];
   const rawPath = str(member(t, "file_path")) ?? "";
   if (rawPath === "") return;
   const home = ctx.env["HOME"] ?? "";
-  const path = rawPath.startsWith("~/") && home !== "" ? `${home}/${rawPath.slice(2)}` : rawPath;
-  const real = realpathM(path, ctx.cwd);
+  const real = realpathM(path0(rawPath, home), ctx.cwd);
   const kind = docKind(real);
   if (kind !== undefined) {
     docGuard(kind, real, tool, t);
@@ -41,7 +45,11 @@ const editGuard = (tool: string, input: HookInput, ctx: GateCtx): void => {
     runbookLogGuard(rb, real, tool, t);
     return;
   }
-  const m = /^(\/.*)\/docs\/plans\/[0-9]+_[a-z0-9-]+\/[^/]+$/is.exec(real);
+  // A stack directory reached through a symlink resolves outside docs/plans; the path as named
+  // still places it there, so the plan's own repository root is read from that.
+  const PLAN_FILE = /^(\/.*)\/docs\/plans\/[0-9]+_[a-z0-9-]+\/[^/]+$/is;
+  const m =
+    PLAN_FILE.exec(real) ?? PLAN_FILE.exec(path.posix.resolve(ctx.cwd, path0(rawPath, home)));
   if (!m?.[1]) return;
   const name = basename(real);
   if (name === "log") block(LOG_BLOCK);
@@ -74,6 +82,8 @@ const editGuard = (tool: string, input: HookInput, ctx: GateCtx): void => {
   const oldStatus = isFile(real) ? lib.fieldOr(old, "Status") : "";
   if (oldStatus === "published")
     block(`Plan ${real} is published; no phase resumes or edits it (rules/plan.md#sequence).`);
+  if (newStatus === "published" && !publishable(lib, old, oldStatus))
+    block(PUBLISH_BLOCK(real, oldStatus));
   if (newStatus === "approved" && oldStatus !== "approved")
     block(
       "Only the user sets 'Status: approved' (rules/plan.md#sequence). Under autopilot, run-stack --auto-approve runs dev-stack.js approve, which sets auto-approved.",
@@ -100,6 +110,16 @@ const editGuard = (tool: string, input: HookInput, ctx: GateCtx): void => {
       `Plan ${real} is '${oldStatus}' and frozen: after approval only its Status and Tip lines change. Leave it as it is: a change goes where rules/plan-changes.md says, or the user reopens it with dev-stack.js reopen.`,
     );
 };
+
+/**
+ * Whether a plan at `old`, whose Status is `status`, may become published: reviewed, with a logged
+ * review-code pass at its Tip, as create-pr's gate requires before dev-publish.js sets it.
+ */
+export const publishable = (lib: PlanLib, old: string, status: string): boolean =>
+  status === "reviewed" && lib.passedAtTip(old);
+
+export const PUBLISH_BLOCK = (plan: string, status: string): string =>
+  `Plan ${plan} is '${status || "new"}'; it becomes published only from reviewed with a logged review-code pass at its Tip, set by dev-publish.js under create-pr (rules/plan.md#sequence).`;
 
 /** The directory families the record guard judges: plans, runbooks, architecture documents. */
 export const GUARDED_PATH = /(^|\/)docs\/(plans|runbook|architecture)(\/|$)/i;

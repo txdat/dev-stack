@@ -29,9 +29,17 @@ import {
   isToolCallEventType,
   type ToolCallEvent,
 } from "@earendil-works/pi-coding-agent";
+import {
+  checkCall,
+  continuedPlans,
+  gatePhaseLoad,
+  namesPlan,
+  type PhaseEntry,
+  plansIn,
+} from "../core/adapter.ts";
 import { b, utf8 } from "../core/bytes.ts";
 import { byteEnv } from "../core/cli.ts";
-import { type GateResult, gateCheck, gateContinue, isPhaseCall } from "../core/gate-check.ts";
+import type { GateResult } from "../core/gate-check.ts";
 import type { GateCtx, HookInput } from "../core/hook-input.ts";
 import { serialCheck } from "../core/serial-check.ts";
 import { stackCommand } from "../core/stack-command.ts";
@@ -41,9 +49,6 @@ type Message = { role?: string; content?: unknown };
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const HOME = process.env["HOME"] ?? "";
-const PLAN_MENTION = /pr\d+\.spec\.md/;
-// A plan as `<issue>_<slug>/pr<N>.spec.md`, the same plan however its path is written.
-const PLAN_REF = /[^\s/]+\/pr\d+\.spec\.md/g;
 // The custom session entry recording each skill the agent entered.
 const PHASE_ENTRY = "dev-phase";
 
@@ -110,21 +115,9 @@ const delegationRule = (): string | { error: string } => {
   }
 };
 
-/** gateCheck with an error turned into a block on a phase call and a pass elsewhere. */
-const check = (input: HookInput, cwd: string): GateResult | { error: string } => {
-  try {
-    return gateCheck(input, gateCtx(cwd));
-  } catch (e) {
-    const why = e instanceof Error ? e.message : String(e);
-    if (isPhaseCall(input))
-      return {
-        block: b(
-          `gate-check failed (${why}) before reaching a verdict; this blocks rather than passing.`,
-        ),
-      };
-    return { error: why };
-  }
-};
+/** core/adapter.ts's checkCall in `cwd`: an error blocks a phase call and passes elsewhere. */
+const check = (input: HookInput, cwd: string): GateResult | { error: string } =>
+  checkCall(input, gateCtx(cwd));
 
 /** Mirror Pi's path resolution (`resolveToCwd`) for read, edit, and write, which it does not export. */
 const resolveToCwd = (p: string, cwd: string): string => {
@@ -183,12 +176,8 @@ const skillArguments = (ctx: ExtensionContext, callId: string, last?: Message): 
     if (e.message.role === "user") prompt = textOf(e.message);
   }
   const said = issuer ? textOf(issuer) : "";
-  return PLAN_MENTION.test(said) ? said : prompt;
+  return namesPlan(said) ? said : prompt;
 };
-
-type PhaseEntry = { skill: string; plans: string[] };
-
-const plansIn = (text: string): string[] => [...new Set(text.match(PLAN_REF) ?? [])].sort();
 
 /** The latest skill entered on the active branch, as `phaseEntered` recorded it. */
 const latestPhase = (ctx: ExtensionContext): PhaseEntry | undefined => {
@@ -198,22 +187,6 @@ const latestPhase = (ctx: ExtensionContext): PhaseEntry | undefined => {
     if (e?.type === "custom" && e.customType === PHASE_ENTRY) return e.data as PhaseEntry;
   }
   return undefined;
-};
-
-/**
- * The plans of the phase entered last when reading `skill` continues it rather than entering one:
- * the latest skill entered is `skill`, and `args` names no plan or the same plans. Pi reads a
- * SKILL.md again mid-phase, such as after compaction, when the plan's status has already moved on.
- */
-const continuedPlans = (
-  ctx: ExtensionContext,
-  skill: string,
-  args: string,
-): readonly string[] | undefined => {
-  const last = latestPhase(ctx);
-  if (last?.skill !== skill) return undefined;
-  const plans = plansIn(args);
-  return plans.length === 0 || plans.join("\n") === last.plans.join("\n") ? last.plans : undefined;
 };
 
 /**
@@ -359,8 +332,7 @@ export default function devExtension(pi: ExtensionAPI) {
   });
 
   /** Records that the agent entered `skill`, unless it is already the latest entry. */
-  const phaseEntered = (ctx: ExtensionContext, skill: string, args: string): void => {
-    const entry: PhaseEntry = { skill, plans: plansIn(args) };
+  const phaseEntered = (ctx: ExtensionContext, entry: PhaseEntry): void => {
     const last = latestPhase(ctx);
     if (last?.skill === entry.skill && last.plans.join("\n") === entry.plans.join("\n")) return;
     pi.appendEntry(PHASE_ENTRY, entry);
@@ -394,7 +366,7 @@ export default function devExtension(pi: ExtensionAPI) {
     }
     if (v !== undefined && "error" in v)
       ctx.ui.notify(`[dev] the gate failed, ${text} loaded ungated: ${v.error}`, "warning");
-    phaseEntered(ctx, typed, text);
+    phaseEntered(ctx, { skill: typed, plans: plansIn(text) });
     return text === event.text ? undefined : { action: "transform", text };
   });
 
@@ -407,35 +379,15 @@ export default function devExtension(pi: ExtensionAPI) {
       const callId = event.toolCallId.split("/")[0] ?? event.toolCallId;
       const args = skillArguments(ctx, callId, lastAssistant);
       // Reading the skill of the phase in progress again is not an entry: its entry status is not
-      // checked, but a plan published, frozen, or stopped since still blocks.
-      const continued = continuedPlans(ctx, slug, args);
-      if (continued !== undefined) {
-        if (GATED_PHASES.includes(slug)) {
-          try {
-            const v = gateContinue(slug, continued.map(b), gateCtx(ctx.cwd));
-            if (v !== undefined && "block" in v)
-              return { block: true, reason: `[dev] ${utf8(v.block)}` };
-          } catch (e) {
-            const why = e instanceof Error ? e.message : String(e);
-            return {
-              block: true,
-              reason: `[dev] The phase gate failed (${why}) before reaching a verdict; this blocks rather than passing.`,
-            };
-          }
-        }
+      // checked, but a plan published, frozen, or stopped since still blocks (core/adapter.ts).
+      if (GATED_PHASES.includes(slug)) {
+        const v = gatePhaseLoad(slug, args, callId, latestPhase(ctx), true, gateCtx(ctx.cwd));
+        if ("block" in v) return { block: true, reason: `[dev] ${utf8(v.block)}` };
+        phaseEntered(ctx, v.entry);
         return;
       }
-      const v = check(
-        {
-          hook_event_name: "PreToolUse",
-          tool_name: "Skill",
-          // The read resolved to this plugin's skill, so it is named as Claude Code names one.
-          tool_input: { skill: `dev:${slug}`, arguments: args },
-        },
-        ctx.cwd,
-      );
-      if (v !== undefined && "block" in v) return { block: true, reason: `[dev] ${utf8(v.block)}` };
-      phaseEntered(ctx, slug, args);
+      if (continuedPlans(latestPhase(ctx), slug, args) === undefined)
+        phaseEntered(ctx, { skill: slug, plans: plansIn(args) });
       return;
     }
     const input = guardInput(event, ctx.cwd);

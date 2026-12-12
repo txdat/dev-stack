@@ -317,13 +317,15 @@ test("PreToolUse gates a shell read of the plugin's phase SKILL.md on the transc
   };
   const readUp = (file: string) =>
     denied(pre(up, "Bash", { command: `cat ${skill("review-feature")}` }, file));
-  assert.equal(readUp(mainRollout("/root/executor", "/root")), undefined);
+  // A reply sent up starts no turn, so the read names no plan: it blocks, as on every harness, with
+  // a hint since a plan can run the phase.
+  assert.match(readUp(mainRollout("/root/executor", "/root")) ?? "", /Starting review-feature on/);
   // The same message sent down is the subagent's task, which names the late plan.
   assert.match(readUp(mainRollout("/root", "/root/executor")) ?? "", /review-feature/);
-  // An orchestrator names no plan for its phase: a runnable plan lets it read the skill.
-  assert.equal(
-    readSkill(`cat ${skill("review-feature")}`, "$dev:autopilot issue 12", "Next phase."),
-    undefined,
+  // An orchestrator's read must name its plan too (rules/CORE.md#skills).
+  assert.match(
+    readSkill(`cat ${skill("review-feature")}`, "$dev:autopilot issue 12", "Next phase.") ?? "",
+    /none was named.*Starting review-feature on/s,
   );
   // `$DEV_LIB` names the plugin's root in a command, as the rules write it.
   // biome-ignore lint/suspicious/noTemplateCurlyInString: the shell form, not a template.
@@ -546,6 +548,41 @@ test("PreToolUse gates non-canonical and symlinked SKILL.md reads, and models sy
     const why = denied(pre(dir, "Bash", { command: cmd }));
     assert.ok(why, `expected deny for ${cmd}`);
   }
+
+  // Reads through cd, workdir, globs, and other parameter forms resolve to the skill and are gated.
+  const skillDir = path.join(PLUGIN, "skills/review-code");
+  for (const [cmd, input] of [
+    [`cd ${skillDir} && cat SKILL.md`, {}],
+    [`cd ${PLUGIN}/skills; cat review-code/SKILL.md`, {}],
+    [`cat ${skillDir}/SKILL.m?`, {}],
+    [`cat ${skillDir}/*.md`, {}],
+    [`cat ${PLUGIN}/skills/review-c*/SKILL.md`, {}],
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the shell form, not a template.
+    ["cat ${DEV_LIB:?}/skills/review-code/SKILL.md", {}],
+    [`P=${PLUGIN}; cat $P/skills/review-code/SKILL.md`, {}],
+    ["cat SKILL.md", { workdir: skillDir }],
+  ] as const) {
+    assert.match(denied(pre(dir, "Bash", { command: cmd, ...input })) ?? "", NO_PLAN, cmd);
+  }
+  // A form the resolver cannot follow into a gated skill blocks rather than passing.
+  for (const cmd of [
+    `ls ${skillDir}`,
+    "cat $DEV_LIB/skills/review-$(echo code)/SKILL.md",
+    `cd ${skillDir} && cat $(ls)`,
+  ])
+    assert.match(
+      denied(pre(dir, "Bash", { command: cmd })) ?? "",
+      /in a form the phase gate cannot resolve/,
+      cmd,
+    );
+  // Other plugin commands and ungated skills pass.
+  for (const cmd of [
+    "node $DEV_LIB/bin/dev-stack.js next docs/plans/1_test/pr1.spec.md",
+    "cat $DEV_LIB/skills/autopilot/SKILL.md",
+    "cat $DEV_LIB/rules/review.md",
+    `ls ${PLUGIN}/skills`,
+  ])
+    assert.equal(denied(pre(dir, "Bash", { command: cmd })), undefined, cmd);
 
   // Symlinked directory delete via apply_patch is refused.
   const rb = path.join(dir, "docs/runbook/1_db/rb.md");
