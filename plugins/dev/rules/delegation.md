@@ -14,14 +14,14 @@ Without subagents, run each delegated step in this session, one at a time, and s
 
 A subagent starts without the conversation, so its prompt carries the whole handoff:
 
-- its agent file, `$DEV_LIB/agents/<role>.md`, where it has one, and the skill it runs, `$DEV_LIB/skills/<name>/SKILL.md`;
+- its agent file, `$DEV_LIB/agents/<role>.md`, where it has one, and the skill it runs, `$DEV_LIB/skills/<name>/SKILL.md`, where it runs one;
 - for a phase, its plan path under [plan.md — Artifact](plan.md#artifact);
 - its inputs, exclusive files, verification, delegated commits, off-limits actions, and expected return;
 - any `Failed fixes: <n>/<limit>`, and that others share the codebase.
 
 The main agent integrates the result and verifies it, unless the skill that delegates the chunk assigns the verification to the chunk.
 
-When a gate blocks a subagent under [CORE.md — Skills](CORE.md#skills), the main agent reports the gate's reason to the user and asks how to proceed, before resuming or replacing that subagent.
+When a gate blocks a subagent under [CORE.md — Skills](CORE.md#skills), the main agent reports the gate's reason to the user and asks how to proceed, before resuming or replacing that subagent. For a plan's phase, that is a stop under [plan-stops.md](plan-stops.md).
 
 Where a skill or a rule keeps a subagent across rounds, send each next round through the harness's message or resume tool instead of starting a new subagent.
 
