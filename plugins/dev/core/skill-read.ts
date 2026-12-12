@@ -6,9 +6,11 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { asciiLower } from "./bytes.ts";
 import { gateCheck, gateIndexed, isPhaseCall } from "./gate-check.ts";
 import { type GateCtx, type HookInput, member, str } from "./hook-input.ts";
 import { PlanLib, planMentions } from "./plan-lib.ts";
+import { P } from "./sys.ts";
 import { tryMainRoot } from "./utils.ts";
 
 /** The skill slug if `filePath` names a skill's SKILL.md (`…/skills/<slug>/SKILL.md`); "" for none. */
@@ -36,7 +38,8 @@ const PHASE_ENTRY_STATUSES: Record<string, readonly string[]> = {
  * `ready`), so a plan awaiting the user's approval does not permanently unlock the gate.
  */
 const hasRunnablePlan = (skill: string, ctx: GateCtx): boolean => {
-  const slug = skill.startsWith("dev:") ? skill.slice(4) : skill;
+  const lower = asciiLower(skill);
+  const slug = lower.startsWith("dev:") ? lower.slice(4) : lower;
   const allowedStatuses = PHASE_ENTRY_STATUSES[slug];
   if (!allowedStatuses) return false;
   const root = tryMainRoot(ctx.cwd, ctx.env);
@@ -44,7 +47,7 @@ const hasRunnablePlan = (skill: string, ctx: GateCtx): boolean => {
   const plansDir = path.join(root, "docs", "plans");
   let stacks: fs.Dirent[];
   try {
-    stacks = fs.readdirSync(plansDir, { withFileTypes: true });
+    stacks = fs.readdirSync(P(plansDir), { withFileTypes: true, encoding: "latin1" });
   } catch {
     return false;
   }
@@ -55,7 +58,7 @@ const hasRunnablePlan = (skill: string, ctx: GateCtx): boolean => {
     const stackDir = path.join(plansDir, stack.name);
     let entries: fs.Dirent[];
     try {
-      entries = fs.readdirSync(stackDir, { withFileTypes: true });
+      entries = fs.readdirSync(P(stackDir), { withFileTypes: true, encoding: "latin1" });
     } catch {
       continue;
     }
@@ -88,7 +91,8 @@ export const skillReadBlock = (mapped: HookInput, ctx: GateCtx): string | undefi
   const runnable = isPhaseCall(mapped) && hasRunnablePlan(skill, ctx);
   if (runnable && (isOrchestratorInput(args) || planMentions(args).length === 0)) return undefined;
   // A plan the message names blocked the call while another plan can run this phase.
-  const slug = skill.startsWith("dev:") ? skill.slice(4) : skill;
+  const lower = asciiLower(skill);
+  const slug = lower.startsWith("dev:") ? lower.slice(4) : lower;
   const hint = runnable
     ? ` To run ${slug} on a runnable plan, read its SKILL.md in a message that says \`Starting ${slug} on <plan path>\` and names no other plan (rules/CORE.md#skills).`
     : "";

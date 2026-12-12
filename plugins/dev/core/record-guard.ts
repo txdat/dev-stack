@@ -16,7 +16,7 @@
 import { docKind, runbookOfLog } from "./doc.ts";
 import { docGuard, runbookLogGuard } from "./guard-doc.ts";
 import { LOG_BLOCK, shellGuard } from "./guard-shell.ts";
-import { applyEdits, lf, NEW, OLD_LF } from "./guard-simulate.ts";
+import { applyEdits, lf, NEW, OLD_LF, writeBytes } from "./guard-simulate.ts";
 import { libFor } from "./guard-snapshot.ts";
 import { block, type GateCtx, type HookInput, member, str } from "./hook-input.ts";
 import { statusRank } from "./plan-lib.ts";
@@ -26,8 +26,10 @@ export { bashPostCheck, snapshotPlans } from "./guard-snapshot.ts";
 
 const editGuard = (tool: string, input: HookInput, ctx: GateCtx): void => {
   const t = input["tool_input"];
-  const path = str(member(t, "file_path")) ?? "";
-  if (path === "") return;
+  const rawPath = str(member(t, "file_path")) ?? "";
+  if (rawPath === "") return;
+  const home = ctx.env["HOME"] ?? "";
+  const path = rawPath.startsWith("~/") && home !== "" ? `${home}/${rawPath.slice(2)}` : rawPath;
   const real = realpathM(path, ctx.cwd);
   const kind = docKind(real);
   if (kind !== undefined) {
@@ -39,7 +41,7 @@ const editGuard = (tool: string, input: HookInput, ctx: GateCtx): void => {
     runbookLogGuard(rb, real, tool, t);
     return;
   }
-  const m = /^(\/.*)\/docs\/plans\/[0-9]+_[a-z0-9-]+\/[^/]+$/s.exec(real);
+  const m = /^(\/.*)\/docs\/plans\/[0-9]+_[a-z0-9-]+\/[^/]+$/is.exec(real);
   if (!m?.[1]) return;
   const name = basename(real);
   if (name === "log") block(LOG_BLOCK);
@@ -50,8 +52,7 @@ const editGuard = (tool: string, input: HookInput, ctx: GateCtx): void => {
   // The plan text the new one is compared with.
   let old = real;
   if (tool === "Write") {
-    const c = member(t, "content");
-    text = c === undefined || c === null ? "" : (str(c) ?? undefined);
+    text = writeBytes(t);
   } else {
     if (!isFile(real)) return;
     const cur = readBytes(real);
@@ -101,7 +102,7 @@ const editGuard = (tool: string, input: HookInput, ctx: GateCtx): void => {
 };
 
 /** The directory families the record guard judges: plans, runbooks, architecture documents. */
-export const GUARDED_PATH = /(^|\/)docs\/(plans|runbook|architecture)(\/|$)/;
+export const GUARDED_PATH = /(^|\/)docs\/(plans|runbook|architecture)(\/|$)/i;
 
 /** Before a shell or edit call: throws Block when the call breaks the record. */
 export const recordGuard = (tool: string, input: HookInput, ctx: GateCtx): void => {

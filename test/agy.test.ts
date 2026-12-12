@@ -592,6 +592,110 @@ test("malformed stdin fails open with decision allow", () => {
   assert.equal(out["decision"], "allow");
 });
 
+test("PreToolUse guards edit_file Edits array, canonicalizes read_file SKILL.md, preserves non-UTF-8 Append, and handles non-ASCII repo paths", () => {
+  const dir = repo(path.join(tmp("dev-agy-audit"), "café"));
+  const spec = path.join(dir, "docs/plans/1_test/pr1.spec.md");
+  write(spec, planText({ Status: "ready", Base: "main", Branch: "p1", PR: "none" }));
+
+  // edit_file Edits array form is guarded.
+  const editsDeny = runHook({
+    hookEventName: "PreToolUse",
+    cwd: dir,
+    toolCall: {
+      id: "e1",
+      name: "edit_file",
+      args: { Path: spec, Edits: [{ Target: "Status: ready", Replacement: "Status: approved" }] },
+    },
+  });
+  assert.equal(editsDeny["decision"], "deny");
+  assert.match(String(editsDeny["reason"]), /approved/);
+
+  // read_file with ./ and symlinked SKILL.md is gated.
+  const dotSkill = path.join(PLUGIN, "skills/review-code/./SKILL.md");
+  const dotDeny = runHook(
+    {
+      hookEventName: "PreToolUse",
+      cwd: dir,
+      lastUserInput: "review code",
+      toolCall: { id: "r1", name: "read_file", args: { Path: dotSkill } },
+    },
+    { env: { ...process.env, PLUGIN_ROOT: PLUGIN } },
+  );
+  assert.equal(dotDeny["decision"], "deny");
+
+  const linkPath = path.join(tmp("dev-agy-link"), "s.md");
+  fs.symlinkSync(path.join(PLUGIN, "skills/review-code/SKILL.md"), linkPath);
+  const linkDeny = runHook(
+    {
+      hookEventName: "PreToolUse",
+      cwd: dir,
+      lastUserInput: "review code",
+      toolCall: { id: "r2", name: "read_file", args: { Path: linkPath } },
+    },
+    { env: { ...process.env, PLUGIN_ROOT: PLUGIN } },
+  );
+  assert.equal(linkDeny["decision"], "deny");
+
+  // hasRunnablePlan works inside a non-ASCII repo path (`café`).
+  write(
+    spec,
+    planText(
+      { Status: "planning", Type: "feature", Issue: "#1", Base: "main", Branch: "p1", PR: "none" },
+      [
+        "## Goal",
+        "g",
+        "## Scope",
+        "in / out",
+        "## Acceptance Criteria",
+        "AC-1 — a",
+        "  Source: s",
+        "  Success: ok",
+        "  Failure: fail",
+        "## Test Cases",
+        "TC-1 — t",
+        "  Proves: AC-1",
+        "  Fixture: f",
+        "  Action: a",
+        "  Expected: e",
+        "## Implementation Steps",
+        "ST-1 — s — satisfies TC-1",
+        "  PC-1 — p — Check: true",
+        "",
+      ].join("\n"),
+    ),
+  );
+  const nonAsciiAllow = runHook(
+    {
+      hookEventName: "PreToolUse",
+      cwd: dir,
+      lastUserInput: "run-stack",
+      toolCall: {
+        id: "r3",
+        name: "read_file",
+        args: { Path: path.join(PLUGIN, "skills/review-feature/SKILL.md") },
+      },
+    },
+    { env: { ...process.env, PLUGIN_ROOT: PLUGIN } },
+  );
+  assert.equal(nonAsciiAllow["decision"], "allow", JSON.stringify(nonAsciiAllow));
+
+  // write_file Append: true on a runbook log with raw non-UTF-8 byte 0xff passes.
+  const rb = path.join(dir, "docs/runbook/1_db/rb.md");
+  const rbLog = path.join(dir, "docs/runbook/1_db/log");
+  write(rb, "# Runbook\n\nStatus: approved\nSpec: -\n\n## Steps\n");
+  fs.writeFileSync(rbLog, Buffer.from([0x45, 0x58, 0x2d, 0x31, 0x20, 0xff, 0x0a]));
+  const appendAllow = runHook({
+    hookEventName: "PreToolUse",
+    cwd: dir,
+    toolCall: {
+      id: "w1",
+      name: "write_file",
+      args: { Path: rbLog, Content: "EX-2 ok\n", Append: true },
+    },
+  });
+  assert.equal(appendAllow["decision"], "allow");
+});
+
 test("scripts/build-agy.ts builds a valid Antigravity bundle", () => {
   const out = path.join(tmp("dev-agy-dist"), "dev-agy");
   const r = exec([...NODE, path.join(ROOT, "scripts/build-agy.ts"), "--out", out]);

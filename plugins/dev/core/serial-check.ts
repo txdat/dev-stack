@@ -75,7 +75,9 @@ const COMMON_FLAGS_WITH_ARG = new Set([
 const WRAPPER_FLAGS_WITH_ARG: Readonly<Record<string, ReadonlySet<string>>> = {
   npm: new Set(["-w"]),
   npx: new Set(["-w"]),
-  node: new Set(["-r"]),
+  node: new Set(["-r", "--env-file", "--env-file-if-exists"]),
+  sudo: new Set(["-g"]),
+  bash: new Set(["--rcfile", "--init-file"]),
   timeout: new Set(["-k", "-s"]),
 };
 
@@ -86,13 +88,38 @@ const PACKAGE_MANAGERS = new Set(["npm", "npx", "pnpm", "pnpx", "yarn", "bun", "
 const hasWord = (cmd: string, word: string): boolean =>
   new RegExp(`(^|[^A-Za-z0-9_-])${word}([^A-Za-z0-9_-]|$)`).test(cmd);
 
-/** Strips one outer layer of matching single or double quotes. */
-const unquote = (token: string): string =>
-  (token.startsWith('"') && token.endsWith('"')) || (token.startsWith("'") && token.endsWith("'"))
-    ? token.slice(1, -1)
-    : token;
+/** Removes shell quoting and unquoted backslash escapes from one token. */
+const unquote = (token: string): string => {
+  let out = "";
+  let quote: "'" | '"' | "" = "";
+  for (let i = 0; i < token.length; i++) {
+    const ch = token[i] as string;
+    if (quote === "'") {
+      if (ch === "'") quote = "";
+      else out += ch;
+      continue;
+    }
+    if (quote === '"') {
+      if (ch === "\\" && i + 1 < token.length && /["\\$`]/.test(token[i + 1] as string)) {
+        out += token[++i] as string;
+      } else if (ch === '"') quote = "";
+      else out += ch;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      continue;
+    }
+    if (ch === "\\" && i + 1 < token.length) {
+      out += token[++i] as string;
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+};
 
-/** Splits a shell string into top-level command segments on separators outside quotes. */
+/** Splits a shell string into top-level command segments on separators outside quotes, stripping `#` comments. */
 const splitSegments = (cmd: string): string[] => {
   const flat = cmd.replace(/\\\r?\n/g, " ");
   const segments: string[] = [];
@@ -105,6 +132,12 @@ const splitSegments = (cmd: string): string[] => {
       if (ch === "\\" && quote === '"' && i + 1 < flat.length) {
         cur += flat[++i] as string;
       } else if (ch === quote) quote = "";
+      continue;
+    }
+    if (ch === "#" && (cur.trim() === "" || /[ \t\r\n]/.test(flat[i - 1] ?? ""))) {
+      while (i < flat.length && flat[i] !== "\n") i++;
+      if (cur.trim() !== "") segments.push(cur);
+      cur = "";
       continue;
     }
     if (ch === "'" || ch === '"') {
@@ -139,6 +172,61 @@ const splitSegments = (cmd: string): string[] => {
   }
   if (cur.trim() !== "") segments.push(cur);
   return segments;
+};
+
+/** Extracts inner command strings from `$(...)` and backtick substitutions outside single quotes. */
+const commandSubs = (cmd: string): string[] => {
+  const subs: string[] = [];
+  let quote: "'" | '"' | "" = "";
+  for (let i = 0; i < cmd.length; i++) {
+    const ch = cmd[i] as string;
+    if (quote === "'") {
+      if (ch === "'") quote = "";
+      continue;
+    }
+    if (ch === "\\" && i + 1 < cmd.length) {
+      i++;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = quote === ch ? "" : ch;
+      continue;
+    }
+    if (ch === "$" && cmd[i + 1] === "(" && cmd[i + 2] !== "(") {
+      let depth = 1;
+      const start = i + 2;
+      let j = start;
+      let innerQ: "'" | '"' | "" = "";
+      while (j < cmd.length && depth > 0) {
+        const c = cmd[j] as string;
+        if (innerQ !== "") {
+          if (c === "\\" && innerQ === '"') j++;
+          else if (c === innerQ) innerQ = "";
+        } else if (c === "'" || c === '"') innerQ = c;
+        else if (c === "\\") j++;
+        else if (c === "(") depth++;
+        else if (c === ")") depth--;
+        j++;
+      }
+      if (depth === 0) subs.push(cmd.slice(start, j - 1));
+      i = j - 1;
+      continue;
+    }
+    if (ch === "`") {
+      const start = i + 1;
+      let j = start;
+      while (j < cmd.length) {
+        if (cmd[j] === "\\") j += 2;
+        else if (cmd[j] === "`") break;
+        else j++;
+      }
+      if (j < cmd.length) {
+        subs.push(cmd.slice(start, j));
+        i = j;
+      }
+    }
+  }
+  return subs;
 };
 
 /** Splits one segment into shell tokens, keeping quoted strings intact. */
@@ -193,6 +281,10 @@ const REDIR_OP = /^(?:[0-9]*(?:<<<|<<?-?|>>?|<>|>&|<&)|&>>?)$/;
  */
 const checkCommand = (cmd: string, depth = 0): string | undefined => {
   if (depth > 3) return undefined;
+  for (const sub of commandSubs(cmd)) {
+    const inner = checkCommand(sub, depth + 1);
+    if (inner !== undefined) return inner;
+  }
   for (const seg of splitSegments(cmd)) {
     const tokens = tokenize(seg);
     let i = 0;
@@ -239,11 +331,12 @@ const checkCommand = (cmd: string, depth = 0): string | undefined => {
         i++;
         continue;
       }
-      if (WRAPPERS.has(tok)) {
-        wrapper = tok;
-        if (PACKAGE_MANAGERS.has(tok)) pm = tok;
-        inShell = SHELL_WRAPPERS.has(tok);
-        inTimeout = tok === "timeout";
+      const base = tok.includes("/") ? tok.slice(tok.lastIndexOf("/") + 1) : tok;
+      if (WRAPPERS.has(base)) {
+        wrapper = base;
+        if (PACKAGE_MANAGERS.has(base)) pm = base;
+        inShell = SHELL_WRAPPERS.has(base);
+        inTimeout = base === "timeout";
         i++;
         continue;
       }

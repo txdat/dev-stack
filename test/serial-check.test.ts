@@ -115,6 +115,19 @@ const CASES: [want: "deny" | "pass", command: string][] = [
   ["pass", "npm i -D vite"],
   ["pass", "npm i -D vitest-preview"],
   ["pass", "cat vitestconfig.json"],
+  // Full-path wrappers, partial/escaped quoting, command substitutions, wrapper flags, comments.
+  ["deny", "/usr/bin/env jest"],
+  ["deny", '/bin/bash -c "jest"'],
+  ["deny", '/bin/sh -c "vitest run"'],
+  ["deny", '"j"est'],
+  ["deny", "'j'est"],
+  ["deny", "\\jest"],
+  ["deny", 'out="$(jest)"'],
+  ["deny", "out=`jest`"],
+  ["deny", "node --env-file .env jest"],
+  ["deny", "sudo -g staff jest"],
+  ["deny", "jest # --runInBand"],
+  ["pass", "# a; jest"],
 ];
 
 test("each runner needs its serial flag", () => {

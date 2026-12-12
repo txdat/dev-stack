@@ -3,8 +3,8 @@
 // (../rules/documents.md#lifecycle).
 
 import { type DocKind, FROZEN, parseDoc } from "./doc.ts";
-import { applyEdits, lf } from "./guard-simulate.ts";
-import { block, type Json, member, str } from "./hook-input.ts";
+import { applyEdits, lf, writeBytes } from "./guard-simulate.ts";
+import { block, type Json } from "./hook-input.ts";
 import { isFile, readBytes } from "./sys.ts";
 
 /**
@@ -18,8 +18,7 @@ export const docGuard = (kind: DocKind, real: string, tool: string, t: Json | un
   let cur: string | undefined;
   if (isFile(real)) cur = readBytes(real);
   if (tool === "Write") {
-    const c = member(t, "content");
-    text = c === undefined || c === null ? "" : (str(c) ?? undefined);
+    text = writeBytes(t);
   } else {
     if (cur === undefined) return;
     text = applyEdits(cur, t);
@@ -85,8 +84,7 @@ export const runbookLogGuard = (
   if (cur === undefined || cur === "") return;
   let next: string | undefined;
   if (tool === "Write") {
-    const c = member(t, "content");
-    next = c === undefined || c === null ? "" : str(c);
+    next = writeBytes(t);
   } else {
     next = applyEdits(cur, t);
     if (next === undefined && cur.includes("\r")) {

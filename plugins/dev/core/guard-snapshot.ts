@@ -267,14 +267,15 @@ const sameBytes = (a: string, b2: string): boolean => {
   return x !== undefined && x === readBytes(b2);
 };
 
+const LOG_PREFIX = "^(?:dropped )?pr[1-9][0-9]*: ";
 const LOG_VERBS = [
-  /: stop /,
-  /: review /,
-  /: code-review /,
-  /: red /,
-  /: fix-failed /,
-  /: approve /,
-  /: auto-reopened$/,
+  new RegExp(`${LOG_PREFIX}stop `),
+  new RegExp(`${LOG_PREFIX}review `),
+  new RegExp(`${LOG_PREFIX}code-review `),
+  new RegExp(`${LOG_PREFIX}red `),
+  new RegExp(`${LOG_PREFIX}fix-failed `),
+  new RegExp(`${LOG_PREFIX}approve `),
+  new RegExp(`${LOG_PREFIX}auto-reopened$`),
 ];
 
 /**
@@ -466,6 +467,10 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
     if (frozen) {
       if (!hasNew) why = `it is '${os}' and was moved or deleted`;
       else if (os === "published") why = "it is published and changed";
+      else if (ns === "approved" && os !== "approved")
+        why = "its Status was set to approved, which only the user sets";
+      else if (ns === "auto-approved" && os !== "auto-approved")
+        why = "its Status was set to auto-approved, which only dev-stack.js approve sets";
       else if (lib.spec(now) !== ob)
         why = `it is '${os}' and its spec changed; after approval only its Status and Tip lines change`;
       else if (!nr)

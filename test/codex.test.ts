@@ -531,3 +531,46 @@ test("the marketplace lists the Codex build", () => {
   assert.deepEqual(market.plugins[0].source, { source: "local", path: "./dist/dev-codex" });
   assert.equal(market.plugins[0].name, "dev");
 });
+
+test("PreToolUse gates non-canonical and symlinked SKILL.md reads, and models symlink/CRLF/non-UTF-8 apply_patch", () => {
+  const dir = repo(tmp("dev-codex-audit"));
+  const spec = path.join(dir, "docs/plans/1_test/pr1.spec.md");
+  write(spec, planText({ Status: "ready", Base: "main", Branch: "p1", PR: "none" }));
+
+  // Non-canonical and symlinked SKILL.md reads in Bash are gated.
+  const linkPath = path.join(tmp("dev-codex-link"), "s.md");
+  fs.symlinkSync(path.join(PLUGIN, "skills/review-code/SKILL.md"), linkPath);
+  for (const cmd of [
+    `cat ${PLUGIN}/skills/review-code/./SKILL.md`,
+    `cat $DEV_LIB/skills/review-code//SKILL.md`,
+    `cat $PLUGIN_ROOT/skills/review-code/SKILL.md`,
+    `cat ${linkPath}`,
+  ]) {
+    const why = denied(pre(dir, "Bash", { command: cmd }));
+    assert.ok(why, `expected deny for ${cmd}`);
+  }
+
+  // Symlinked directory delete via apply_patch is refused.
+  const rb = path.join(dir, "docs/runbook/1_db/rb.md");
+  write(rb, "# Runbook\n\nStatus: approved\nSpec: -\n\n## Steps\n");
+  fs.symlinkSync(path.join(dir, "docs/runbook/1_db"), path.join(dir, "alias"));
+  const delWhy = denied(
+    pre(dir, "apply_patch", "*** Begin Patch\n*** Delete File: alias/rb.md\n*** End Patch\n"),
+  );
+  assert.match(delWhy ?? "", /never deletes or moves/);
+
+  // CRLF and non-UTF-8 byte 0xff plans pass valid forward Status patches.
+  const crlfSpec = path.join(dir, "docs/plans/2_crlf/pr1.spec.md");
+  const baseText = planText({ Status: "approved", Base: "main", Branch: "p2", PR: "none" });
+  fs.mkdirSync(path.dirname(crlfSpec), { recursive: true });
+  fs.writeFileSync(
+    crlfSpec,
+    Buffer.concat([
+      Buffer.from(baseText.replace(/\n/g, "\r\n"), "latin1"),
+      Buffer.from([0x23, 0x20, 0xff, 0x0d, 0x0a]),
+    ]),
+  );
+  const okPatch =
+    "*** Begin Patch\n*** Update File: docs/plans/2_crlf/pr1.spec.md\n@@\n-Status: approved\n+Status: implemented\n*** End Patch\n";
+  assert.equal(denied(pre(dir, "apply_patch", okPatch)), undefined);
+});
