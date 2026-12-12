@@ -12,7 +12,7 @@ Give the reviewer only:
 - the artifact path, the user's request, and the worktree and refs it needs;
 - for review-code, execute-feature's per-TC report and, outside a review-only request, its round's scratch path ([plan-review-scratch.md](plan-review-scratch.md));
 - for a re-review, the prior findings and the diff of the repair;
-- the model and effort [delegation.md — Models](delegation.md#models) sets for the reviewer, for its child subagents.
+- the model and effort [delegation.md — Models](delegation.md#models) sets for the reviewer, which its child subagents take.
 
 A stacked plan's reviewer also reads the plans below it.
 

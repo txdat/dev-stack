@@ -36,5 +36,6 @@ From a harness's delegation rule:
 
 - For a row with an env var, read it in the spawning process's environment; when it is unset or empty, pass the row's fallback.
 - A role or step that two rows claim takes the earlier row.
+- A reviewer's child subagent takes the reviewer's row, including that row's fallback on a retry.
 
 When a spawn fails on that model, retry as the harness rule says, or without the model where there is none, and report the model that ran.
