@@ -2,6 +2,12 @@
 
 All notable changes to the `dev` plugin are recorded here. Versions follow the plugin manifests.
 
+## [Unreleased]
+
+### Fixed
+
+- **Pi workers return results on the board:** `delegation-pi.md` states that a worker returns its result in a board post that mentions its spawner, since its final reply reaches no one. Every spawner, a reviewer starting child subagents included, says so in the `brief` and never asks for the result as a final reply; a worker posts its result even when its brief says otherwise. A reviewer's children had replied instead of posting, and the review stalled ([txdat/pi-swarm#142](https://github.com/txdat/pi-swarm/issues/142)).
+
 ## [1.2.0] - 2026-12-12
 
 ### Added
