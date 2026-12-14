@@ -4,6 +4,12 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-14
+
+### Changed
+
+- **No Pi SDK dependency:** the Pi extension imports only types from `@earendil-works/pi-coding-agent`, declared in `types/pi.d.ts`, and inlines the two guards it used, so the build emits no import of the SDK and the package no longer installs it. Pi no longer loads a second copy of the SDK when it starts the extension: `pi --mode rpc --no-session` went from about 1.2 s to about 490 ms with two other packages installed, and the extension alone now adds about 25 ms. `test/dist.test.ts` fails if a built file imports the SDK or `package.json` depends on it.
+
 ### Fixed
 
 - **Pi workers return results on the board:** `delegation-pi.md` states that a worker returns its result in a board post that mentions its spawner, since its final reply reaches no one. Every spawner, a reviewer starting child subagents included, says so in the `brief` and never asks for the result as a final reply; a worker posts its result even when its brief says otherwise. A reviewer's children had replied instead of posting, and the review stalled ([txdat/pi-swarm#142](https://github.com/txdat/pi-swarm/issues/142)).
