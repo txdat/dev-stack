@@ -22,12 +22,11 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  type ExtensionAPI,
-  type ExtensionContext,
-  isBashToolResult,
-  isToolCallEventType,
-  type ToolCallEvent,
+import type {
+  ExtensionAPI,
+  ExtensionContext,
+  ToolCallEvent,
+  ToolResultEvent,
 } from "@earendil-works/pi-coding-agent";
 import {
   checkCall,
@@ -46,6 +45,16 @@ import { stackCommand } from "../core/stack-command.ts";
 import { COMMANDS, GATED_PHASES, RULE_FILES, RULES_MARK, rulesText } from "../hooks/commands.ts";
 
 type Message = { role?: string; content?: unknown };
+
+// Pi's own guards, inlined so the extension imports nothing at run time from the Pi SDK, which
+// is not a dependency: types/pi.d.ts declares the surface this file uses.
+const isToolCallEventType = <T extends ToolCallEvent["toolName"]>(
+  name: T,
+  event: ToolCallEvent,
+): event is Extract<ToolCallEvent, { toolName: T }> => event.toolName === name;
+const isBashToolResult = (
+  event: ToolResultEvent,
+): event is Extract<ToolResultEvent, { toolName: "bash" }> => event.toolName === "bash";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const HOME = process.env["HOME"] ?? "";

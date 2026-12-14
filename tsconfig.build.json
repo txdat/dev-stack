@@ -1,6 +1,7 @@
 {
   // Emits the Node-hosted code (bin, core, dsh, opencode, pi, and the hooks/commands.ts they
-  // import) into the built plugin; the build scripts pass --outDir.
+  // import) into the built plugin; the build scripts pass --outDir. types/pi.d.ts declares the
+  // Pi extension API and emits nothing.
   "extends": "./tsconfig.node.json",
   "compilerOptions": {
     "noEmit": false,
@@ -8,6 +9,7 @@
     "rewriteRelativeImportExtensions": true
   },
   "include": [
+    "types/pi.d.ts",
     "plugins/dev/bin",
     "plugins/dev/core",
     "plugins/dev/dsh",

@@ -1,8 +1,10 @@
 {
   // Code that runs under Node 24 or Pi: CLIs, the Node IO adapter, the Pi extension, and tests.
+  // types/pi.d.ts declares the Pi extension API, so the Pi SDK is not a dependency.
   "extends": "./tsconfig.base.json",
   "compilerOptions": { "types": ["node"] },
   "include": [
+    "types/pi.d.ts",
     "plugins/dev/bin",
     "plugins/dev/dsh",
     "plugins/dev/opencode",

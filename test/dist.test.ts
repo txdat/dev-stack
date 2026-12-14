@@ -99,6 +99,27 @@ test("the build emits JavaScript and copies the plugin's files", () => {
   }
 });
 
+// Pi passes the extension its API, and types/pi.d.ts declares it, so the Pi SDK is not a
+// dependency. tsc keeps a value import, which would load the whole SDK on every Pi start.
+test("the build imports nothing from the Pi SDK, and the package does not depend on it", () => {
+  assert.equal(built.code, 0, built.all);
+  const js = files(OUT).filter((f) => f.endsWith(".js"));
+  assert.ok(js.includes(path.join(OUT, "pi/dev.js")));
+  for (const f of js)
+    assert.doesNotMatch(
+      fs.readFileSync(f, "utf8"),
+      /(from|import)\s*\(?\s*["']@earendil-works\//,
+      `${path.relative(OUT, f)} imports the Pi SDK`,
+    );
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  for (const field of ["dependencies", "devDependencies", "peerDependencies"])
+    assert.deepEqual(
+      Object.keys(pkg[field] ?? {}).filter((name) => name.startsWith("@earendil-works/")),
+      [],
+      `package.json ${field}`,
+    );
+});
+
 test("the manifests point at the built plugin", () => {
   const hooks = JSON.parse(fs.readFileSync(path.join(OUT, "hooks/hooks.json"), "utf8"));
   for (const m of hooks.modules as string[])
