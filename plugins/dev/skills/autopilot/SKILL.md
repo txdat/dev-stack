@@ -47,7 +47,8 @@ A missing input is supplied before the subagent starts, never guessed; one no so
    - A sibling defect the request covers and that option does not fix becomes its own unit, directly after the bug's unit, under [fix-bug.md — Proposal](../fix-bug/SKILL.md#proposal). Its requirement goes in the report with its `Triage` section, never in the issue.
 4. **Locate.** Before routing, name every edit point as a file and symbol, or, for a file or symbol the change creates, its path confirmed absent. For a bug whose first fix option is taken, the edit points come from fix-bug's Proposal; otherwise, the main agent reads the code under [explore.md](../explore/SKILL.md). A question reading cannot settle goes to [Decisions](decisions.md).
    - For a code change, also name its test files: for a bug, the regression patch's; otherwise, the file its failing test goes in.
-5. **Route.** The first row that matches decides, for a bug and a non-bug alike, before any planning or coding; nothing later changes the route except the user's answer on resume.
+5. **Merit.** Check the unit under [design-principles.md — Question the request](../../rules/design-principles.md#question-the-request). When a reason holds, stop under [Decisions](decisions.md), unless the user's answer on resume or a brief decision the user chose settles each reason that holds. When the user chose no change, the unit ends with no change: it skips Route and Issue, and the report gives its `Triage` section.
+6. **Route.** The first row that matches decides, for a bug and a non-bug alike, before any planning or coding; nothing later changes the route except the user's answer on resume.
 
    | Row | Condition | Route |
    |---|---|---|
@@ -59,8 +60,9 @@ A missing input is supplied before the subagent starts, never guessed; one no so
 
    The main agent gives a direct edit a Type, which decides its proof under [direct-edit.md — Build](direct-edit.md#build). A bug is `fix`. A non-bug is `feature` for new or changed behavior, `refactor` for a code change that keeps behavior, or `config` for a config change under [plan-verification.md](../../rules/plan-verification.md). A docs change has no Type.
 
-6. **Issue.** Without an input issue, run create-issue once, at the first unit, with each of the input's units: its requirement, or for a bug its problem and expected outcome, as the input states them. Add the first unit's `Triage` section and, for a bug, its diagnosis evidence, and use its `#N` from here on. Give every other `Triage` section, with a later bug's diagnosis evidence, in the report. With an input issue, give every `Triage` section in the report.
+7. **Issue.** Without an input issue, run create-issue once, at the first unit that reaches Issue, with each of the input's units: its requirement, or for a bug its problem and expected outcome, as the input states them. Add that unit's `Triage` section and, for a bug, its diagnosis evidence, and use its `#N` thereafter. Give every other `Triage` section, with a later bug's diagnosis evidence, in the report. With an input issue, give every `Triage` section in the report.
    - The `Triage` section gives the kind with its reason, the route with the row that decided it, a direct edit's Type, and the edit points.
+   - It also gives each reason that held under Merit, with its evidence and the user's choice.
    - For a bug, it also lists fix-bug's sibling defects the request does not cover and fix-bug's remediation as follow-ups.
 
 ## 2. Deliver
@@ -80,13 +82,14 @@ On a stop, write a [handoff](../handoff/SKILL.md) recording the input, any brief
 - for a plan-backed run, each stack's root plan path, marking the roots run-stack has not run on, or, before any plan is saved, the planner's open questions with their options;
 - for a direct edit, its Type, edit points and test files, proof commits with their test commands, worktree, branch, any PR, its review-change round, and its open blocking findings with their evidence;
 - for a resume's failed `remove` or `git branch -m`, that step, whether `remove` succeeded, and the route as plan-backed by the user's answer;
+- for a Merit stop, each reason with its evidence;
 - for a bug stop, each evidence or access need fix-bug returned;
-- for a split input, the issue's `#N`, the undelivered units, and each delivered unit's worktrees, branches, and PRs;
+- for a split input, the issue's `#N`, the undelivered units, each unit that ended with no change, and each delivered unit's worktrees, branches, and PRs;
 - after a route switch on resume, any kept `<branch>-direct` branch and any draft PR the direct edit opened.
 
 Report:
 
-- the issue, and each unit's `Triage` section;
+- the issue, if any, and each unit's `Triage` section;
 - after a route switch on resume, any kept `<branch>-direct` branch and any draft PR the direct edit opened;
 - each PR's URL, and each branch or worktree that removal kept, with its reason;
 - the review-change findings with their fixes;

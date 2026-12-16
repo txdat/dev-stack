@@ -16,6 +16,7 @@ Stop for the user only when:
 
 - a needs-changes verdict lands at or past a review's round limit, or fixes reach their limit, such as `3/3` or `Failed fixes: 3/3`;
 - no option meets the whole requirement;
+- a reason holds under [design-principles.md — Question the request](../../rules/design-principles.md#question-the-request), which the user only settles; the stop asks the user as that section states;
 - the change needs a design-system document, whose approval is the user's;
 - a bug does not reproduce, its mechanism stays unsupported, no fix option removes the root cause, or ongoing impact puts containment first; the stop asks the user for each evidence or access need fix-bug returned;
 - the requested change itself would write to a shared environment outside Git; a live operation that only remediates after the fix is a follow-up;

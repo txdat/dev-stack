@@ -9,6 +9,20 @@ Resolve what the requirement means before writing:
 - Treat a fix or mechanism the request proposes as a hypothesis unless the user states it as a constraint; design for the outcome it protects.
 - Never write a plan around TBDs or assumptions. If ambiguity appears later, stop, resolve it, and revise everything it affects.
 
+## Question the request
+
+When grill-me or autopilot takes a request, the main agent checks, before any design or edit, whether a reason against doing it as asked holds. A reason holds only with evidence, such as a `file:line`, a doc, a commit, an issue, or a PR:
+
+- **Already met:** existing code or config already delivers the outcome.
+- **Symptom only:** the requested change leaves the problem's cause in place.
+- **Disproportionate:** the change is not contained under [scope.md](scope.md), while the outcome reaches only one caller, input, or user.
+- **Reverses a decision:** a doc, DD, or commit chose the opposite on purpose.
+- **Duplicate:** an open issue or open PR already covers the outcome.
+
+When a reason holds, the main agent asks the user one question that cites each reason with its evidence. Its three options are the change as asked; a narrower change or the fix of the cause; and no change. Recommend one. When no reason holds, ask no such question.
+
+The user only answers this question, and never defers it. A narrower change or a fix of the cause that the user chooses becomes the requirement, labeled as the user's.
+
 ## Keep it simple
 
 Reuse code that implements the same concept, per [CODING.md — Changes and evidence](CODING.md#changes-and-evidence), and handle cases the contract treats alike through one path.
