@@ -11,11 +11,14 @@ flowchart TD
     T2 -- bug --> FB["fix-bug: reproduce, Proposal"]
     T2 -- non-bug --> LOC
     FB --> LOC[locate edit points and test files]
-    LOC --> RT{route}
+    LOC --> MER{merit}
+    MER -- "no reason holds, or the user chose to proceed" --> RT{route}
     RT --> ISS["create-issue, or the input issue"]
   end
 
   FB -- "no repro, unsupported mechanism, no root-cause fix, containment first" --> STOP1[[stop for the user]]
+  MER -- "a reason holds, unsettled" --> STOP1
+  MER -- "the user chose no change" --> NOCH([unit ends with no change])
   RT -- "design-system document, or a shared-environment write" --> STOP1
 
   ISS --> FE["fetch Base into origin/Base, before each unit"]

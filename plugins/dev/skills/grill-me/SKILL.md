@@ -20,6 +20,7 @@ Before the first question, gather the relevant code, contracts, tests, and docs 
 
 Ask about each of these that is still open:
 
+- the question [design-principles.md — Question the request](../../rules/design-principles.md#question-the-request) requires when a reason holds;
 - each definition [design-principles.md — Understand](../../rules/design-principles.md#understand) requires;
 - each decision [plan-spec.md — Decisions](../../rules/plan-spec.md#decisions) gives the user;
 - each technical choice with two or more viable options that shapes the architecture, the database (its schema, indexes, queries, transactions, or consistency), a contract, a dependency, concurrency behavior, or code outside one module.
@@ -27,17 +28,20 @@ Ask about each of these that is still open:
 Decide every other choice yourself and record it in the brief. Ask each question this way:
 
 - Ask one question per turn, or up to four when none depends on another's answer. Ask upstream decisions before the ones that depend on them.
+- Ask the Question the request question first, or as soon as a later answer makes a reason hold. When the user chooses no change, ask nothing more and write the brief with Next step No change.
 - Give each question two to four concrete options; for a question other than a definition, include the narrowest option under [design-principles.md — Keep it simple](../../rules/design-principles.md#keep-it-simple). Put your recommendation first, marked `(Recommended)`, with its reason.
 - Compare the options in a table, one row per option and one column per criterion, such as behavior, complexity, risk, compatibility, and cost.
 - Ask with the multiple-choice question tool where the harness has one, else in plain text. With that tool, send the table as text first and state each option's main tradeoff in the option's text, since the dialog can hide the table.
 - Probe scope, observable behavior, compatibility, and what counts as done. For each new boundary, stored state, or asynchronous result, probe each applicable item [plan-spec.md — Write the spec](../../rules/plan-spec.md#write-the-spec) lists.
 - When an answer reaches code you have not explored, explore it before the next question.
 - When an answer conflicts with an earlier answer, or rests on a premise about the code that exploration shows false, state the conflict and re-ask that question and each question that depends on it.
-- When the user defers a question, record your recommendation, marked deferred, and move on.
+- When the user defers a question other than the Question the request question, record your recommendation, marked deferred, and move on.
 
 ## 3. Brief
 
-Write the brief only when no question remains: every outcome that rests on no deferred question is observable, and the user has answered or deferred each question. When the user stops the interview with questions open, list them and ask the user to answer or defer each; write no brief until none remains. When the user declines both, report the open questions and end without a brief.
+Write the brief only when no question remains: every outcome that rests on no deferred question is observable, and the user has answered or deferred each question. A choice of no change under [Interview](#2-interview) leaves no question open.
+
+When the user stops the interview with questions open, list them and ask the user to answer each, or defer each other than the Question the request question; write no brief until none remains. When the user declines both, report the open questions and end without a brief.
 
 The brief is the next step's input under [Using the brief](#4-using-the-brief):
 
