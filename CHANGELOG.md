@@ -4,6 +4,12 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-16
+
+### Added
+
+- **Question the request:** `design-principles.md — Question the request` lists five reasons against doing a request as asked, each needing evidence such as a `file:line`, a doc, a commit, an issue, or a PR: already met, symptom only, disproportionate, reverses a decision, and duplicate. When one holds, the main agent asks the user one question that cannot be deferred: the change as asked, a narrower change or the fix of the cause, or no change. grill-me asks it first, or as soon as a reason holds, and a choice of no change ends the interview with Next step No change. autopilot gains a Merit triage step that stops for the user. A unit the user drops ends with no change, skips Route and Issue, and is reported with its `Triage` section.
+
 ## [1.2.1] - 2026-12-14
 
 ### Changed
