@@ -1,8 +1,8 @@
 ---
 name: review-feature
 description: "Independently review a planning-stage plan before the user's approval."
-model: opus
-effort: medium
+model: sonnet
+effort: high
 ---
 
 # /review-feature — Break the Plan

@@ -1,8 +1,8 @@
 ---
 name: review-infra
 description: "Independently review an infra/devops runbook against live state."
-model: opus
-effort: medium
+model: sonnet
+effort: high
 ---
 
 # /review-infra — Review a Runbook

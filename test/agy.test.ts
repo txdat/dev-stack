@@ -790,7 +790,7 @@ test("scripts/build-agy.ts builds a valid Antigravity bundle", () => {
   assert.doesNotMatch(swarmRule, /\{\{[A-Z_]+\}\}/);
   assert.match(
     swarmRule,
-    /`code-reviewer`: `gemini-4-hydrogen-high`; `executor`: `gemini-4-hydrogen-medium`; `inspector`, `plan-reviewer`, `planner`: `gemini-4-neon-medium`/,
+    /`code-reviewer`, `plan-reviewer`: `gemini-4-hydrogen-high`; `executor`: `gemini-4-hydrogen-medium`; `inspector`, `planner`: `gemini-4-neon-medium`/,
   );
   assert.match(swarmRule, /\[review\.md — Reviewer\]\(review\.md#reviewer\)/);
   assert.match(swarmRule, /\[CORE\.md — Authority\]\(CORE\.md#authority\)/);

@@ -2,8 +2,8 @@
 name: plan-reviewer
 description: "Review a plan or design document independently of its author through review-feature, review-system, or review-infra."
 tools: Read, Grep, Glob, Bash, Skill, Edit, Write, Agent
-model: opus
-effort: medium
+model: sonnet
+effort: high
 ---
 
 # Plan Reviewer — Plan and Design Review Agent
