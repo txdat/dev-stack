@@ -1,7 +1,7 @@
 ---
 name: run-stack
 description: "Drive a stack of plans, or one plan, in dependency order through review-feature and revise until ready; execute-feature, then review-code and repair until reviewed; and create-pr."
-model: opus
+model: sonnet
 effort: medium
 ---
 

@@ -475,7 +475,7 @@ test("scripts/build-codex.ts builds a Codex plugin", () => {
   assert.doesNotMatch(rule, /\{\{[A-Z_]+\}\}/);
   assert.match(
     rule,
-    /`code-reviewer`: `gpt-6\.1-terra` at `high`; `executor`: `gpt-6\.1-terra` at `medium`; `inspector`, `plan-reviewer`, `planner`: `gpt-6\.2-sol` at `medium`/,
+    /`code-reviewer`, `plan-reviewer`: `gpt-6\.1-terra` at `high`; `executor`: `gpt-6\.1-terra` at `medium`; `inspector`, `planner`: `gpt-6\.2-sol` at `medium`/,
   );
   // Each agent is a Codex role that loads its agent file.
   const roles = fs.readdirSync(path.join(out, "codex/agents")).sort();

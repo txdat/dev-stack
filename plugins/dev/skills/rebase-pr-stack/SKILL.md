@@ -1,7 +1,7 @@
 ---
 name: rebase-pr-stack
 description: "On explicit request only, rebuild an open PR chain so each unmerged PR is one commit on its parent and merging one PR no longer forces conflicted rebases on the rest."
-model: opus
+model: sonnet
 effort: medium
 ---
 

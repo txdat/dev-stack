@@ -4,6 +4,12 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ## [Unreleased]
 
+## [1.2.4] - 2026-12-16
+
+### Changed
+
+- **Cheaper default models:** steps that orchestrate or check against code drop from Opus to Sonnet. `run-stack` and `rebase-pr-stack` run on `sonnet` at `medium`; `autopilot`, `review-feature`, `plan-reviewer`, `design-infra`, and `review-infra` run on `sonnet` at `high`. Design, bug diagnosis, architecture review, `grill-me`, and `split-pr-atomic` stay on Opus. The Codex and Antigravity builds map `plan-reviewer` to their Sonnet-tier model.
+
 ## [1.2.3] - 2026-12-16
 
 ### Changed

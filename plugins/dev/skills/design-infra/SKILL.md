@@ -1,8 +1,8 @@
 ---
 name: design-infra
 description: "Design a runnable infrastructure runbook."
-model: opus
-effort: medium
+model: sonnet
+effort: high
 ---
 
 # /design-infra — Infrastructure Runbook
