@@ -4,6 +4,12 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-16
+
+### Changed
+
+- **One planner per plan:** run-stack's revise steps no longer share one planner across the whole stack. The main agent keeps one planner for each plan's revision rounds, never reuses it for another plan, and starts a fresh one for the same plan wherever `review.md — Rounds` starts a fresh reviewer. Each planner it starts gets the plan's path and the paths of the plans below it. autopilot keeps design-feature's planner only until it returns its stacks and finishes any reshape. Reviewers are unchanged.
+
 ## [1.2.2] - 2026-12-16
 
 ### Added
