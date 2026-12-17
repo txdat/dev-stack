@@ -809,7 +809,7 @@ test("PreInvocation runs /dev-stack-* commands and terminates without calling th
   assert.equal(next["terminationBehavior"], "terminate");
   const nextSteps = next["injectSteps"] as Array<{ systemMessage?: { systemMessage?: string } }>;
   assert.equal(nextSteps.length, 1);
-  assert.match(nextSteps[0]?.systemMessage?.systemMessage ?? "", /12_cmd\/pr1\.spec\.md/);
+  assert.match(nextSteps[0]?.systemMessage?.systemMessage ?? "", /^pr1\tplanning\t-\t/);
 
   const usageOut = runHook({
     hookEventName: "PreInvocation",

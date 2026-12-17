@@ -175,7 +175,7 @@ test("UserPromptSubmit runs /dev-stack-* commands and shows their result without
   write(plan, planText({ Status: "planning", Base: "main", Branch: "p1", PR: "none" }));
   const next = prompt(dir, "/dev-stack-next 12_cmd/pr1.spec.md");
   assert.equal(next?.["decision"], "block");
-  assert.match(String(next?.["reason"]), /12_cmd\/pr1\.spec\.md/);
+  assert.match(String(next?.["reason"]), /^pr1\tplanning\t-\t/);
   const usage = prompt(dir, "/dev-stack-next");
   assert.match(String(usage?.["reason"]), /^Usage: \/dev-stack-next /);
   const stop = prompt(dir, `/dev-stack-stop ${plan} waiting on API`);
