@@ -115,6 +115,38 @@ test("before_agent_start adds the rules once", async () => {
   assert.equal(await fire("before_agent_start", { systemPrompt: added.systemPrompt }), undefined);
 });
 
+test("before_agent_start puts the rules in a section, leaving the system prompt alone", async () => {
+  allTools = [];
+  const sections: Record<string, string> = {};
+  const event = { systemPrompt: "base", systemPromptOptions: { sections } };
+  assert.equal(await fire("before_agent_start", event), undefined);
+  const rules = sections["dev_rules"] ?? "";
+  assert.ok(rules.startsWith("$DEV_LIB is "), rules.slice(0, 80));
+  assert.ok(rules.includes(`Contents of ${PLUGIN}/rules/CORE.md:`));
+  // A later run sets the same value, so Pi's section diff finds nothing to append.
+  const again: Record<string, string> = {};
+  await fire("before_agent_start", {
+    systemPrompt: "base",
+    systemPromptOptions: { sections: again },
+  });
+  assert.equal(again["dev_rules"], rules);
+});
+
+test("before_agent_start chains onto a prompt an earlier handler forced", async () => {
+  allTools = [];
+  // Pi renders a forced prompt without sections, so a section would drop the rules.
+  const sections: Record<string, string> = {};
+  const added = (await fire("before_agent_start", {
+    systemPrompt: "forced",
+    systemPromptOptions: { sections, forceSystemPrompt: "forced" },
+  })) as { systemPrompt: string };
+  assert.ok(
+    added.systemPrompt.startsWith("forced\n\n$DEV_LIB is "),
+    added.systemPrompt.slice(0, 80),
+  );
+  assert.equal(sections["dev_rules"], undefined);
+});
+
 test("before_agent_start adds the Pi delegation rule where pi-swarm provides swarm", async () => {
   allTools = [{ name: "read" }, { name: "swarm" }];
   const added = (await fire("before_agent_start", { systemPrompt: "base" })) as {

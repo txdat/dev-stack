@@ -85,6 +85,12 @@ declare module "@earendil-works/pi-coding-agent" {
   export interface BeforeAgentStartEvent {
     type: "before_agent_start";
     readonly systemPrompt: string;
+    /** SDK 1.9+: Pi diffs `sections` against the transcript and appends only the changed ones. */
+    readonly systemPromptOptions?: {
+      sections: Record<string, string>;
+      /** Set by an earlier handler's returned systemPrompt; Pi then renders no sections. */
+      forceSystemPrompt?: string;
+    };
   }
 
   export interface BeforeAgentStartEventResult {
