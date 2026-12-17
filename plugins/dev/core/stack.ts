@@ -24,7 +24,7 @@ import {
   withLogLock,
 } from "./plan-lib.ts";
 import { docCheck, docReview } from "./stack-doc.ts";
-import { mdView, treeView } from "./stack-view.ts";
+import { mdView, tabView, treeView } from "./stack-view.ts";
 import {
   basename,
   dirname,
@@ -62,7 +62,7 @@ const USAGE = [
   "stack lists the unpublished plans, or every plan once the root is",
   "published, parents before children. next prints, per listed plan,",
   '"<plan> <status> <parent> <action> <reason>" tab-separated, with "-" for none',
-  "(--tab, the default);",
+  "(--tab, the default; only the plan prefix every plan shares is cut);",
   "action is a runnable phase (review-feature, execute-feature, review-code,",
   "create-pr), revise after a needs-changes review or a reopen, merge-forward when a",
   "reviewed plan's parent is not reviewed or its reviewed SHA lacks the parent's, or",
@@ -1063,14 +1063,16 @@ export const devStack: Command = (ctx) => {
       case "next": {
         const plan = s.requirePlan(arg);
         const view = third ?? "--tab";
-        if (view === "--tab") {
-          s.next(plan, (r) => o.out(`${r}\n`));
-          break;
-        }
         const rows: string[] = [];
         s.next(plan, (r) => rows.push(r));
         const pre = `${s.lib.repoPlans}/`;
-        o.out(view === "--md" ? mdView(rows, pre) : treeView(rows, pre));
+        o.out(
+          view === "--md"
+            ? mdView(rows, pre)
+            : view === "--tree"
+              ? treeView(rows, pre)
+              : tabView(rows, pre),
+        );
         break;
       }
       case "tree":

@@ -4,6 +4,12 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ## [Unreleased]
 
+## [1.2.5] - 2026-12-17
+
+### Changed
+
+- **`dev-stack.js next` views cut only the plan prefix every plan shares:** the default `--tab` rows now shorten plan paths as `--md` and `--tree` already did, and all three views cut only the directory prefix their rows share — down to `pr<N>` when one directory holds every plan, and no further when they span directories. All plans in a stack share the root's directory, so `run-stack` joins that directory to the name for the plan path its steps take.
+
 ## [1.2.4] - 2026-12-16
 
 ### Changed
