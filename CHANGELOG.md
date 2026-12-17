@@ -4,6 +4,12 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ## [Unreleased]
 
+## [1.2.6] - 2026-12-17
+
+### Fixed
+
+- **Pi keeps the cached prompt prefix when the system prompt changes mid-session:** the Pi extension now adds the rules as a `dev_rules` system-prompt section instead of returning a whole `systemPrompt`. A returned prompt made Pi fold every system message into the request head, so a skill, tool, or context-file change dropped the provider's whole cached prefix, even on models that accept mid-conversation system messages. The extension still chains onto the prompt as before on a Pi without `systemPromptOptions`, or when an earlier extension forced the prompt.
+
 ## [1.2.5] - 2026-12-17
 
 ### Changed
