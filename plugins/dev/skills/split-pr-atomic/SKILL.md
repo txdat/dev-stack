@@ -1,8 +1,8 @@
 ---
 name: split-pr-atomic
 description: "On explicit request only, split one open PR into atomic PRs that together carry exactly its diff, closing the original."
-model: opus
-effort: medium
+model: sonnet
+effort: high
 ---
 
 # /split-pr-atomic — Split a PR into Atomic PRs

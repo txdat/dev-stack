@@ -1,8 +1,8 @@
 ---
 name: review-system
 description: "Independently review an architecture document from design-system."
-model: opus
-effort: medium
+model: sonnet
+effort: high
 ---
 
 # /review-system — Review an Architecture Design
