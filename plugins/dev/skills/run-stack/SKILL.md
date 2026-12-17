@@ -7,7 +7,7 @@ effort: medium
 
 # /run-stack — Drive a Stack to Publication
 
-Take a stack ([plan-stacks.md](../../rules/plan-stacks.md)), or one plan, through review-feature, execute-feature, review-code, and create-pr, and stop where the user decides. Pass the root, then optionally `--auto-approve`. `node $DEV_LIB/bin/dev-stack.js next <root>` prints each plan's next action; a phase it names runnable has passed its gate. If `next` fails, report its error and stop.
+Take a stack ([plan-stacks.md](../../rules/plan-stacks.md)), or one plan, through review-feature, execute-feature, review-code, and create-pr, and stop where the user decides. Pass the root, then optionally `--auto-approve`. `node $DEV_LIB/bin/dev-stack.js next <root>` prints each plan's next action; a phase it names runnable has passed its gate. Its plan column names each plan by `pr<N>` in `<root>`'s directory; join the two for a `<plan>` path below. If `next` fails, report its error and stop.
 
 [plan-stops.md](../../rules/plan-stops.md) owns when a plan stops, how this session records the stop, and how it ends.
 

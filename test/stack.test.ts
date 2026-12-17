@@ -9,6 +9,7 @@ import { test } from "node:test";
 import { b, utf8 } from "../plugins/dev/core/bytes.ts";
 import { PlanLib, withLogLock } from "../plugins/dev/core/plan-lib.ts";
 import { devStack } from "../plugins/dev/core/stack.ts";
+import { mdView, tabView, treeView } from "../plugins/dev/core/stack-view.ts";
 import { design, type Env, gate, git, read, repo, run, tmp, write } from "./helpers.ts";
 
 const ROOT = tmp("dev-stack-test");
@@ -82,11 +83,13 @@ const skillGate = (skill: string, plan: string) =>
   gate({ tool_input: { skill, args: plan } }, { cwd: REPO, env: ENV });
 
 type Row = { plan: string; status: string; parent: string; action: string; reason: string };
+// next's tab rows name a plan by pr<N> in the root's directory; rows() joins the two back.
 const rows = (root: string): Row[] =>
   ok("next", root)
     .split("\n")
     .map((l) => {
-      const [plan = "", status = "", parent = "", action = "", ...rest] = l.split("\t");
+      const [named = "", status = "", parent = "", action = "", ...rest] = l.split("\t");
+      const plan = /^pr[0-9]+$/.test(named) ? `${path.dirname(root)}/${named}.spec.md` : named;
       return { plan, status, parent, action, reason: rest.join("\t") };
     });
 const rowOf = (root: string, plan?: string) => {
@@ -377,6 +380,10 @@ test("next views", () => {
   assert.equal(md.length, 6);
   fails("Usage", "next", R, "--json");
   assert.equal(ok("next", R, "--tab"), ok("next", R));
+  assert.deepEqual(ok("next", R, "--tab").split("\n").slice(0, 2), [
+    "pr1\tapproved\t-\texecute-feature\t-",
+    "pr2\tapproved\tpr1\twait-parent\tpr1 must be reviewed first",
+  ]);
   assert.equal(
     ok("next", R, "--tree"),
     [
@@ -385,6 +392,44 @@ test("next views", () => {
       "│  └─ pr4 ○ planning  ▸ review-feature",
       "└─ pr3 ○ planning  ▸ review-feature",
     ].join("\n"),
+  );
+});
+
+test("next views cut only the plan prefix every plan shares", () => {
+  const pre = "/r/docs/plans/";
+  const mixed = [
+    "/r/docs/plans/12_a/pr1.spec.md\tready\t-\treview-feature\t-",
+    "/r/docs/plans/13_b/pr2.spec.md\tready\t-\treview-feature\t/r/docs/plans/13_b/pr2.spec.md waits",
+  ];
+  assert.equal(
+    tabView(mixed, pre),
+    "12_a/pr1\tready\t-\treview-feature\t-\n13_b/pr2\tready\t-\treview-feature\t13_b/pr2 waits\n",
+  );
+  assert.ok(mdView(mixed, pre).includes("| 12_a/pr1 |"), mdView(mixed, pre));
+  assert.ok(treeView(mixed, pre).includes("12_a/pr1"), treeView(mixed, pre));
+  const named = [
+    "/r/docs/plans/12_a/pr1.spec.md\tready\t-\treview-feature\t-",
+    "/r/docs/plans/12_ab/pr2.spec.md\tready\t-\treview-feature\t-",
+  ];
+  assert.equal(
+    tabView(named, pre),
+    "12_a/pr1\tready\t-\treview-feature\t-\n12_ab/pr2\tready\t-\treview-feature\t-\n",
+    "one dir name a prefix of another still cuts only what both share",
+  );
+  const shared = mixed.map((r) => r.replace("13_b", "12_a"));
+  assert.ok(tabView(shared, pre).startsWith("pr1\tready"), tabView(shared, pre));
+  const prose = [
+    "/r/docs/plans/12_a/pr1.spec.md\tready\t-\tblocked\t/r/docs/plans/12_a/pr1.spec.md changed (rules/plan-stacks.md#merge-forward); once /r/docs/plans/12_a/pr1.spec.md is reviewed",
+  ];
+  assert.equal(
+    tabView(prose, pre),
+    "pr1\tready\t-\tblocked\tpr1 changed (rules/plan-stacks.md#merge-forward); once pr1 is reviewed\n",
+  );
+  const outside = mixed.map((r) => r.replace("/r/", "/other/"));
+  assert.equal(
+    tabView(outside, pre),
+    `${outside.join("\n")}\n`,
+    "a plan outside pre keeps its path",
   );
 });
 
@@ -408,18 +453,18 @@ test("runnable actions are the gate's", () => {
   // A reviewed plan whose parent is no longer reviewed merges forward; its parent stays blocked.
   expectNext("root blocked child merge-forward sib merge-forward grand review-feature");
   assert.ok(
-    rowOf(R, C).startsWith(`merge-forward|${R} is 'implemented'; merge it forward into this plan`),
+    rowOf(R, C).startsWith("merge-forward|pr1 is 'implemented'; merge it forward into this plan"),
     rowOf(R, C),
   );
   assert.equal(ok("next", R, "--md").split("\n")[3]?.split(" | ")[3], "⇄ merge-forward");
   assert.ok(ok("next", R, "--tree").includes("├─ pr2 ■ reviewed  ⇄ merge-forward — "));
   setStatus(R, "bogus");
-  assert.equal(rowOf(R, C), `blocked|${R} has unknown status 'bogus'`);
+  assert.equal(rowOf(R, C), "blocked|pr1 has unknown status 'bogus'");
   setStatus(R, "implemented");
   git(REPO, "commit", "-q", "--allow-empty", "-m", "fix: root repair");
   setStatus(R, "reviewed", head("HEAD"));
   assert.ok(
-    rowOf(R, C).startsWith(`merge-forward|its reviewed SHA does not contain ${R}'s`),
+    rowOf(R, C).startsWith("merge-forward|its reviewed SHA does not contain pr1's"),
     rowOf(R, C),
   );
   for (const p of [C, S, G]) setStatus(p, "reviewed", head("HEAD"));
