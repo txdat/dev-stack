@@ -105,7 +105,7 @@ const USAGE = [
   "SKIP for a plan approved or later whose review still holds (BLOCK when it",
   "does not); it exits 1 on a block.",
   "doc-review records a review verdict on a runbook",
-  "(docs/runbook/<issue>_<slug>/rb.md) or an architecture document",
+  "(docs/runbook/<issue>_<slug>/runbook.md) or an architecture document",
   "(docs/architecture/<issue>_<slug>.html) at draft or ready: ready sets Status",
   "ready and Spec to the hash of the document without its Status and Spec lines;",
   "needs-changes sets Status draft and Spec -. doc-check prints the document's",

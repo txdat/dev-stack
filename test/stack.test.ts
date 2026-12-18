@@ -1048,7 +1048,7 @@ test("a plan path resolves written absolute or as a @ file mention", () => {
 });
 
 test("doc-review and doc-check: runbooks and architecture documents", () => {
-  const RB = `${REPO}/docs/runbook/12_db-move/rb.md`;
+  const RB = `${REPO}/docs/runbook/12_db-move/runbook.md`;
   const runbook = (status: string, spec: string) =>
     `# Move the database\nStatus: ${status}\nSpec: ${spec}\nIssue: #12\n\n## Success Criteria\nSC-1 — reads succeed — Check: true\n`;
   write(RB, runbook("draft", "-"));
@@ -1091,9 +1091,9 @@ test("doc-review and doc-check: runbooks and architecture documents", () => {
   fails("has no 'Status:' and 'Spec:' header lines", "doc-check", RB);
   fails("is not a runbook", "doc-check", `${REPO}/docs/runbook/12_db-move/log`);
   fails("is not a runbook", "doc-check", `${REPO}/README.md`);
-  fails("is not a runbook", "doc-check", `${REPO}/docs/runbook/db-move/rb.md`);
+  fails("is not a runbook", "doc-check", `${REPO}/docs/runbook/db-move/runbook.md`);
   // Fixed segments match in any case, as a case-insensitive filesystem opens them.
-  const upper = `${REPO}/docs/Runbook/12_db-move/RB.md`;
+  const upper = `${REPO}/docs/Runbook/12_db-move/RUNBOOK.md`;
   write(upper, runbook("draft", "-"));
   assert.equal(ok("doc-check", upper), `${upper} draft unreviewed`);
   fails("is not a runbook", "doc-check", `${REPO}/docs/architecture/events.html`);
@@ -1115,7 +1115,7 @@ test("doc-review and doc-check: runbooks and architecture documents", () => {
   edit(AD, (t) => t.replace("Status: ready", "Status: executed"));
   fails("an architecture document takes draft, ready, approved", "doc-check", AD);
   // A worktree's copy is checked as written, never through the main root.
-  const wt = `${ROOT}/elsewhere/docs/runbook/12_db-move/rb.md`;
+  const wt = `${ROOT}/elsewhere/docs/runbook/12_db-move/runbook.md`;
   write(wt, runbook("draft", "-"));
   ok("doc-review", wt, "ready");
   assert.equal(ok("doc-check", wt), `${wt} ready spec-holds`);

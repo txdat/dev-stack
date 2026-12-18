@@ -379,11 +379,11 @@ test("PreToolUse models apply_patch for the record guard", () => {
   );
   assert.equal(patch("*** Add File: src/a.txt\n+hello"), undefined);
   // A non-ASCII edit reaches the guard as written.
-  const rb = path.join(dir, "docs/runbook/1_db/rb.md");
+  const rb = path.join(dir, "docs/runbook/1_db/runbook.md");
   write(rb, "# Move\nStatus: approved\nSpec: abc\nIssue: none\n\n## Phases\nPH-1 — copy\n");
   assert.match(patch(`*** Update File: ${rb}\n@@\n-PH-1 — copy\n+PH-1 — move`) ?? "", /frozen/);
   // An end-of-file hunk matches only at the file's end: elsewhere it cannot be modeled.
-  const rb2 = path.join(dir, "docs/runbook/2_db/rb.md");
+  const rb2 = path.join(dir, "docs/runbook/2_db/runbook.md");
   write(rb2, "# Move\nStatus: approved\nSpec: abc\nIssue: none\n\n## Phases\nPH-1 — copy\n");
   assert.match(
     patch(`*** Update File: ${rb2}\n@@\n-Issue: none\n+Issue: none\n*** End of File`) ?? "",
@@ -402,7 +402,7 @@ test("PreToolUse models apply_patch for the record guard", () => {
   // Deleting or moving away a guarded file is refused; elsewhere it passes.
   for (const body of [
     `*** Delete File: ${plan}`,
-    "*** Delete File: docs/runbook/1_db/rb.md",
+    "*** Delete File: docs/runbook/1_db/runbook.md",
     `*** Update File: ${plan}\n*** Move to: docs/plans/1_t/pr2.spec.md\n@@\n-Branch: p1\n+Branch: p1`,
   ])
     assert.match(patch(body) ?? "", /apply_patch never deletes or moves/, body);
@@ -587,11 +587,11 @@ test("PreToolUse gates non-canonical and symlinked SKILL.md reads, and models sy
     assert.equal(denied(pre(dir, "Bash", { command: cmd })), undefined, cmd);
 
   // Symlinked directory delete via apply_patch is refused.
-  const rb = path.join(dir, "docs/runbook/1_db/rb.md");
+  const rb = path.join(dir, "docs/runbook/1_db/runbook.md");
   write(rb, "# Runbook\n\nStatus: approved\nSpec: -\n\n## Steps\n");
   fs.symlinkSync(path.join(dir, "docs/runbook/1_db"), path.join(dir, "alias"));
   const delWhy = denied(
-    pre(dir, "apply_patch", "*** Begin Patch\n*** Delete File: alias/rb.md\n*** End Patch\n"),
+    pre(dir, "apply_patch", "*** Begin Patch\n*** Delete File: alias/runbook.md\n*** End Patch\n"),
   );
   assert.match(delWhy ?? "", /never deletes or moves/);
 

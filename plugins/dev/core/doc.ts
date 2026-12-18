@@ -23,7 +23,7 @@ export const FROZEN = new Set(["approved", "executed"]);
  * fixed segments match in any case, as a case-insensitive filesystem opens them.
  */
 export const docKind = (path: string): DocKind | undefined => {
-  if (/\/docs\/runbook\/[0-9]+_[a-z0-9-]+\/rb\.md$/is.test(path)) return "runbook";
+  if (/\/docs\/runbook\/[0-9]+_[a-z0-9-]+\/runbook\.md$/is.test(path)) return "runbook";
   if (/\/docs\/architecture\/[0-9]+_[a-z0-9-]+\.html$/is.test(path)) return "architecture";
   return undefined;
 };
@@ -31,7 +31,7 @@ export const docKind = (path: string): DocKind | undefined => {
 /** The runbook a runbook log path belongs to; undefined for any other path. */
 export const runbookOfLog = (path: string): string | undefined =>
   /\/docs\/runbook\/[0-9]+_[a-z0-9-]+\/log$/is.test(path)
-    ? `${path.slice(0, -"log".length)}rb.md`
+    ? `${path.slice(0, -"log".length)}runbook.md`
     : undefined;
 
 export type Doc = {

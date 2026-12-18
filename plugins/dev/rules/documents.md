@@ -47,7 +47,7 @@ On `NEEDS CHANGES`, the agent running the design skill fixes each blocking findi
 
 ## Runbook
 
-A runbook lives at `docs/runbook/<issue>_<slug>/rb.md`; its section heading is a `## ` line. Its execution record is the `log` beside it, which is never committed. Before the `log`'s first entry, the main agent runs `git check-ignore -q <log>`; when that fails, it adds `/docs/runbook/*/log` to the file `git rev-parse --git-path info/exclude` names. No gate verifies it.
+A runbook lives at `docs/runbook/<issue>_<slug>/runbook.md`; its section heading is a `## ` line. Its execution record is the `log` beside it, which is never committed. Before the `log`'s first entry, the main agent runs `git check-ignore -q <log>`; when that fails, it adds `/docs/runbook/*/log` to the file `git rev-parse --git-path info/exclude` names. No gate verifies it.
 
 The `log` takes `EX-n` entries, appended with an edit tool, only while the runbook is `approved` or `executed`. Before appending an after-execution audit's `EX-n` entry or setting `executed`, the main agent runs `doc-check`; on exit 1 or a Status below `approved`, it appends nothing to the `log` and never sets `executed`.
 

@@ -11,7 +11,7 @@ const loadDoc = (ctx: Ctx, arg: string) => {
   const kind = docKind(path);
   if (kind === undefined)
     fail(
-      `${arg} is not a runbook (docs/runbook/<issue>_<slug>/rb.md) or an architecture document (docs/architecture/<issue>_<slug>.html).`,
+      `${arg} is not a runbook (docs/runbook/<issue>_<slug>/runbook.md) or an architecture document (docs/architecture/<issue>_<slug>.html).`,
     );
   const text = isFile(path) ? readBytes(path) : undefined;
   if (text === undefined) fail(`Cannot read ${path}.`);

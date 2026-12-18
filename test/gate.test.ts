@@ -2886,7 +2886,7 @@ test("a post check clears a snapshot left without its .complete marker", () => {
 
 test("record guard: runbook and architecture document edits", () => {
   useRepo();
-  const RB = `${repo}/docs/runbook/14_db-move/rb.md`;
+  const RB = `${repo}/docs/runbook/14_db-move/runbook.md`;
   const LOG = `${repo}/docs/runbook/14_db-move/log`;
   const AD = `${repo}/docs/architecture/14_events.html`;
   const runbook = (status: string, spec = "-") =>
@@ -3004,7 +3004,7 @@ test("record guard: runbook and architecture document edits", () => {
   blocks(editGuard(AD, "<p>CT-1</p>", "<p>CT-2</p>"), "frozen", "a frozen architecture document");
 
   // Another project's runbook, or a log beside one, passes.
-  const OLD = `${repo}/docs/runbook/13_old/rb.md`;
+  const OLD = `${repo}/docs/runbook/13_old/runbook.md`;
   write(OLD, "# Old\nStatus: approved | Issue: none\n\n## Phases\n");
   passes(editGuard(OLD, "## Phases", "## Phases\nPH-1 — x"), "a foreign runbook");
   passes(writeGuard(`${repo}/docs/runbook/13_old/log`, "anything\n"), "a foreign runbook's log");
