@@ -9,32 +9,47 @@ effort: high
 
 Pass a checklist path from [create-qa-checklist](../create-qa-checklist/SKILL.md), and optionally `--env <URL or name>`, `--only QA-1,QA-3` or `--smoke`, and `--comment`. The run tests a running app as a tester would. It never changes code, commits, or adds tests to the repository; [fix-bug](../fix-bug/SKILL.md) takes a failure when the user asks.
 
+## Select
+
+Select scenarios before starting anything: `--only` selects the IDs it lists, `--smoke` the `## Smoke` list, and without either, every scenario.
+
+Stop without writing a log, and tell the user why, when `--only` and `--smoke` are both given. Stop the same way when the list the given option selects is `none` or missing, or names an ID the checklist lacks.
+
+Mark each selected scenario with an `Expected` of `open — see Questions` as `blocked` without running it.
+
 ## Target
 
-The target is `--env`, else the checklist's `## Environment`; without either, stop and ask. Never run against production unless the user names it as the target in the current task.
+The target is `--env`, else the checklist's `## Environment`; without either, stop without writing a log and ask.
 
-When the target is local and `## Environment` gives a start command, run it and wait with a bounded readiness probe. Stop what it started after the run.
+When the target is production and the user has not named it as the target in the current task, stop without writing a log and ask. A target is production when `## Environment` or the user calls it production.
+
+When the target is local and `## Environment` gives a start command, run it and wait with a bounded readiness probe; stop what it started after the run.
+
+When the start command fails or the probe times out, stop what it started, record every selected scenario not already `blocked` as `not run`, and give the reason in `Stopped early:`.
 
 Read test accounts from the environment variables `## Environment` names. A missing variable blocks each scenario that needs it. Never write a secret value into the report or evidence.
 
-Record the tested build: the commit or version the target reports, else `git rev-parse HEAD` for a local target, else `unknown`.
+Record the tested build: the commit or version the target reports, else `git rev-parse HEAD` for a local target, else `unknown`. Suffix a `git rev-parse HEAD` build with `-dirty` when `git status --porcelain --untracked-files=no` prints anything.
 
 ## Run
 
-Run the selected scenarios one at a time, in checklist order, since they share the target's state. `--smoke` selects the `## Smoke` list. For each scenario:
+Run each selected scenario not already `blocked` one at a time, in checklist order, since they share the target's state. For each scenario:
 
-1. Reach `Before you start` with its agent notes' `Setup`.
+1. Reach `Before you start` with its agent notes' `Setup`, or through the app's screens when `Setup` is `none`. When this fails, mark the scenario `blocked` and run step 4.
 2. Do each step in a browser tool where installed, with HTTP requests such as `curl`, or with the CLI the step names.
-3. Check each `Expected` with its agent notes' `Check` and what the step shows, and save the evidence.
-4. Run `Cleanup`, also after a failure.
+3. Check each `Expected` with its agent notes' `Check` and what the step shows, or only what the step shows when `Check` is `none`, and save the evidence.
+4. Remove the scenario's data with the agent notes' `Cleanup`, or by following the tester's `Cleanup` when the agent notes' `Cleanup` is `none`, also after a failure.
 
-Before a step that cannot be undone or reaches outside the target, such as a real email, a payment, or deleting data the scenario did not create, mark the scenario `blocked` and ask the user in the report.
+When step 4 fails, the target's state is no longer known: stop the run, record each remaining scenario not already `blocked` as `not run`, and give the reason in `Stopped early:`.
+
+Before a step that cannot be undone or reaches outside the target, such as a real email, a payment, or deleting data the scenario did not create, mark the scenario `blocked` and ask the user in the report. Then run step 4.
 
 Each scenario gets one result:
 
 - `pass`: every `Expected` was checked and met.
 - `fail`: an `Expected` was not met. Rerun the scenario once; when the rerun passes, keep `fail` and note it as unstable.
-- `blocked`: the run could not do a step or check an `Expected`, such as a missing account, a UI `Expected` without a browser tool, or an `Expected` that `## Questions` leaves open. Never record it as `pass`.
+- `blocked`: the run could not do a step or check an `Expected`, such as a missing account, a UI `Expected` without a browser tool, or an `Expected` of `open — see Questions`. Never record it as `pass`.
+- `not run`: the run stopped before reaching the scenario.
 
 Never change an `Expected` to match what the app does; an `Expected` that looks wrong is a question for the user.
 
@@ -44,7 +59,7 @@ Write each run to `log/<UTC time as YYYYMMDD-HHMMSS>/` beside the checklist: `re
 
 The `log` is never committed. Before its first write, run `git check-ignore -q <log>`; when that fails, add `/docs/qa-checklist/*/log` to the file `git rev-parse --git-path info/exclude` names.
 
-`report.md` is in the checklist's language, with a section for each `fail` or `blocked` scenario:
+`report.md` has a section for each `fail` or `blocked` scenario, written under [artifact.md — Naming and language](../../rules/artifact.md#naming-and-language); `Result` values, `unknown`, and `no` stay as written here.
 
 ````markdown
 # QA run — <checklist title>
@@ -53,6 +68,7 @@ Checklist: <path>
 Target: <URL or name>
 Build: <commit, version, or unknown>
 Started: <UTC time>
+Stopped early: <the reason, or no>
 
 | Scenario | Result | Note |
 |---|---|---|

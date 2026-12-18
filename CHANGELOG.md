@@ -4,6 +4,14 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ## [Unreleased]
 
+## [1.2.8] - 2026-12-18
+
+### Fixed
+
+- **QA checklist skills close their open branches:** a scenario whose expected result no source settles stays in the checklist as `Expected: open — see Questions`, and `run-qa-checklist` marks it `blocked` without running it. Agent notes gain a machine `Cleanup`, and `Check`, `Setup`, and `Cleanup` may be `none` for behavior not built yet. A failed start command, setup, or cleanup now has a defined result: `blocked`, or the new `not run`, with the reason in the report's `Stopped early:` line. A `blocked` result is never overwritten.
+- **`run-qa-checklist` selects before it starts anything:** `--only`, `--smoke`, or every scenario. Both options together, a list naming a missing ID, or a `## Smoke` of `none` stop the run without writing a log, as do a missing target and a production target the user has not named.
+- **Checklists stay stable across updates:** `QA-<n>` IDs are kept and new ones never reuse an earlier number, `## Smoke` is rewritten on update, and `create-qa-checklist` reads the existing code (and a PR's diff) for screen names and agent notes. A local build is marked `-dirty` when tracked files have uncommitted changes. `artifact.md` now owns the language of QA run reports too.
+
 ## [1.2.7] - 2026-12-18
 
 ### Added
