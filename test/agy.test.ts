@@ -83,7 +83,7 @@ test("PreToolUse enforces serialCheck and recordGuard on run_command, edit_file,
 
 test("PreToolUse passes non-ASCII edit text to the record guard as written", () => {
   const dir = repo(tmp("dev-agy-utf8"));
-  const rb = path.join(dir, "docs/runbook/1_db/rb.md");
+  const rb = path.join(dir, "docs/runbook/1_db/runbook.md");
   const log = path.join(dir, "docs/runbook/1_db/log");
   write(rb, "# Move\nStatus: approved\nSpec: abc\nIssue: none\n\n## Phases\nPH-1 — copy\n");
   write(log, "EX-1 — PH-1 ran\n");
@@ -116,7 +116,7 @@ test("PreToolUse passes non-ASCII edit text to the record guard as written", () 
       toolCall: {
         id: "u4",
         name: "write_file",
-        args: { Path: "docs/runbook/1_db/rb.md", Content: "PH-2 — drop\n", Append: true },
+        args: { Path: "docs/runbook/1_db/runbook.md", Content: "PH-2 — drop\n", Append: true },
       },
     },
     { cwd: "/tmp" },
@@ -721,7 +721,7 @@ test("PreToolUse guards edit_file Edits array, canonicalizes read_file SKILL.md,
   assert.equal(nonAsciiAllow["decision"], "allow", JSON.stringify(nonAsciiAllow));
 
   // write_file Append: true on a runbook log with raw non-UTF-8 byte 0xff passes.
-  const rb = path.join(dir, "docs/runbook/1_db/rb.md");
+  const rb = path.join(dir, "docs/runbook/1_db/runbook.md");
   const rbLog = path.join(dir, "docs/runbook/1_db/log");
   write(rb, "# Runbook\n\nStatus: approved\nSpec: -\n\n## Steps\n");
   fs.writeFileSync(rbLog, Buffer.from([0x45, 0x58, 0x2d, 0x31, 0x20, 0xff, 0x0a]));

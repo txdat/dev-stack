@@ -71,7 +71,7 @@ When a gate blocks a subagent, the subagent returns the gate's reason and stops.
 - [worktree.md](worktree.md): before creating, using, or removing a worktree or scratch with `dev-worktree.js`, or committing on a plan's Branch.
 - [plan.md](plan.md): for plan-backed development, or a gate failure that cites it, a `plan-*.md` file it lists, or no rules file.
 - [review.md](review.md): for any review.
-- [artifact.md](artifact.md): for a plan, runbook, or architecture document.
+- [artifact.md](artifact.md): for a plan, runbook, architecture document, or QA checklist.
 - [documents.md](documents.md): for a runbook or architecture document, or a gate failure that cites it.
 
 Reuse loaded guidance while it remains current.

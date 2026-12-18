@@ -4,6 +4,16 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ## [Unreleased]
 
+## [1.2.7] - 2026-12-18
+
+### Added
+
+- **`create-qa-checklist` and `run-qa-checklist`:** the first writes `docs/qa-checklist/<issue>_<slug>/checklist.md` from an issue, a PR, or a plan, as plain-language scenarios a newcomer can test by hand, with agent notes for automated runs. The second runs a checklist against a running app, without changing code, and writes a report with evidence under the checklist's uncommitted `log/`. With `--comment`, each posts its result to the issue, else the PR.
+
+### Changed
+
+- **A runbook is now `docs/runbook/<issue>_<slug>/runbook.md`, renamed from `rb.md`:** the gate, `doc-check`, and `doc-review` no longer recognize `rb.md`. Rename each existing runbook with `git mv docs/runbook/<dir>/rb.md docs/runbook/<dir>/runbook.md`.
+
 ## [1.2.6] - 2026-12-17
 
 ### Fixed

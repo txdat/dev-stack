@@ -7,7 +7,7 @@ effort: high
 
 # /review-infra — Review a Runbook
 
-Review the exact `docs/runbook/<issue>_<slug>/rb.md` independently under [review.md](../../rules/review.md), against [design-infra.md](../design-infra/SKILL.md), using read-only checks only.
+Review the exact `docs/runbook/<issue>_<slug>/runbook.md` independently under [review.md](../../rules/review.md), against [design-infra.md](../design-infra/SKILL.md), using read-only checks only.
 
 ## Before execution
 
