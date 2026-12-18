@@ -15,29 +15,42 @@ Pass an issue number, a PR number, or a plan path, and optionally `--comment`. T
 - **PR:** `gh pr view <PR> --json title,body,closingIssuesReferences`, `gh pr diff <PR>`, and the checklist's issue. Read the changed code's callers under [CODING.md — Impact](../../rules/CODING.md#impact) to find flows the change can break.
 - **Plan:** its Goal and ACs, and the issue its `Issue:` field names.
 
+For every source:
+
+- Read the existing code, and for a PR its diff, to find the screen and field names the app shows, and to write the agent notes' `Check`, `Setup`, and `Cleanup`.
+- For behavior absent from that code, write the steps and `Expected` from the requirement, and write the agent notes' `Check`, `Setup`, and `Cleanup` as `none`.
+- When neither that code nor the requirement names a screen or field a step needs, describe it in plain words in the step, write `Expected: open — see Questions`, and ask for the name under `## Questions`.
+
 The checklist's issue is the issue passed, or the plan's `Issue:`. For a PR, it is the first issue the body mentions, as `#N` or an issue URL in the same repository, else the first of its `closingIssuesReferences`. A mentioned number is an issue only when `gh issue view <N> --json url` returns a URL containing `/issues/`.
 
 ## Location
 
 Write `docs/qa-checklist/<issue>_<slug>/checklist.md`, named and written in the language [artifact.md — Naming and language](../../rules/artifact.md#naming-and-language) prescribes, `<issue>` being the checklist's issue.
 
-When the checklist exists, update it in place and report what changed. Never touch the `log` directory beside it, which run-qa-checklist owns. Commit the checklist only when the user asks.
+When the checklist exists:
+
+- Update it in place and report what changed.
+- Keep each scenario's `QA-<n>` ID. Number a new scenario one above the highest `QA-<n>` in the checklist or any report under `log`, so earlier reports still point to the right scenario.
+- Rewrite `## Smoke` under [Scenarios](#scenarios).
+- Never write to the `log` directory beside it, which run-qa-checklist owns.
+
+Commit the checklist only when the user asks.
 
 ## Plain language
 
 The reader knows neither the codebase nor test techniques:
 
 - Write short sentences, one action per step, at most seven steps per scenario; split a longer scenario.
-- Name screens, buttons, and fields in bold, with the words the app shows.
+- Name screens, buttons, and fields in bold, with the words the app shows, or the requirement's words for behavior not built yet.
 - Give concrete test data, such as "enter `abc@` in **Email**", never a category of values.
-- Outside agent notes, leave out code, file paths, internal names, test-technique terms, and plan IDs.
+- Outside `## Environment` and agent notes, leave out code, file paths, internal names, test-technique terms, and plan IDs.
 - Explain each domain term a step needs once, under `## Terms`.
 
 ## Expected results
 
 Each `Expected` states what the tester sees or can check, and must follow from a source. State an exact message, value, or limit only when a source gives it.
 
-When no source settles an `Expected`, write the question under `## Questions` instead of guessing. A scenario built on behavior a source implies but never states also goes there, until the user confirms it.
+When no source settles an `Expected`, or a scenario rests on behavior a source implies but never states, keep the scenario with `Expected: open — see Questions`. Write the question under `## Questions` instead of guessing; the scenario stays open until create-qa-checklist runs again with the user's answer.
 
 ## Scenarios
 
@@ -55,11 +68,11 @@ Find scenarios from each of these, without naming the technique in the checklist
 
 Write one scenario per behavior that differs, never a matrix of every combination. Each requirement maps to at least one scenario; list each requirement left untested under `## Not tested`, with its reason.
 
-`Priority` is `High` when a failure breaks a main flow, data, money, or security, `Medium` for a secondary flow with a workaround, and `Low` otherwise. `## Smoke` lists up to eight `High` scenarios that together cover the main flows.
+`Priority` is `High` when a failure breaks a main flow, data, money, or security, `Medium` for a secondary flow with a workaround, and `Low` otherwise. `## Smoke` lists up to eight `High` scenarios that together cover the main flows, or `none` when no scenario is `High`.
 
 ## Format
 
-Field names, headings, and `Priority` values stay as written here; the rest follows the checklist's language.
+`Priority` values, `none`, and `open — see Questions` stay as written here; [artifact.md — Naming and language](../../rules/artifact.md#naming-and-language) owns the rest.
 
 ````markdown
 # QA — <title>
@@ -91,14 +104,15 @@ Priority: High|Medium|Low
 Before you start: <state, account, data>
 Steps:
 1. <one action>
-Expected: <what the tester sees>
+Expected: <what the tester sees, or open — see Questions>
 Cleanup: <how to remove the scenario's data, or none>
 
 <details><summary>Agent notes</summary>
 
 Source: <issue quote, PR line, or file:line>
-Check: <a machine check for each Expected, such as an HTTP status, a database row, or a UI selector>
-Setup: <API calls or data that reach the Before you start state>
+Check: <a machine check for each Expected, such as an HTTP status, a database row, or a UI selector, or none>
+Setup: <API calls or data that reach the Before you start state, or none>
+Cleanup: <API calls or commands that remove the scenario's data, or none>
 
 </details>
 
