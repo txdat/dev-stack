@@ -57,6 +57,8 @@ const isBashToolResult = (
 ): event is Extract<ToolResultEvent, { toolName: "bash" }> => event.toolName === "bash";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+/** The system-prompt section holding the rules; Pi wraps it as `<dev_rules>`. */
+const RULES_SECTION = "dev_rules";
 const HOME = process.env["HOME"] ?? "";
 // The custom session entry recording each skill the agent entered.
 const PHASE_ENTRY = "dev-phase";
@@ -337,7 +339,15 @@ export default function devExtension(pi: ExtensionAPI) {
         : typeof delegation === "string"
           ? `\n\n${delegation}`
           : `\n\n${file} could not be read (${delegation.error}); read it with the read tool.`;
-    return { systemPrompt: `${event.systemPrompt}\n\n${text}${extra}` };
+    // A section keeps the cached prefix: Pi appends a section change mid-conversation on models
+    // that accept it, while a returned systemPrompt is forced to the head of every request.
+    // A prompt an earlier handler forced renders without sections, so the rules chain onto it.
+    const options = event.systemPromptOptions;
+    if (options?.sections === undefined || options.forceSystemPrompt !== undefined) {
+      return { systemPrompt: `${event.systemPrompt}\n\n${text}${extra}` };
+    }
+    options.sections[RULES_SECTION] = `${text}${extra}`;
+    return undefined;
   });
 
   /** Records that the agent entered `skill`, unless it is already the latest entry. */
