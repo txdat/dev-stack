@@ -74,6 +74,8 @@ Where the plan comes from the message, enter a gated phase by asking the model t
 | Diagnose a bug and route its fix | [fix-bug](plugins/dev/skills/fix-bug/SKILL.md) |
 | Design/review system boundaries | [design-system](plugins/dev/skills/design-system/SKILL.md), [review-system](plugins/dev/skills/review-system/SKILL.md) |
 | Design/review an infrastructure runbook | [design-infra](plugins/dev/skills/design-infra/SKILL.md), [review-infra](plugins/dev/skills/review-infra/SKILL.md) |
+| Write a plain-language QA checklist from an issue, a PR, or a plan | [create-qa-checklist](plugins/dev/skills/create-qa-checklist/SKILL.md) |
+| Run a QA checklist against a running app, with a report and evidence | [run-qa-checklist](plugins/dev/skills/run-qa-checklist/SKILL.md) |
 | Capture a standalone issue | [create-issue](plugins/dev/skills/create-issue/SKILL.md) |
 | Extract session lessons | [recap](plugins/dev/skills/recap/SKILL.md) |
 | Write or read a session handoff | [handoff](plugins/dev/skills/handoff/SKILL.md) |

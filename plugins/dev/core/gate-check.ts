@@ -49,7 +49,7 @@ export type GateResult = { block: string } | { postBlock: string } | undefined;
 const EM = b("—");
 const ARROW = b("→");
 const SLUG_RE =
-  "autopilot|create-issue|create-pr|design-feature|design-infra|design-system|execute-feature|explain|explore|fix-bug|grill-me|handoff|rebase-pr-stack|recap|review-change|review-code|review-feature|review-infra|review-system|run-stack|split-pr-atomic";
+  "autopilot|create-issue|create-pr|create-qa-checklist|design-feature|design-infra|design-system|execute-feature|explain|explore|fix-bug|grill-me|handoff|rebase-pr-stack|recap|review-change|review-code|review-feature|review-infra|review-system|run-qa-checklist|run-stack|split-pr-atomic";
 
 /**
  * The dev phase a skill name or slash command names; "" for none. Only this plugin's forms name

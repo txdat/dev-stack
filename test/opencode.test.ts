@@ -183,6 +183,7 @@ const SKILLS = [
   "autopilot",
   "create-issue",
   "create-pr",
+  "create-qa-checklist",
   "design-feature",
   "design-infra",
   "design-system",
@@ -199,6 +200,7 @@ const SKILLS = [
   "review-feature",
   "review-infra",
   "review-system",
+  "run-qa-checklist",
   "run-stack",
   "split-pr-atomic",
 ];
