@@ -44,8 +44,8 @@ const agyTools = (list: string): string[] => {
 
 /** Antigravity's model for each Claude model alias; an agent's `effort` becomes its suffix. */
 const AGY_MODELS: Record<string, string> = {
-  haiku: "gemini-4-hydrogen",
-  sonnet: "gemini-4-hydrogen",
+  haiku: "gemini-helium",
+  sonnet: "gemini-helium",
   opus: "gemini-4-neon",
   fable: "gemini-4-carbon",
 };

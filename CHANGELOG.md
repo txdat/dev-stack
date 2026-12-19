@@ -4,6 +4,12 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ## [Unreleased]
 
+## [1.2.9] - 2026-12-19
+
+### Changed
+
+- **Antigravity uses `gemini-helium` for `haiku` and `sonnet` roles:** `scripts/build-agy.ts` maps `haiku` and `sonnet` to `gemini-helium` instead of `gemini-4-hydrogen` (matching `agy models`, which exposes `gemini-helium-{low,medium,high,xhigh}` without `-4-`). `test/agy.test.ts` and `README.md` are updated to match.
+
 ## [1.2.8] - 2026-12-18
 
 ### Fixed
