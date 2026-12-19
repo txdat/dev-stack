@@ -15,7 +15,7 @@ Use `subagent` for same-harness delegation on OpenCode: it starts a fresh child 
 
 - Pass each row's model as `model` in the `subagent` call under [delegation.md — Models](delegation.md#models).
 - A row whose env var is unset or empty takes `$PI_DEFAULT_MODEL`; when that is also unset or empty, it takes `deepseek/deepseek-flash#high`.
-- When a spawn fails on that model, retry with the remaining models in order: `$PI_DEFAULT_MODEL`, then `deepseek/deepseek-flash#high`; skip any model whose env var is unset or empty, or that was already tried.
+- When a spawn fails on that model, retry with the remaining models in order: `$PI_DEFAULT_MODEL`, then `deepseek/deepseek-flash#high`; skip any model whose env var is unset or empty, or that was already tried. When all fail, retry once without `model` under [delegation.md — Models](delegation.md#models), else stop and report.
 - Replace a `:<level>` suffix on a `model` value, Pi's form, with `#<level>` as its variant; `<level>` is `off`, `minimal`, `low`, `medium`, `high`, or `xhigh`.
 - A `model` value that ends in `#<variant>`, such as one from an env var, keeps that variant. Append to any other `model` value the variant the user names, else `#high` when the model's entry lists it. Look the model up with the models tool, never guess its ID.
 

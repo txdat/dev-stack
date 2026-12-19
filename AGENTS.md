@@ -70,13 +70,25 @@ A unit is a paragraph or a list item; tables, code blocks, and frontmatter are n
 
 Write rules in English only, whatever language the request uses.
 
+Before editing any file in the prose set (step 2), except a typo or link fix that does not change meaning, the main agent writes a short design in the task's temporary directory:
+
+- the policy owner, and what the rule requires before and after the change;
+- what the change gains and costs, compared against at least one simpler alternative, such as narrowing scope or moving a check into code;
+- each other unit in the prose set whose policy or contract the change contradicts, constrains, or forces to change, and any further unit those edits force to change.
+
+The main agent stops before editing when either of these holds. It shows the design and options to the user, and edits only after the user approves:
+
+- the change is coupled: the third item names any unit beyond mechanical updates, such as paths, anchors, or table rows;
+- a simpler alternative changes what the rule covers and the user has not chosen between them.
+
 1. **Tighten once.** After drafting, the main agent tightens the change once. It cuts hedges and filler and brings the change to [Goal](#goal) and within [Length](#length), without changing what the rule requires.
 2. **Check consistency.** The prose set is `README.md`, this file, the Markdown under `plugins/dev/rules/`, `plugins/dev/skills/`, and `plugins/dev/agents/`, and the rule text that `plugins/dev/hooks/commands.ts`, `scripts/build-agy.ts`, `scripts/build-codex.ts`, and `plugins/dev/bin/codex-hook.ts` build or inject.
    - When the change moves, splits, renames, or removes a section, file, term, or path, or changes a policy that another file links to, applies, or restates, the main agent reads every file in that set whole.
    - Otherwise, when the change alters meaning or a heading, path, or term, the main agent greps that set for each changed file's path, each changed section's anchor, and each term the change touches, and reads each matching file whole.
-   - The main agent fixes, in any file, each inconsistency involving what the change touches, such as a stale owner, path, or anchor, a term used for another concept, or two files stating different policy. This applies whether the change creates it or leaves it.
+   - The main agent fixes, in any file, each mechanical inconsistency involving what the change touches, such as a stale path, anchor, or renamed term. This applies whether the change creates it or leaves it.
+   - When step 2 finds an unapproved policy contradiction, a stale owner, or coupling across units, the main agent stops and takes it to the user through the pre-edit design check before editing those units.
 3. **Review.** A fresh agent that has not seen the conversation reviews the change, including step 2's fixes, against this file. It returns findings marked as blocking or as notes.
-4. **Fix and re-review.** The main agent fixes each blocking finding within [Length](#length), checks consistency again under step 2, and does not tighten again. A fresh agent then re-reviews the fixes. Stop when no blocking finding remains or after the third review, counting the first, and report any blocking findings still open.
+4. **Fix and re-review.** The main agent fixes each blocking finding within [Length](#length), checks consistency again under step 2, and does not tighten again. Keep that reviewer for delta re-reviews; stop when no blocking finding remains, and follow [review.md — Rounds](plugins/dev/rules/review.md#rounds) for re-review scope, fresh-reviewer fallback, and the round limit.
 
 ## Adding or renaming a skill or agent
 

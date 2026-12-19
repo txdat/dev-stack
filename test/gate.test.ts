@@ -3227,3 +3227,190 @@ test("audit 1A regressions: frozen approved restore, anchored LOG_VERBS, and she
     "cross-segment sed --in-place passes",
   );
 });
+
+test("audit S0 regressions: log suffix rewrite, cleared/reopened loss, frozen Spec edit, symlinked runbook & patch decoy", () => {
+  const sd = `${repo}/docs/plans/50_s0`;
+  const p = `${sd}/pr1.spec.md`;
+  const log = `${sd}/log`;
+  writePlan(p, "planning", VALID, "feature", "#50");
+  run(devStack, ["review", p, "ready"], { cwd: repo, env: ENV });
+  const specHash = /Spec: ([0-9a-f]+)/.exec(read(p))?.[1] ?? "";
+  assert.notEqual(specHash, "");
+  write(p, read(p).replace("Status: ready", "Status: approved"));
+
+  // Frozen plan: Edit and Bash must both reject/restore Spec: tampering.
+  blocks(
+    gate(
+      {
+        hook_event_name: "PreToolUse",
+        tool_name: "Edit",
+        tool_input: { file_path: p, old_string: `Spec: ${specHash}`, new_string: "Spec: -" },
+      },
+      { cwd: repo, env: ENV },
+    ),
+    "frozen",
+    "Edit cannot tamper Spec: on an approved plan",
+  );
+  const specSnap = openCall(`sed -i 's/^Spec: .*/Spec: -/' ${p}`);
+  blocks(specSnap.finish(), "its spec changed", "Bash cannot tamper Spec: on an approved plan");
+  assert.ok(read(p).includes(`Spec: ${specHash}`), "Spec: restored");
+
+  // In-place rewrite of code-review needs-changes -> pass must be caught and restored.
+  const sha = "a".repeat(40);
+  write(log, `pr1: code-review needs-changes (1/3) at ${sha}\npr1: cleared\npr1: reopened\n`);
+  const rewriteCall = openCall(`sed -i 's/needs-changes/pass/' ${sd}/$(printf lo)g`);
+  blocks(rewriteCall.finish(), "lost a line", "in-place log suffix rewrite is caught");
+  assert.ok(read(log).includes(`pr1: code-review needs-changes (1/3) at ${sha}`));
+
+  // Deleting cleared or reopened lines must be caught and restored.
+  const dropCleared = openCall(`sed -i '/cleared/d' ${sd}/$(printf lo)g`);
+  blocks(dropCleared.finish(), "lost a line", "deleting cleared is caught");
+  assert.ok(read(log).includes("pr1: cleared"));
+
+  const dropReopened = openCall(`sed -i '/reopened/d' ${sd}/$(printf lo)g`);
+  blocks(dropReopened.finish(), "lost a line", "deleting reopened is caught");
+  assert.ok(read(log).includes("pr1: reopened"));
+
+  // Symlinked runbook outside docs/runbook must still be guarded by record-guard.
+  const outsideRb = `${tmp("audit-s0-rb")}/outside-runbook.md`;
+  write(outsideRb, "# RB\nStatus: approved\nSpec: abcdef0\nIssue: #1\n\n## Phases\nBody.\n");
+  fs.mkdirSync(`${repo}/docs/runbook/1_sym`, { recursive: true });
+  const symRb = `${repo}/docs/runbook/1_sym/runbook.md`;
+  fs.symlinkSync(outsideRb, symRb);
+  blocks(
+    gate(
+      {
+        hook_event_name: "PreToolUse",
+        tool_name: "Write",
+        tool_input: {
+          file_path: symRb,
+          content: "# RB\nStatus: approved\nSpec: abcdef0\nIssue: #1\n\n## Phases\nChanged.\n",
+        },
+      },
+      { cwd: repo, env: ENV },
+    ),
+    "frozen",
+    "Write through symlinked docs/runbook/1_sym/runbook.md is blocked",
+  );
+  fs.rmSync(sd, { recursive: true, force: true });
+  fs.rmSync(`${repo}/docs/runbook/1_sym`, { recursive: true, force: true });
+});
+
+test("batch 2A regressions: guard-shell, guard-git, and guard-snapshot atomicity", () => {
+  useRepo();
+  const bash = (cmd: string) =>
+    gate(
+      { hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: cmd } },
+      { cwd: repo, env: ENV },
+    );
+
+  // Wrapper arg-taking flags must not stop unwrapping.
+  for (const cmd of [
+    "node --import ./p.js dev-stack.js resume",
+    "node --loader ./l.js dev-stack.js reopen",
+    "env -u FOO dev-stack.js resume",
+    "env --unset FOO dev-stack.js reopen",
+    "env -C /tmp dev-stack.js resume",
+    "timeout -s TERM 10 dev-stack.js resume",
+    "timeout -k 5 10 dev-stack.js reopen",
+    "sudo -u root -g staff -h localhost dev-stack.js resume",
+  ]) {
+    blocks(bash(cmd), "is the user's alone", `wrapper flag-arg does not hide: ${cmd}`);
+  }
+
+  // sh -c / bash -c / zsh -c recursion catches user verbs, log writes, and git writes.
+  blocks(bash('sh -c "dev-stack.js resume"'), "is the user's alone", "sh -c user verb");
+  blocks(bash('bash -c "echo x > docs/plans/1_x/log"'), "stack log", "bash -c log redirect");
+  blocks(bash('zsh -c "git commit -m foo"'), "protected branch", "zsh -c git commit");
+  blocks(bash('bash -c "git push origin main"'), "protected branch", "bash -c git push");
+
+  // LOG_BLOCK mentions next and check recording manual approvals.
+  blocks(bash("echo x > docs/plans/1_x/log"), "next, check", "LOG_BLOCK mentions next and check");
+  blocks(
+    bash("echo x > docs/plans/1_x/log"),
+    "manual approvals",
+    "LOG_BLOCK mentions manual approvals",
+  );
+
+  // FEEDS_RUNTIME matches python3.12 and quoted shell names; unquoted heredocs expand $(...)/backticks.
+  blocks(
+    bash("python3.12 <<EOF\nopen('docs/plans/1_x/log', 'w').write('x')\nEOF"),
+    "stack log",
+    "python3.12 heredoc log write",
+  );
+  blocks(
+    bash("\"bash\" <<'EOF'\necho x > docs/plans/1_x/log\nEOF"),
+    "stack log",
+    "quoted bash heredoc log write",
+  );
+  blocks(
+    bash("cat <<EOF\n$(echo x > docs/plans/1_x/log)\nEOF"),
+    "stack log",
+    "unquoted heredoc $() log write",
+  );
+  blocks(
+    bash("cat <<EOF\n`dev-stack.js resume`\nEOF"),
+    "is the user's alone",
+    "unquoted heredoc backtick user verb",
+  );
+
+  // awk/gawk -iinplace, /usr/bin/node, and quote-safe REDIR_RE.
+  blocks(bash("awk -iinplace '{print}' docs/plans/1_x/log"), "stack log", "awk -iinplace");
+  blocks(bash("gawk -iinplace '{print}' docs/plans/1_x/log"), "stack log", "gawk -iinplace");
+  blocks(
+    bash("/usr/bin/node /tmp/evil.js docs/plans/1_x/log"),
+    "stack log",
+    "/usr/bin/node non-dev CLI",
+  );
+  passes(bash('echo "foo > docs/plans/1_x/log"'), "quoted redirect text passes");
+  passes(bash("echo 'foo > docs/plans/1_x/log'"), "single-quoted redirect text passes");
+
+  // wordsBlock tracks dir per segment: an earlier cd into docs/plans/1_x applies to its following
+  // node call, and a later cd must not retroactively affect an earlier /usr/bin/node call.
+  blocks(
+    bash("cd docs/plans/1_x && /usr/bin/node /tmp/evil.js log && cd /tmp"),
+    "stack log",
+    "node uses current segment dir, not final dir",
+  );
+  passes(
+    bash("/usr/bin/node /tmp/ok.js log && cd docs/plans/1_x"),
+    "later cd does not retroactively make earlier node arg a log path",
+  );
+
+  // guard-git: --dry-run/-n in option-value positions or after --, and --repo/--repo=.
+  for (const cmd of [
+    "git commit -m --dry-run",
+    "git commit -m msg -- --dry-run",
+    "git push -o --dry-run origin main",
+    "git push origin main -- --dry-run",
+    "git push --repo origin main",
+    "git push --repo=origin main",
+    "env -u FOO git push origin main",
+  ]) {
+    blocks(bash(cmd), "protected branch", `git guard blocks: ${cmd}`);
+  }
+  passes(bash("git commit --dry-run"), "git commit --dry-run passes");
+  passes(bash("git push --dry-run origin main"), "git push --dry-run passes");
+  passes(bash("git push -n origin main"), "git push -n passes");
+
+  // guard-snapshot: atomic symlink/hardlink replacement and preserved error details.
+  const sd = `${PD}/60_snap`;
+  const p = `${sd}/pr1.spec.md`;
+  const outside = `${TMP}/outside-snap.spec.md`;
+  writePlan(p, "approved", VALID, "feature", "#60");
+  write(outside, read(p));
+  const linkCall = openCall(`rm ${p} && ln -s ${outside} ${p}`);
+  const linkRes = linkCall.finish();
+  assert.equal(
+    fs.lstatSync(p).isSymbolicLink(),
+    false,
+    "symlink replaced atomically with regular file",
+  );
+  assert.equal(linkRes, "", "link replaced silently when bytes match");
+
+  // When parent directory is unwritable during restore, the failure report preserves the OS error.
+  const roCall = openCall(`rm ${p} && chmod 555 ${sd}`);
+  const roRes = roCall.finish();
+  fs.chmodSync(sd, 0o755);
+  blocks(roRes, "EACCES", "restoreFile failure report preserves errno message");
+});

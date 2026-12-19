@@ -34,13 +34,15 @@ const editGuard = (tool: string, input: HookInput, ctx: GateCtx): void => {
   const rawPath = str(member(t, "file_path")) ?? "";
   if (rawPath === "") return;
   const home = ctx.env["HOME"] ?? "";
-  const real = realpathM(path0(rawPath, home), ctx.cwd);
-  const kind = docKind(real);
+  const expanded = path0(rawPath, home);
+  const lexical = path.posix.resolve(ctx.cwd, expanded);
+  const real = realpathM(expanded, ctx.cwd);
+  const kind = docKind(real) ?? docKind(lexical);
   if (kind !== undefined) {
     docGuard(kind, real, tool, t);
     return;
   }
-  const rb = runbookOfLog(real);
+  const rb = runbookOfLog(real) ?? runbookOfLog(lexical);
   if (rb !== undefined) {
     runbookLogGuard(rb, real, tool, t);
     return;
@@ -48,8 +50,7 @@ const editGuard = (tool: string, input: HookInput, ctx: GateCtx): void => {
   // A stack directory reached through a symlink resolves outside docs/plans; the path as named
   // still places it there, so the plan's own repository root is read from that.
   const PLAN_FILE = /^(\/.*)\/docs\/plans\/[0-9]+_[a-z0-9-]+\/[^/]+$/is;
-  const m =
-    PLAN_FILE.exec(real) ?? PLAN_FILE.exec(path.posix.resolve(ctx.cwd, path0(rawPath, home)));
+  const m = PLAN_FILE.exec(real) ?? PLAN_FILE.exec(lexical);
   if (!m?.[1]) return;
   const name = basename(real);
   if (name === "log") block(LOG_BLOCK);
@@ -105,7 +106,7 @@ const editGuard = (tool: string, input: HookInput, ctx: GateCtx): void => {
     block(
       `Plan ${real} is '${oldStatus}'; an approved plan's Status never returns to planning or to an unknown value. Leave it as it is: a change goes where rules/plan-changes.md says, or the user reopens it with dev-stack.js reopen, or autopilot reopens its own approval with dev-stack.js auto-reopen.`,
     );
-  if (lib.spec(NEW) !== lib.spec(old))
+  if (lib.spec(NEW) !== lib.spec(old) || lib.fieldOr(NEW, "Spec") !== lib.fieldOr(old, "Spec"))
     block(
       `Plan ${real} is '${oldStatus}' and frozen: after approval only its Status and Tip lines change. Leave it as it is: a change goes where rules/plan-changes.md says, or the user reopens it with dev-stack.js reopen, or autopilot reopens its own approval with dev-stack.js auto-reopen.`,
     );

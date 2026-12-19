@@ -21,7 +21,7 @@ const ENV_STAGE =
 
 /** Lockfiles in a config format: a dependency change takes its code Type. */
 const LOCKFILE =
-  /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.ya?ml|packages\.lock\.json|composer\.lock|deno\.lock|bun\.lock|flake\.lock)$/;
+  /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.ya?ml|packages\.lock\.json|composer\.lock|deno\.lock|bun\.lock|flake\.lock)$/i;
 
 /** Config files known by name: container, Git, tool rc and ignore files, version pins, and servers. */
 const CONFIG_NAME = new RegExp(

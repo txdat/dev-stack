@@ -22,7 +22,7 @@ The table below owns how each event in it changes a plan's stops, Status, `Tip:`
 |---|---|---|---|---|
 | The plan's Status changes, other than by a review verdict; its spec or a spec below it changes; or its Branch's tip changes | as the change sets them | ends; reverting the change restores it | holds | unchanged |
 | A later stop | unchanged | replaced by the later stop | holds | unchanged |
-| `dev-stack.js resume <plan>` | unchanged | ends | ends; at a `Failed fixes` limit, it grants three more attempts under [plan-review-rounds.md](plan-review-rounds.md) | at or past the limit, the limit becomes the current round plus 3 |
+| `dev-stack.js resume <plan>` | unchanged | ends | ends; at a `Failed fixes` limit, it grants three more attempts under [plan-review-rounds.md](plan-review-rounds.md) | for each of the `review-feature`, `review-code`, and `Failed fixes` counts at or past its limit, its limit becomes that count plus 3; counts below their limit keep it |
 | `dev-stack.js reopen <plan>`, for each plan it returns | `planning`, `Tip: -`; it returns the plan and every plan above it that is approved or later | ends | ends | the review-feature and review-code round counts and the failed-fix count restart, each with limit 3 |
 | `dev-stack.js auto-reopen <plan>`, for each plan it returns | as for `reopen` | ends, through the Status change | refuses | the review-feature and review-code round counts and the failed-fix count restart, each with limit 3 |
 

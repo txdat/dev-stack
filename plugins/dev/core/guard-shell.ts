@@ -14,7 +14,7 @@ import { stripHeredocs } from "./serial-check.ts";
 import { basename, dirname, P, realpathM } from "./sys.ts";
 
 export const LOG_BLOCK =
-  "The stack log is written only by dev-stack.js (review, code-review, approve, stop, fix-failed, renumber, drop, and autopilot's claim, release, and auto-reopen) and dev-check.js red (a proof rerun); resume and reopen are the user's. Read it, never write it (rules/plan-gate.md).";
+  "The stack log is written only by dev-stack.js (review, code-review, approve, next, check, stop, fix-failed, renumber, drop, and autopilot's claim, release, and auto-reopen) and dev-check.js red (a proof rerun); next and check also record manual approvals. Resume and reopen are the user's. Read it, never write it (rules/plan-gate.md).";
 
 // ── shell commands, before they run ──────────────────────────────────
 
@@ -43,7 +43,7 @@ const REDIR_RE = new RegExp(
   `[0-9]*(>>?\\|?|>&|&>>?)${SP}*['"]?([^ \\t\\n\\v\\f\\r'"]*${LOG_PATH}|${REL_PATH})${END}`,
 );
 const WRITE_RE = new RegExp(
-  `(^|[^A-Za-z0-9_-])(tee|rm|mv|cp|truncate|dd|install|ln|perl|python3?|ruby|node|bun)(${SP}|$)|sed${SP}+(-[A-Za-z]+${SP}+)*-[A-Za-z]*i|sed${SP}+[^;&|\\n]*--in-place`,
+  `(^|[^A-Za-z0-9_-])(tee|rm|mv|cp|truncate|dd|install|ln|perl|python3?(?:\\.[0-9]+)?|ruby|node|bun)(${SP}|$)|sed${SP}+(-[A-Za-z]+${SP}+)*-[A-Za-z]*i|sed${SP}+[^;&|\\n]*--in-place`,
 );
 
 /** `node <path>` in command position, the path's quote, and the path. */
@@ -212,21 +212,173 @@ const PREFIX_WORDS = new Set([
   "ksh",
 ]);
 
-/** The words of a segment from the command it runs: prefix words, options, durations, and assignments skipped. */
+/** Shell executables whose `-c` (or combined short flag ending in `c`) runs a command string. */
+const SHELL_WRAPPERS = new Set(["bash", "sh", "zsh", "dash", "ksh"]);
+
+/** Wrapper flags that consume the next word as their argument, per wrapper command. */
+const WRAPPER_FLAGS_WITH_ARG: Readonly<Record<string, ReadonlySet<string>>> = {
+  node: new Set([
+    "-r",
+    "--require",
+    "--import",
+    "--loader",
+    "--experimental-loader",
+    "--env-file",
+    "--env-file-if-exists",
+  ]),
+  bun: new Set(["-r", "--preload", "--env-file"]),
+  deno: new Set(["--import-map", "--config", "-c", "--env-file"]),
+  env: new Set(["-u", "--unset", "-C", "--chdir", "-S", "--split-string"]),
+  timeout: new Set(["-s", "--signal", "-k", "--kill-after"]),
+  sudo: new Set([
+    "-u",
+    "--user",
+    "-g",
+    "--group",
+    "-h",
+    "--host",
+    "-p",
+    "--prompt",
+    "-C",
+    "-U",
+    "-D",
+  ]),
+  nice: new Set(["-n", "--adjustment"]),
+  xargs: new Set(["-I", "-n", "-P", "-L", "-d", "-E", "-s", "-a", "-J", "-R", "-S"]),
+  bash: new Set(["--rcfile", "--init-file", "-o", "+o", "-O", "+O"]),
+  sh: new Set(["-o", "+o"]),
+  zsh: new Set(["-o", "+o"]),
+  dash: new Set(["-o", "+o"]),
+  ksh: new Set(["-o", "+o"]),
+  stdbuf: new Set(["-i", "-o", "-e"]),
+};
+
+/** The words of a segment from the command it runs: prefix words, options, flag values, durations, and assignments skipped. */
 export const commandWords = (words: readonly string[]): string[] => {
   let k = 0;
+  let wrapper = "";
   while (k < words.length) {
     const w = words[k] as string;
-    if (
-      PREFIX_WORDS.has(w) ||
-      /^-/.test(w) ||
-      /^[0-9]+(\.[0-9]+)?[smhd]?$/.test(w) ||
-      /^[A-Za-z_][A-Za-z0-9_]*=/.test(w)
-    )
+    const base = w.slice(w.lastIndexOf("/") + 1);
+    if (PREFIX_WORDS.has(base)) {
+      wrapper = base;
       k++;
-    else break;
+      continue;
+    }
+    if (wrapper === "bash" && /^[-+][A-Za-z]*[oO]$/.test(w)) {
+      k += k + 1 < words.length ? 2 : 1;
+      continue;
+    }
+    if (SHELL_WRAPPERS.has(wrapper) && /^[-+][A-Za-z]*o$/.test(w)) {
+      k += k + 1 < words.length ? 2 : 1;
+      continue;
+    }
+    if (/^-/.test(w)) {
+      k++;
+      if (WRAPPER_FLAGS_WITH_ARG[wrapper]?.has(w) && k < words.length) k++;
+      continue;
+    }
+    if (/^[0-9]+(\.[0-9]+)?[smhd]?$/.test(w) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(w)) {
+      k++;
+      continue;
+    }
+    break;
   }
   return words.slice(k);
+};
+
+/**
+ * If a segment invokes a shell (`sh`/`bash`/`zsh`/`dash`/`ksh`) with `-c` (or a combined short
+ * flag ending in `c`), returns the command string argument; otherwise undefined.
+ */
+export const shellInnerCmd = (words: readonly string[]): string | undefined => {
+  let k = 0;
+  let wrapper = "";
+  let inShell = false;
+  while (k < words.length) {
+    const w = words[k] as string;
+    const base = w.slice(w.lastIndexOf("/") + 1);
+    if (inShell && /^-[A-Za-z]*c$/.test(w) && k + 1 < words.length) return words[k + 1];
+    if (
+      inShell &&
+      (/^[-+][A-Za-z]*o$/.test(w) || (wrapper === "bash" && /^[-+][A-Za-z]*O$/.test(w)))
+    ) {
+      k += k + 1 < words.length ? 2 : 1;
+      continue;
+    }
+    if (PREFIX_WORDS.has(base)) {
+      wrapper = base;
+      inShell = SHELL_WRAPPERS.has(base);
+      k++;
+      continue;
+    }
+    if (/^-/.test(w)) {
+      k++;
+      if (WRAPPER_FLAGS_WITH_ARG[wrapper]?.has(w) && k < words.length) k++;
+      continue;
+    }
+    if (/^[0-9]+(\.[0-9]+)?[smhd]?$/.test(w) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(w)) {
+      k++;
+      continue;
+    }
+    break;
+  }
+  return undefined;
+};
+
+/**
+ * If a segment invokes `node` or `bun` (after any wrapper prefixes/assignments), returns its
+ * script argument (or "" for inline eval like `-e`) and all words after the runtime binary.
+ */
+const findNodeOrBun = (
+  words: readonly string[],
+): { script: string; args: readonly string[] } | undefined => {
+  let k = 0;
+  let wrapper = "";
+  while (k < words.length) {
+    const w = words[k] as string;
+    const base = w.slice(w.lastIndexOf("/") + 1);
+    if (base === "node" || base === "bun") {
+      const rest = words.slice(k + 1);
+      let j = 0;
+      let inlineEval = false;
+      const flags = WRAPPER_FLAGS_WITH_ARG[base];
+      while (j < rest.length) {
+        const a = rest[j] as string;
+        if (a === "--") {
+          j++;
+          break;
+        }
+        if (a === "-e" || a === "--eval" || a === "-p" || a === "--print") {
+          inlineEval = true;
+          break;
+        }
+        if (a.startsWith("-")) {
+          j++;
+          if (flags?.has(a) && j < rest.length) j++;
+          continue;
+        }
+        break;
+      }
+      return { script: inlineEval ? "" : (rest[j] ?? ""), args: rest };
+    }
+    if (PREFIX_WORDS.has(base)) {
+      wrapper = base;
+      k++;
+      continue;
+    }
+    if (/^-/.test(w)) {
+      k++;
+      if (WRAPPER_FLAGS_WITH_ARG[wrapper]?.has(w) && k < words.length) k++;
+      continue;
+    }
+    if (/^[0-9]+(\.[0-9]+)?[smhd]?$/.test(w) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(w)) {
+      k++;
+      continue;
+    }
+    break;
+  }
+  return undefined;
 };
 
 /** Whether a segment runs dev-stack resume or reopen, however quoted or prefixed. */
@@ -268,15 +420,22 @@ const isLogPath = (word: string, dir: string): boolean => {
 
 /** A tool that writes the files it names. */
 const WRITE_TOOLS =
-  /^(tee|rm|mv|cp|truncate|dd|install|ln|perl|python3?|ruby|node|bun|sed|awk|gawk)$/;
+  /^(tee|rm|mv|cp|truncate|dd|install|ln|perl|python3?(?:\.[0-9]+)?|ruby|node|bun|sed|awk|gawk)$/;
 
 /**
  * The record-guard refusal a command's words earn, or "": a user verb, or a stack log written by
  * a redirection or a write tool, with relative paths read from the command's earlier `cd`.
  */
-const wordsBlock = (cmd: string, ctx: GateCtx): string => {
-  let dir = "";
+const wordsBlock = (cmd: string, ctx: GateCtx, startDir = "", depth = 0): string => {
+  if (depth > 4) return "";
+  let dir = startDir;
   for (const seg of segments(cmd)) {
+    const inner = shellInnerCmd(seg.words);
+    if (inner !== undefined) {
+      const sub = wordsBlock(inner, ctx, dir, depth + 1);
+      if (sub !== "") return sub;
+      continue;
+    }
     const verb = runsUserVerb(seg.words);
     if (verb !== "") return verb;
     if (seg.redirects.some((r) => isLogPath(r, dir))) return "log";
@@ -287,23 +446,53 @@ const wordsBlock = (cmd: string, ctx: GateCtx): string => {
       dir = to.startsWith("/") || dir === "" ? to : `${dir}/${to}`;
       continue;
     }
+    // A node or bun script that is not a dev CLI may write anything it names.
+    const nodeCall = findNodeOrBun(seg.words);
+    if (nodeCall !== undefined) {
+      if (!(nodeCall.script !== "" && isDevCli(nodeCall.script, ctx))) {
+        if (nodeCall.args.some((w) => isLogPath(w, dir))) return "log";
+      }
+      continue;
+    }
     const name = tool.slice(tool.lastIndexOf("/") + 1);
     if (!WRITE_TOOLS.test(name)) continue;
-    if (name === "node" || name === "bun") continue;
     if (name === "sed" && !words.some((w) => /^-[A-Za-z]*i|^--in-place/.test(w))) continue;
-    if ((name === "awk" || name === "gawk") && !words.includes("inplace")) continue;
+    if ((name === "awk" || name === "gawk") && !words.some((w) => w === "inplace" || /^-i/.test(w)))
+      continue;
     if (words.slice(1).some((w) => isLogPath(w, dir))) return "log";
   }
-  // A node or bun script that is not a dev CLI may write anything it names.
-  for (const seg of segments(cmd)) {
-    const words = commandWords(seg.words.filter((w) => w !== "node" && w !== "bun"));
-    const ran = seg.words.find((w) => w === "node" || w === "bun");
-    if (ran === undefined) continue;
-    const script = seg.words[seg.words.indexOf(ran) + 1] ?? "";
-    if (script !== "" && !script.startsWith("-") && isDevCli(script, ctx)) continue;
-    if (words.some((w) => isLogPath(w, dir))) return "log";
-  }
   return "";
+};
+
+/** Replaces single- and double-quoted string contents with spaces so regexes skip literal text. */
+const blankQuoted = (src: string): string => {
+  let out = "";
+  let quote = "";
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i] as string;
+    if (quote === "'") {
+      if (c === "'") quote = "";
+      out += " ";
+      continue;
+    }
+    if (c === "\\" && i + 1 < src.length) {
+      out += quote === '"' ? "  " : src.slice(i, i + 2);
+      i++;
+      continue;
+    }
+    if (quote === '"') {
+      if (c === '"') quote = "";
+      out += " ";
+      continue;
+    }
+    if (c === "'" || c === '"') {
+      quote = c;
+      out += " ";
+      continue;
+    }
+    out += c;
+  }
+  return out;
 };
 
 /** Splits a command into its top-level segments, outside quotes, for per-segment pattern checks. */
@@ -344,7 +533,7 @@ const textSegments = (cmd: string): string[] => {
 
 /** A heredoc's line that runs its body: a shell, or an interpreter that can write a file. */
 const FEEDS_RUNTIME =
-  /(^|[ \t;|&(/])(?:bash|sh|zsh|dash|ksh|python3?|node|bun|deno|perl|ruby|php|tee|dd|awk|gawk|sed)(?=[ \t;|&)]|$)/;
+  /(^|[ \t;|&(/])(?:bash|sh|zsh|dash|ksh|python3?(?:\.[0-9]+)?|node|bun|deno|perl|ruby|php|tee|dd|awk|gawk|sed)(?=[ \t;|&)]|$)/;
 
 const userBlock = (verb: string): never =>
   block(
@@ -372,7 +561,7 @@ export const shellGuard = (input: HookInput, ctx: GateCtx): void => {
       )
       .join("\n"),
   );
-  if (REDIR_RE.test(probe)) block(LOG_BLOCK);
+  if (REDIR_RE.test(blankQuoted(probe))) block(LOG_BLOCK);
   // The dev CLIs run under node write the log only through dev-stack or dev-check, so node in that
   // position is no writing tool; node -e, other scripts, and bun in any form still are. A log path
   // and a writing tool count only within one segment, so reading the log beside an unrelated rm

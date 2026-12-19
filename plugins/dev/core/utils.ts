@@ -209,10 +209,8 @@ export const devUtils: Command = (ctx) => {
           "gh",
           "issue",
           "create",
-          "--title",
-          title as string,
-          "--body-file",
-          body as string,
+          `--title=${title as string}`,
+          `--body-file=${body as string}`,
           ...opts,
         ]);
       }

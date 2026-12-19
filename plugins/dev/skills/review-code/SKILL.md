@@ -21,7 +21,7 @@ A re-review covers only what [review.md — Rounds](../../rules/review.md#rounds
 - For a `Type: config` plan, rerun each TC's check with `node $DEV_LIB/bin/dev-check.js red <review base> --plan <plan> --tc TC-<n> -- <its check>`, adding `--cwd <dir>` as for a test. It requires the check to fail at the review base and pass at the Branch tip.
 - A `red` `BLOCK` is a blocking `ran` finding. On a `PASS` without `--refactor`, read the output and confirm the test fails for the intended missing behavior; a failure for another reason, such as a load or fixture error, is a blocking `ran` finding.
 - Passing tests do not override a violated obligation. Code that departs from an AC, TC, step, or DD blocks, including a change of another unit of work under [scope.md](../../rules/scope.md); a needed spec change follows [plan-changes.md](../../rules/plan-changes.md). A difference from a DD's pseudo code alone is no departure ([artifact.md — Pseudo code](../../rules/artifact.md#pseudo-code)).
-- Check rationale under [plan-verification.md — Rationale](../../rules/plan-verification.md#rationale). An ID of this plan that the diff adds to code, tests, or commit messages, a missing comment for an invariant a DD's `Why:` states, or a missing decision record that plan-verification.md — Rationale requires, is `located` and blocks. A missing commit body is a note under plan-verification.md — Rationale.
+- Check rationale under [plan-verification.md — Rationale](../../rules/plan-verification.md#rationale). Each of these is `located` and blocks: an ID of this plan added to code, tests, or commit messages; a missing invariant comment from a DD's `Why:` where the format allows comments; or a missing required decision record. A missing commit body or commit-body invariant in a commentless format is a note.
 - Break the behavior, not only confirm it. Prove each runtime-behavior finding, including an AC violation, with a run: in the round's scratch, or, for a review-only request, an existing command with crafted inputs that changes no file or shared state. Give the command, its output, the output the contract requires, and the repro.
 - Label each finding under [review.md — Code review](../../rules/review.md#code-review).
 
@@ -32,7 +32,7 @@ A re-review covers only what [review.md — Rounds](../../rules/review.md#rounds
 - Project rules: run the [review.md — Code review](../../rules/review.md#code-review) project-rules pass over the files the Branch changes from the review base; each broken rule, quoted, is `located` and blocks.
 - Secrets and debug or conflict artifacts: run `node $DEV_LIB/bin/dev-check.js artifacts <review base> HEAD`, judge each line it lists for review, and read the diff.
 
-Report your conclusion on each AC and the Goal, the decisive evidence, and findings with their label, location, and proof, split into blocking and notes. Return `PASS` when nothing blocks, else `NEEDS CHANGES`.
+Report the reviewed Branch tip SHA, your conclusion on each AC and the Goal, the decisive evidence, and findings with their label, location, and proof, split into blocking and notes. Return `PASS` when nothing blocks, else `NEEDS CHANGES`.
 
 ## Finalize
 

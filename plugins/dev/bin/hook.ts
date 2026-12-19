@@ -47,7 +47,18 @@ if (input === undefined) {
 }
 
 function run(input: HookInput): void {
-  const serial = input["hook_event_name"] === "PreToolUse" ? serialCheck(input) : undefined;
-  if (serial !== undefined) write(claudeSerialDeny(serial));
-  else write(claudeVerdict(input, gateCheck(input, ctx)));
+  if (input["hook_event_name"] === "PreToolUse") {
+    let serial: string | undefined;
+    try {
+      serial = serialCheck(input);
+    } catch (e) {
+      const why = e instanceof Error ? e.message : String(e);
+      process.stderr.write(`hook.js: the serial-test check failed, continuing: ${why}\n`);
+    }
+    if (serial !== undefined) {
+      write(claudeSerialDeny(serial));
+      return;
+    }
+  }
+  write(claudeVerdict(input, gateCheck(input, ctx)));
 }

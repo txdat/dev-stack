@@ -21,7 +21,7 @@ When grill-me or autopilot takes a request, the main agent checks, before any de
 
 When a reason holds, the main agent asks the user one question that cites each reason with its evidence. Its three options are the change as asked; a narrower change or the fix of the cause; and no change. Recommend one. When no reason holds, ask no such question.
 
-The user only answers this question, and never defers it. A narrower change or a fix of the cause that the user chooses becomes the requirement, labeled as the user's.
+Only the user answers this question; if the user defers it, stop until the user chooses an option. A narrower change or a fix of the cause that the user chooses becomes the requirement, labeled as the user's.
 
 ## Keep it simple
 

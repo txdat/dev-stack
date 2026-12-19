@@ -226,15 +226,27 @@ const fileRows = (file: string): string[] => (isFile(file) ? rowsOf(readBytes(fi
 const count = (lines: readonly string[], re: RegExp): number =>
   lines.filter((l) => re.test(l)).length;
 
-/** Restores dst from snapshot copy src, replacing whatever stands at dst with a new file. */
-const restoreFile = (src: string, dst: string): boolean => {
+const errMsg = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+/** Restores dst from snapshot copy src, atomically replacing a file or link with a new file. */
+const restoreFile = (src: string, dst: string): string => {
+  const tmp = `${dst}.${Math.random().toString(36).slice(2, 10)}.tmp`;
   try {
     fs.mkdirSync(P(dirname(dst)), { recursive: true });
-    fs.rmSync(P(dst), { recursive: true, force: true });
-    copyFile(src, dst);
-    return true;
-  } catch {
-    return false;
+    const st = fs.statSync(P(src));
+    const bytes = fs.readFileSync(P(src));
+    fs.writeFileSync(P(tmp), bytes, { mode: st.mode & 0o7777, flag: "wx" });
+    fs.chmodSync(P(tmp), st.mode & 0o7777);
+    fs.utimesSync(P(tmp), st.atime, st.mtime);
+    const dstLst = lstat(dst);
+    const dstIsDir =
+      dstLst?.isDirectory() || (dstLst?.isSymbolicLink() && stat(dst)?.isDirectory());
+    if (dstIsDir) fs.rmSync(P(dst), { recursive: true, force: true });
+    fs.renameSync(P(tmp), P(dst));
+    return "";
+  } catch (e) {
+    rmrf(tmp);
+    return errMsg(e);
   }
 };
 
@@ -261,6 +273,7 @@ const sameBytes = (a: string, b2: string): boolean => {
 };
 
 const LOG_PREFIX = "^(?:dropped )?pr[1-9][0-9]*: ";
+const LOG_PREFIX_RE = new RegExp(LOG_PREFIX);
 const LOG_VERBS = [
   new RegExp(`${LOG_PREFIX}stop `),
   new RegExp(`${LOG_PREFIX}review `),
@@ -268,8 +281,34 @@ const LOG_VERBS = [
   new RegExp(`${LOG_PREFIX}red `),
   new RegExp(`${LOG_PREFIX}fix-failed `),
   new RegExp(`${LOG_PREFIX}approve `),
+  new RegExp(`${LOG_PREFIX}cleared$`),
+  new RegExp(`${LOG_PREFIX}reopened$`),
   new RegExp(`${LOG_PREFIX}auto-reopened$`),
 ];
+
+/** The event suffix of a protected log line (after its plan prefix); undefined for other lines. */
+const protectedEvent = (line: string): string | undefined =>
+  LOG_VERBS.some((re) => re.test(line)) ? line.replace(LOG_PREFIX_RE, "") : undefined;
+
+/**
+ * Whether `after` lost or altered any protected log event from `before` (comparing event suffixes,
+ * so `renumber` and `drop` prefix rewrites keep working while in-place edits of verdict/round/SHA
+ * or deletions of protected lines are caught).
+ */
+const lostProtectedEvents = (before: readonly string[], after: readonly string[]): boolean => {
+  const afterCounts = new Map<string, number>();
+  for (const line of after) {
+    const ev = protectedEvent(line);
+    if (ev !== undefined) afterCounts.set(ev, (afterCounts.get(ev) ?? 0) + 1);
+  }
+  const beforeCounts = new Map<string, number>();
+  for (const line of before) {
+    const ev = protectedEvent(line);
+    if (ev !== undefined) beforeCounts.set(ev, (beforeCounts.get(ev) ?? 0) + 1);
+  }
+  for (const [ev, n] of beforeCounts) if ((afterCounts.get(ev) ?? 0) < n) return true;
+  return false;
+};
 
 /**
  * The shape of every line dev-stack.js and dev-check.js write to a stack log, as `renumber` and
@@ -312,8 +351,8 @@ const dropAdded = (
     try {
       replaceBytes(now, kept.map((l) => `${l}\n`).join(""));
       return { removed, ending: `They were removed.${locked ? "" : UNLOCKED}` };
-    } catch {
-      return { removed, ending: "Could not remove them; tell the user." };
+    } catch (e) {
+      return { removed, ending: `Could not remove them (${errMsg(e)}); tell the user.` };
     }
   });
 
@@ -387,10 +426,12 @@ const UNLOCKED =
  */
 const restoreLines = (old: string, now: string): string => {
   // A log deleted, or its stack directory with it, comes back whole: no line was added to keep.
-  if (!isFile(now))
-    return restoreFile(old, now)
+  if (!isFile(now)) {
+    const err = restoreFile(old, now);
+    return err === ""
       ? "Restored from before the command."
-      : "Could not restore it; tell the user.";
+      : `Could not restore it (${err}); tell the user.`;
+  }
   return withLogLock(now, (locked) => {
     try {
       const before = fileRows(old);
@@ -404,8 +445,8 @@ const restoreLines = (old: string, now: string): string => {
       });
       replaceBytes(now, [...before, ...added].map((l) => `${l}\n`).join(""));
       return `Its lost lines were put back; lines added during the command stay.${locked ? "" : UNLOCKED}`;
-    } catch {
-      return "Could not restore its lines; tell the user.";
+    } catch (e) {
+      return `Could not restore its lines (${errMsg(e)}); tell the user.`;
     }
   });
 };
@@ -443,7 +484,7 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
           `${now}: it gained lines no dev CLI writes while the command ran: ${removed.join(" | ")}. ${ending}`,
         );
     }
-    if (LOG_VERBS.some((re) => count(fileRows(now), re) < count(before, re)))
+    if (lostProtectedEvents(before, fileRows(now)))
       msgs.push(
         `${now}: it lost a line only dev-stack.js or dev-check.js writes. ${restoreLines(old, now)}`,
       );
@@ -456,12 +497,13 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
     const now = `${base}/${rel}`;
     if (isFile(old)) {
       const kept = keepReplaced(snap, rel, now);
-      if (restoreFile(old, now)) {
+      const err = restoreFile(old, now);
+      if (err === "") {
         msgs.push(
           `${now}: ${why}. Restored from before the command${kept ? `; the bytes it replaced are in ${kept}` : ""}.`,
         );
         undone.push(rel);
-      } else msgs.push(`${now}: ${why}. Could not restore it; tell the user.`);
+      } else msgs.push(`${now}: ${why}. Could not restore it (${err}); tell the user.`);
     } else if (lib.setHeader(now, [["Status", "planning"]])) {
       msgs.push(`${now}: ${why}. Set to 'Status: planning'.`);
       undone.push(rel);
@@ -487,6 +529,7 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
     let or: number | undefined;
     let nr: number | undefined;
     let ob = "";
+    let oSpec = "";
     let frozen = false;
     let why = "";
     // Raw Status values: a reviewed plan whose Tip comes later ranks reviewed.
@@ -494,6 +537,7 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
       os = lib.fieldOr(old, "Status");
       or = statusRank(os);
       ob = lib.spec(old);
+      oSpec = lib.fieldOr(old, "Spec");
       frozen = os === "published" || (or ?? 0) >= 1 || lib.approvedHash(old) !== "";
       // A reopen logged by the end of the call lifts the freeze, and the plan is judged as
       // unapproved from there, so a revision, review, and approval after it pass even when another
@@ -521,7 +565,7 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
         why = "its Status was set to approved, which only the user sets";
       else if (ns === "auto-approved" && os !== "auto-approved")
         why = "its Status was set to auto-approved, which only dev-stack.js approve sets";
-      else if (lib.spec(now) !== ob)
+      else if (lib.spec(now) !== ob || lib.fieldOr(now, "Spec") !== oSpec)
         why = `it is '${os}' and its spec changed; after approval only its Status and Tip lines change`;
       else if (!nr)
         why = `it is '${os}' and its Status went to '${ns}'; an approved plan never returns below approved`;
@@ -598,7 +642,7 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
   // approved with no verb left but the user's reopen. Its review, code-review, and stop lines stay:
   // a dropped one would grant a round or clear a stop.
   const fail =
-    "could not remove the approve and auto-reopened lines the command added for a plan undone above; tell the user.";
+    "could not remove the approve and auto-reopened lines the command added for a plan undone above";
   // Rewrites log now without the approve and auto-reopened lines the command added for the plans
   // whose line prefixes are given; runs under the log's lock.
   const dropLines = (old: string, now: string, prefixes: readonly string[]): void => {
@@ -631,8 +675,8 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
       // One rename replaces the log, or a symlink standing at its path, so no moment leaves it
       // missing.
       else replaceBytes(now, content);
-    } catch {
-      msgs.push(`${now}: ${fail}`);
+    } catch (e) {
+      msgs.push(`${now}: ${fail} (${errMsg(e)}); tell the user.`);
       return;
     }
     msgs.push(
@@ -660,14 +704,27 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
     const p = `${base}/${f}`;
     const st = stat(p);
     if (!(isLink(p) || (st?.isFile() && st.nlink > 1))) continue;
-    const tmp = `${p}.gate.${process.pid}`;
+    const tmp = `${p}.gate.${process.pid}.${Math.random().toString(36).slice(2, 10)}`;
     try {
-      copyTree(p, tmp);
-      fs.rmSync(P(p), { recursive: true, force: true });
-      fs.renameSync(P(tmp), P(p));
-    } catch {
+      const lst = lstat(p);
+      const pIsDir = lst?.isDirectory() || (lst?.isSymbolicLink() && st?.isDirectory());
+      if (pIsDir) {
+        copyTree(p, tmp);
+        fs.rmSync(P(p), { recursive: true, force: true });
+        fs.renameSync(P(tmp), P(p));
+      } else {
+        const cst = fs.statSync(P(p));
+        const bytes = fs.readFileSync(P(p));
+        fs.writeFileSync(P(tmp), bytes, { mode: cst.mode & 0o7777, flag: "wx" });
+        fs.chmodSync(P(tmp), cst.mode & 0o7777);
+        fs.utimesSync(P(tmp), cst.atime, cst.mtime);
+        fs.renameSync(P(tmp), P(p));
+      }
+    } catch (e) {
       rmrf(tmp);
-      msgs.push(`${p}: a link to a plan that could not be replaced with a copy; tell the user.`);
+      msgs.push(
+        `${p}: a link to a plan that could not be replaced with a copy (${errMsg(e)}); tell the user.`,
+      );
     }
   }
 };

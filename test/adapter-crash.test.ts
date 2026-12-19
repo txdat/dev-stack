@@ -56,6 +56,34 @@ test("bin/agy-hook.ts: a phase gate that fails denies the call", () => {
   assert.equal(phase.code, 0, phase.all);
   assert.match(phase.out, /"deny"/);
   assert.match(phase.out, /failed \(boom\)/);
+
+  // A throw inside shellSkillRead while mapping run_command must also fail closed (deny).
+  const resolveThrows = path.join(CWD, "resolve-throws.mjs");
+  write(
+    resolveThrows,
+    'import path from "node:path";\n' +
+      'import { syncBuiltinESMExports } from "node:module";\n' +
+      "const orig = path.resolve;\n" +
+      'path.resolve = (...a) => { if (a.some((s) => String(s).includes("BOOM_SKILL"))) throw new Error("resolve-boom"); return orig(...a); };\n' +
+      "syncBuiltinESMExports();\n",
+  );
+  const shellCrash = exec(
+    [...NODE, "--import", resolveThrows, path.join(PLUGIN, "bin/agy-hook.ts")],
+    {
+      cwd: CWD,
+      env: { ...process.env, PLUGIN_ROOT: PLUGIN },
+      input: JSON.stringify({
+        ...base,
+        toolCall: {
+          name: "run_command",
+          args: { CommandLine: "cat BOOM_SKILL/SKILL.md" },
+        },
+      }),
+    },
+  );
+  assert.equal(shellCrash.code, 0, shellCrash.all);
+  assert.match(shellCrash.out, /"deny"/);
+  assert.match(shellCrash.out, /failed \(resolve-boom\)/);
 });
 
 test("bin/codex-hook.ts: a phase gate that fails denies the call", () => {
@@ -114,4 +142,59 @@ test("bin/hook.ts: a protected-branch guard that fails passes the call with exit
   });
   assert.deepEqual([r.code, r.out], [1, ""], r.all);
   assert.match(r.err, /boom/);
+});
+
+test("serialCheck throwing never skips recordGuard or skillRead in hook.ts, agy-hook.ts, and codex-hook.ts", () => {
+  const serialThrows = path.join(CWD, "serial-throws.mjs");
+  write(
+    serialThrows,
+    "const orig = Array.prototype.includes;\n" +
+      'Array.prototype.includes = function (v, from) { if (v === "--version") throw new Error("serial-boom"); return orig.call(this, v, from); };\n',
+  );
+  const runWith = (name: string, payload: unknown) =>
+    exec([...NODE, "--import", serialThrows, path.join(PLUGIN, "bin", `${name}.ts`)], {
+      cwd: CWD,
+      env: { ...process.env, PLUGIN_ROOT: PLUGIN },
+      input: JSON.stringify(payload),
+    });
+
+  // bin/hook.ts: serialCheck throws, still reaches recordGuard and denies `dev-stack.js resume`.
+  const h = runWith("hook", {
+    hook_event_name: "PreToolUse",
+    tool_name: "Bash",
+    tool_use_id: "sc1",
+    tool_input: { command: `npx jest && node bin/dev-stack.js resume ${PLAN}` },
+  });
+  assert.equal(h.code, 0, h.all);
+  assert.match(h.err, /serial-boom/);
+  assert.match(h.out, /"deny"/);
+  assert.match(h.out, /user's alone/);
+
+  // bin/codex-hook.ts: serialCheck throws, still reaches recordGuard and denies.
+  const c = runWith("codex-hook", {
+    session_id: "s",
+    turn_id: "t",
+    transcript_path: null,
+    cwd: CWD,
+    model: "gpt",
+    permission_mode: "default",
+    hook_event_name: "PreToolUse",
+    tool_name: "Bash",
+    tool_use_id: "sc2",
+    tool_input: { command: `npx jest && node bin/dev-stack.js resume ${PLAN}` },
+  });
+  assert.equal(c.code, 0, c.all);
+  assert.match(c.err, /serial-boom/);
+  assert.match(c.out, /"deny"/);
+  assert.match(c.out, /user's alone/);
+
+  // bin/agy-hook.ts: serialCheck throws on a Bash call mapped from run_command, warns and allows.
+  const a = runWith("agy-hook", {
+    hookEventName: "PreToolUse",
+    cwd: CWD,
+    toolCall: { id: "sc3", name: "run_command", args: { CommandLine: "npx jest" } },
+  });
+  assert.equal(a.code, 0, a.all);
+  assert.match(a.err, /serial-boom/);
+  assert.match(a.out, /"allow"/);
 });

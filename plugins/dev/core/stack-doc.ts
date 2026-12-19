@@ -2,7 +2,7 @@
 // verdict and Spec check (../rules/documents.md#lifecycle).
 
 import { type Ctx, fail, type Output } from "./cli.ts";
-import { DOC_STATUSES, docHash, docKind, FROZEN, parseDoc, withHeader } from "./doc.ts";
+import { DOC_STATUSES, docHashResult, docKind, FROZEN, parseDoc, withHeader } from "./doc.ts";
 import { dirname, isFile, readBytes, realpathM, replaceBytes } from "./sys.ts";
 
 /** A runbook or architecture document's path, text, kind, and parse; fails on anything else. */
@@ -36,13 +36,17 @@ export const docReview = (ctx: Ctx, o: Output, arg: string, verdict: string): vo
     fail(
       `${path} is '${doc.status}' and frozen; only the user returns it to draft for a change (rules/documents.md#lifecycle).`,
     );
-  const [status, spec] =
-    verdict === "ready" ? ["ready", docHash(doc, dirname(path), ctx.env)] : ["draft", "-"];
-  if (spec === "") fail(`Cannot hash ${path}.`);
+  let status = "draft";
+  let spec = "-";
+  if (verdict === "ready") {
+    const res = docHashResult(doc, dirname(path), ctx.env);
+    if (res.hash === "") fail(`Cannot hash ${path}: ${res.error}.`);
+    [status, spec] = ["ready", res.hash];
+  }
   try {
     replaceBytes(path, withHeader(doc, status, spec));
-  } catch {
-    fail(`Cannot write ${path}.`);
+  } catch (e) {
+    fail(`Cannot write ${path}: ${e instanceof Error ? e.message : String(e)}.`);
   }
   o.out(`Status: ${status} and Spec: ${spec} recorded in ${path}\n`);
 };
@@ -50,9 +54,9 @@ export const docReview = (ctx: Ctx, o: Output, arg: string, verdict: string): vo
 /** Prints the document's Status and whether its Spec holds; false when a ready or later one's does not. */
 export const docCheck = (ctx: Ctx, o: Output, arg: string): boolean => {
   const { path, doc } = loadDoc(ctx, arg);
-  const hash = docHash(doc, dirname(path), ctx.env);
-  if (hash === "") fail(`Cannot hash ${path}.`);
-  const holds = doc.spec !== "-" && doc.spec === hash;
+  const res = docHashResult(doc, dirname(path), ctx.env);
+  if (res.hash === "") fail(`Cannot hash ${path}: ${res.error}.`);
+  const holds = doc.spec !== "-" && doc.spec === res.hash;
   const reviewed = doc.status !== "draft";
   o.out(
     `${path} ${doc.status} ${holds ? "spec-holds" : doc.spec === "-" ? "unreviewed" : "spec-changed"}\n`,

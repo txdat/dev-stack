@@ -233,7 +233,13 @@ const preTool = (input: HookInput, ctx: GateCtx, cwd: string): void => {
     return;
   }
   if (tool !== "Bash") return;
-  const serial = serialCheck(input);
+  let serial: string | undefined;
+  try {
+    serial = serialCheck(input);
+  } catch (e) {
+    const why = e instanceof Error ? e.message : String(e);
+    process.stderr.write(`codex-hook.js: the serial-test check failed, continuing: ${why}\n`);
+  }
   if (serial !== undefined) {
     deny(utf8(serial));
     return;
@@ -255,14 +261,24 @@ const preTool = (input: HookInput, ctx: GateCtx, cwd: string): void => {
     deny(reason);
     return;
   }
-  const result = gateCheck(input, ctx);
+  const workdir = text(member(input["tool_input"], "workdir"));
+  const at = workdir !== "" ? path.resolve(cwd, workdir) : cwd;
+  const callCtx = at === cwd ? ctx : { cwd: b(at), env: ctx.env };
+  const callInput = at === cwd ? input : { ...input, cwd: at };
+  const result = gateCheck(callInput, callCtx);
   if (result && "block" in result) deny(utf8(result.block));
 };
 
-const postTool = (input: HookInput, ctx: GateCtx): void => {
+const postTool = (input: HookInput, ctx: GateCtx, cwd: string): void => {
   const tool = text(input["tool_name"]);
   if (tool !== "Bash" && tool !== "apply_patch") return;
-  const result = gateCheck({ ...input, tool_name: "Bash", hook_event_name: "PostToolUse" }, ctx);
+  const workdir = tool === "Bash" ? text(member(input["tool_input"], "workdir")) : "";
+  const at = workdir !== "" ? path.resolve(cwd, workdir) : cwd;
+  const callCtx = at === cwd ? ctx : { cwd: b(at), env: ctx.env };
+  const result = gateCheck(
+    { ...input, cwd: at, tool_name: "Bash", hook_event_name: "PostToolUse" },
+    callCtx,
+  );
   // Codex edits files only with apply_patch.
   if (result && "postBlock" in result)
     writeJson({
@@ -281,7 +297,7 @@ const run = (input: HookInput): void => {
     });
   } else if (event === "UserPromptSubmit") userPrompt(input, ctx, cwd);
   else if (event === "PreToolUse") preTool(input, ctx, cwd);
-  else if (event === "PostToolUse") postTool(input, ctx);
+  else if (event === "PostToolUse") postTool(input, ctx, cwd);
 };
 
 let parsed: unknown;

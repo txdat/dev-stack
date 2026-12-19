@@ -7,7 +7,7 @@ import { syncBuiltinESMExports } from "node:module";
 import * as path from "node:path";
 import { test } from "node:test";
 import { b, utf8 } from "../plugins/dev/core/bytes.ts";
-import { PlanLib, withLogLock } from "../plugins/dev/core/plan-lib.ts";
+import { PlanLib, planMentions, withLogLock } from "../plugins/dev/core/plan-lib.ts";
 import { devStack } from "../plugins/dev/core/stack.ts";
 import { mdView, tabView, treeView } from "../plugins/dev/core/stack-view.ts";
 import { design, type Env, gate, git, read, repo, run, tmp, write } from "./helpers.ts";
@@ -1270,4 +1270,55 @@ test("unstack keeps a fenced Stacks On example; descendants list each entry once
     withLogLock(b(`${missing}/log`), (locked) => locked),
     false,
   );
+});
+
+test("planMentions keeps UTF-8 paths containing bytes 0xE2/0x94/0x82 and still splits on │", () => {
+  const paths = [
+    "/home/user/a—b/docs/plans/1_x/pr1.spec.md",
+    "/home/user/五/docs/plans/1_x/pr2.spec.md",
+    "/home/user/も/docs/plans/1_x/pr3.spec.md",
+    "/home/user/a…b/docs/plans/1_x/pr4.spec.md",
+    "/home/user/a’b/docs/plans/1_x/pr5.spec.md",
+  ];
+  for (const p of paths) {
+    assert.deepEqual(
+      planMentions(b(`review ${p}`)).map((m) => utf8(m.path)),
+      [p],
+      p,
+    );
+  }
+  assert.deepEqual(
+    planMentions(b("│@docs/plans/1_x/pr1.spec.md│ /tmp/a—b/pr2.spec.md")).map((m) => ({
+      path: utf8(m.path),
+      at: m.at,
+    })),
+    [
+      { path: "docs/plans/1_x/pr1.spec.md", at: true },
+      { path: "/tmp/a—b/pr2.spec.md", at: false },
+    ],
+  );
+});
+
+test("audit 2B regressions: SHA-256 Tip, unclaimed approve citation, and reopen of frozen ready plan", () => {
+  const K = `${REPO}/docs/plans/14_audit2b`;
+  const k = (n: number) => `${K}/pr${n}.spec.md`;
+  // 1. 64-char SHA-256 Tip is accepted by PlanLib.status().
+  const sha256 = "a".repeat(64);
+  writePlan(k(1), "reviewed", "feat/a1");
+  replaceLine(k(1), /^Tip: .*$/m, `Tip: ${sha256}`);
+  assert.equal(lib().status(b(k(1))), "reviewed");
+
+  // 2. Unclaimed stack approve() cites rules/plan-gate.md.
+  writePlan(k(2), "planning", "feat/a2");
+  ok("review", k(2), "ready");
+  fails("rules/plan-gate.md", "approve", k(2));
+
+  // 3. reopen resets Status: planning and Tip: - even when rank === 0 (ready + frozen via approvedHash).
+  ok("autopilot", k(2));
+  ok("approve", k(2));
+  replaceLine(k(2), /^Status: .*$/m, "Status: ready");
+  replaceLine(k(2), /^Tip: .*$/m, `Tip: ${"b".repeat(40)}`);
+  ok("reopen", k(2));
+  assert.equal(fieldOf(k(2), "Status"), "planning");
+  assert.equal(fieldOf(k(2), "Tip"), "-");
 });

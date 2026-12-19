@@ -411,3 +411,151 @@ test("the plan text prefers the assistant message only when it names a plan", ()
     "run docs/plans/12_x/pr1.spec.md",
   );
 });
+
+test("ungated skill loads reset phase continuation, and a new user message clears stale assistant text", async () => {
+  const dir = repo(tmp("dev-dsh-phase-reset"));
+  const p1 = path.join(dir, "docs/plans/12_r1/pr1.spec.md");
+  const p2 = path.join(dir, "docs/plans/13_r2/pr2.spec.md");
+  const body = (branch: string) =>
+    planFixture(
+      {
+        Issue: "#12",
+        Type: "feature",
+        Status: "planning",
+        Spec: "-",
+        Tip: "-",
+        Base: "main",
+        Branch: branch,
+      },
+      [
+        "## Goal",
+        "g",
+        "## Acceptance Criteria",
+        "AC-1 — a",
+        "  Source: s",
+        "  Success: ok",
+        "  Failure: fail",
+        "## Test Cases",
+        "TC-1 — t",
+        "  Proves: AC-1",
+        "  Fixture: f",
+        "  Action: a",
+        "  Expected: e",
+        "## Implementation Steps",
+        "ST-1 — s — satisfies TC-1",
+        "  PC-1 — p — Check: true",
+      ].join("\n"),
+    );
+  write(p1, body("feat/r1"));
+  write(p2, body("feat/r2"));
+
+  const { ctx, handlers } = host(dir);
+  apply(ctx);
+  const a = agent();
+  const onEvent = listener(handlers, "session/event");
+  const preExecute = listener(handlers, "tools/pre-execute");
+
+  // Turn 1: enter review-feature on p1 via assistant message.
+  await onEvent(a.session, {
+    type: "assistant/message",
+    seq: 1,
+    data: { message: { content: [{ type: "text", text: `Starting review-feature on ${p1}` }] } },
+  });
+  assert.deepEqual(
+    await preExecute(
+      { name: "skill", callId: "c1", arguments: { name: "dev-review-feature" }, agent: a },
+      async () => ({ kind: "allow" }),
+    ),
+    { kind: "allow" },
+  );
+
+  // Loading an ungated skill (dev-explore) resets state.phase so reloading review-feature without a plan denies.
+  assert.deepEqual(
+    await preExecute(
+      { name: "skill", callId: "c2", arguments: { name: "dev-explore" }, agent: a },
+      async () => ({ kind: "allow" }),
+    ),
+    { kind: "allow" },
+  );
+  // Turn 2: new user message names no plan -> must clear Turn 1's stale assistant message!
+  await onEvent(a.session, {
+    type: "user/message",
+    seq: 2,
+    data: { content: [{ type: "text", text: "continue without naming a plan" }] },
+  });
+  const denied = (await preExecute(
+    { name: "skill", callId: "c3", arguments: { name: "dev-review-feature" }, agent: a },
+    async () => ({ kind: "allow" }),
+  )) as { kind: string; reason?: string };
+  assert.equal(denied.kind, "deny", "stale assistant plan and stale phase must not unlock reload");
+  assert.match(denied.reason ?? "", /none was named/);
+
+  // Turn 3: new user message names p2 (no assistant message) -> resolves p2, not Turn 1's p1.
+  write(p2, body("feat/r2").replace("Status: planning", "Status: approved"));
+  await onEvent(a.session, {
+    type: "user/message",
+    seq: 3,
+    data: { content: [{ type: "text", text: `review ${p2}` }] },
+  });
+  const wrongStatus = (await preExecute(
+    { name: "skill", callId: "c4", arguments: { name: "dev-review-feature" }, agent: a },
+    async () => ({ kind: "allow" }),
+  )) as { kind: string; reason?: string };
+  assert.equal(wrongStatus.kind, "deny");
+  assert.match(wrongStatus.reason ?? "", /already approved/);
+});
+
+test("tools/pre-execute and tools/post-execute decode UTF-8 in block/postBlock messages", async () => {
+  const dir = repo(path.join(tmp("dev-dsh-utf8"), "café"));
+  const stackDir = path.join(dir, "docs/plans/1_test");
+  const spec = path.join(stackDir, "pr1.spec.md");
+  const before = planFixture({
+    Status: "approved",
+    Base: "main",
+    Branch: "p1",
+    PR: "none",
+  });
+  write(spec, before);
+
+  const { ctx, handlers } = host(dir);
+  apply(ctx);
+  const a = agent();
+  const preExecute = listener(handlers, "tools/pre-execute");
+  const postExecute = listener(handlers, "tools/post-execute");
+
+  const denied = (await preExecute(
+    {
+      name: "edit",
+      callId: "u1",
+      arguments: {
+        file_path: spec,
+        old_string: "Status: approved",
+        new_string: "Status: planning",
+      },
+      agent: a,
+    },
+    async () => ({ kind: "allow" }),
+  )) as { kind: string; reason?: string };
+  assert.equal(denied.kind, "deny");
+  assert.ok(denied.reason?.includes("café"), `expected UTF-8 path in: ${denied.reason}`);
+  assert.ok(!denied.reason?.includes("cafÃ©"), `found mojibake in: ${denied.reason}`);
+
+  // Also check post-execute restores and decodes UTF-8 path.
+  const cmd = `sed -i 's/^Status: approved/Status: planning/' '${spec}'`;
+  assert.deepEqual(
+    await preExecute(
+      { name: "bash", callId: "u2", arguments: { command: cmd }, agent: a },
+      async () => ({ kind: "allow" }),
+    ),
+    { kind: "allow" },
+  );
+  fs.writeFileSync(spec, before.replace("Status: approved", "Status: planning"));
+  const post = (await postExecute(
+    { name: "bash", callId: "u2", arguments: { command: cmd }, agent: a },
+    { isError: false, content: [] },
+    async () => ({ kind: "accept", content: [] }),
+  )) as { kind: string; content?: Array<{ type: string; text: string }> };
+  const report = post.content?.[0]?.text ?? "";
+  assert.ok(report.includes("café"), `expected UTF-8 path in: ${report}`);
+  assert.ok(!report.includes("cafÃ©"), `found mojibake in: ${report}`);
+});

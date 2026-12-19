@@ -208,14 +208,16 @@ export const replaceBytes = (p: string, bytes: string): void => {
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
   }
-  const tmp = `${p}.${Math.random().toString(36).slice(2, 8)}`;
+  const tmp = `${p}.${process.pid}.${Math.random().toString(36).slice(2, 8)}`;
+  let created = false;
   try {
     fs.writeFileSync(P(tmp), Buffer.from(bytes, "latin1"), { mode, flag: "wx" });
+    created = true;
     // The umask may have narrowed the mode at creation.
     fs.chmodSync(P(tmp), mode);
     fs.renameSync(P(tmp), P(p));
   } catch (e) {
-    fs.rmSync(P(tmp), { force: true });
+    if (created) fs.rmSync(P(tmp), { force: true });
     throw e;
   }
 };

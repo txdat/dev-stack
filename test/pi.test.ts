@@ -516,3 +516,28 @@ test("/dev-stack-* commands run dev-stack in-process", async () => {
   assert.equal(sent[1]?.display, false);
   assert.ok(read(P).includes("Status: planning"));
 });
+
+test("tool_call edit: non-UTF-8 bytes in a plan fall back to Edit without corrupting to U+FFFD", async () => {
+  const dir = repo(tmp("dev-pi-nonutf8"));
+  const spec = path.join(dir, "docs/plans/1_raw/pr1.spec.md");
+  fs.mkdirSync(path.dirname(spec), { recursive: true });
+  fs.writeFileSync(
+    spec,
+    Buffer.concat([
+      Buffer.from(
+        planText({ Status: "approved", Base: "main", Branch: "p1", PR: "none" }),
+        "latin1",
+      ),
+      Buffer.from([0x23, 0x20, 0xff, 0x0a]),
+    ]),
+  );
+  const verdict = await fire("tool_call", {
+    toolName: "edit",
+    toolCallId: "raw-1",
+    input: {
+      path: spec,
+      edits: [{ oldText: "Status: approved", newText: "Status: implemented" }],
+    },
+  });
+  assert.equal(verdict, undefined, JSON.stringify(verdict));
+});

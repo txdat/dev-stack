@@ -4,6 +4,26 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-19
+
+### Changed
+
+- **`create-qa-checklist` and `run-qa-checklist` cleanly separate manual QA from autotests:** `create-qa-checklist` now writes a pure manual QA checklist without agent notes, target record IDs, or runtime paragraphs. `run-qa-checklist` converts automatable scenarios into reusable automated tests under the gitignored `autotest/` directory beside the checklist, asks the user for missing run inputs (target, account env vars, existing data, or local start command), classifies irreversible/production-mutating/human-judgment scenarios as `manual`, reads secrets only from environment variables inside generated tests, and writes evidence reports under `log/`.
+- **`AGENTS.md` prose workflow:** prose edits that change meaning now start with a short pre-edit design check (stopping for user approval on cross-unit coupling or open scope tradeoffs), `Check consistency` stops on unapproved policy contradictions instead of silently rewriting another file's policy, and re-reviews keep the same reviewer for delta re-reviews under `review.md — Rounds`.
+
+### Fixed
+
+- **Gate, guard, and parser hardening (audit S0 & S1):**
+  - `bin/agy-hook.ts` now fails closed on `run_command` skill-read mapping errors, propagates `args.Cwd` into `gateCheck` (Pre/PostToolUse), encodes `conversationId` reversibly, and expands `~/` on `write_file` with `Append: true`.
+  - `guard-snapshot.ts` now preserves event-suffix multisets for protected log lines (catching in-place verdict rewrites such as `needs-changes` → `pass`), restores deleted `cleared` and `reopened` lines, enforces frozen `Spec:` headers alongside `record-guard.ts`, and makes `restoreFile`/`linkCandidates` atomic with preserved error causes.
+  - `record-guard.ts` and `patch.ts` now check both lexical and `realpathM` paths for symlinked runbooks/plans, resolve `*** Update File:` targets via `realpathM`, splice anchored pure-add hunks at their anchor, and chain multiple updates to the same file.
+  - `skill-read.ts` now uses quote-aware tokenization with `#` comment stripping, catches `${!...}`/`printenv`/ancestor-glob bypasses, fixes false blocks on spaced plugin roots and non-path `SKILL` arguments, and follows symlinked `docs/plans` directories.
+  - `plan-lib.ts` splits on `│` outside the byte stop class (fixing UTF-8 paths containing bytes `0xE2`, `0x94`, or `0x82`), accepts 64-char SHA-256 `Tip:` hashes, and hardens `lockLog` stale-lock recovery.
+  - `guard-shell.ts`, `guard-git.ts`, and `serial-check.ts` close wrapper flag-arg, `sh -c`/`bash -c`, unquoted heredoc, `--repo`, `--dry-run` option-value, `awk -iinplace`, `python3.x`, `eval`, `npm exec -c`, and discrete serial-flag bypasses while eliminating quoted-redirect and `--version` false positives.
+  - `dsh/index.ts` resets `state.phase` on ungated skill loads and passing typed phases, clears `state.assistant` on new user messages, and decodes `verdict.block`/`postBlock` as UTF-8; `pi/dev.ts` preserves non-UTF-8 bytes in `piEdited`; `hook.ts`/`agy-hook.ts`/`codex-hook.ts` isolate `serialCheck` errors and `codex-hook.ts` propagates `workdir` into `gateCheck`.
+  - `doc.ts`, `id-report.ts`, `stack.ts`, `stack-doc.ts`, `gate-check.ts`, `config-path.ts`, `worktree.ts`, `check.ts`, `publish.ts`, `utils.ts`, and `sys.ts` fix HTML comment/same-line `<pre>` parsing, `\bsatisfies\b` boundaries, frozen `ready` plan reopening, case-insensitive lockfile and parent-branch checks, symlinked scratch/plan containment, `--end-of-options`/`--flag=` argument safety, and `replaceBytes` `EEXIST` safety.
+- **Prose and contract alignment (audit S0 & S1):** fixed `autopilot/plan-backed.md` approval-state routing on `plan-changes.md` stops, aligned `autopilot/{decisions,SKILL,resume}.md`, `plan-gate.md`, `plan-stops.md`, `delegation-{pi,opencode,agy}.md`, `design-principles.md`, `run-stack`, `review-code`, `review-change`, `rebase-pr-stack`, `design-system`, and `planner.md`.
+
 ## [1.2.10] - 2026-12-19
 
 ### Fixed

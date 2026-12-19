@@ -380,20 +380,20 @@ test("issue-create arguments and refusals (stubbed)", () => {
       [
         "<issue>",
         "<create>",
-        "<--title>",
-        "<Title with spaces>",
-        "<--body-file>",
-        `<${body}>`,
+        "<--title=Title with spaces>",
+        `<--body-file=${body}>`,
         "<--label>",
         "<bug>",
         "<--milestone>",
         "<Next release>",
       ].join("\n"),
     );
+    // A title starting with `-` stays bound to `--title=`.
+    assert.match(out(utils(["issue-create", "-dash title", body])), /^<--title=-dash title>$/m);
     // A relative body file is the caller's, in its cwd, not the process's.
     assert.match(
       out(utils(["issue-create", "title", "body with spaces.md"], ROOT)),
-      /^<--body-file>\n<body with spaces\.md>$/m,
+      /^<--body-file=body with spaces\.md>$/m,
     );
     rejects(utils(["issue-create", "title", "body with spaces.md"]), "not in the caller's cwd");
     rejects(utils(["issue-create", "title", `${ROOT}/missing`]), "a missing body file");
@@ -759,4 +759,16 @@ test("a program the CLI execs that a signal kills exits 128 plus the signal", ()
     env: { PATH: `${bin}:${process.env["PATH"]}` },
   });
   assert.equal(r.code, 143, r.all);
+});
+
+test("audit 2B regression: scratch rejects symlinked destination inside main repo", () => {
+  const r = repo(tmp("wt-sym-repo"));
+  const wtRoot = tmp("wt-sym-root");
+  fs.symlinkSync(`${r}/.git`, `${wtRoot}/scratch`);
+  const res = run(devWorktree, ["scratch", "evil", "HEAD"], {
+    cwd: r,
+    env: { AI_WORKTREES_ROOT: wtRoot },
+  });
+  assert.notEqual(res.code, 0, res.all);
+  assert.match(res.all, /outside the main working tree/);
 });

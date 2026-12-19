@@ -33,7 +33,12 @@ const writeJson = (value: unknown): void => {
 /** Temporary file holding pending post-check notices for a conversation until PostInvocation. */
 const noticeFile = (conversationId: string): string | undefined => {
   if (conversationId === "") return undefined;
-  const safe = conversationId.replace(/[^A-Za-z0-9_-]/g, "_");
+  // Each other byte becomes "." and two hex digits, and "." appears nowhere else, so distinct IDs
+  // (such as "a/b" and "a:b") never share a notice file.
+  const safe = b(conversationId).replace(
+    /[^A-Za-z0-9_-]/g,
+    (c) => `.${c.charCodeAt(0).toString(16).padStart(2, "0")}`,
+  );
   const uid = process.getuid?.() ?? 0;
   const dir = path.join(
     process.env["XDG_RUNTIME_DIR"] || process.env["TMPDIR"] || os.tmpdir(),
@@ -122,6 +127,9 @@ const jsonText = (v: Json | undefined): string | undefined =>
 /** A shell command that reaches a gated phase's skill in a form the gate cannot resolve. */
 class UnresolvedRead extends Error {}
 
+/** Thrown when mapping a shell skill read fails, so the phase gate fails closed. */
+class PhaseGateError extends Error {}
+
 /**
  * The Skill call a read of skill `slug` stands for, its text the model's latest message when that
  * names a plan, else the user's latest input.
@@ -159,19 +167,31 @@ const toHookInput = (raw: HookInput, event: string): HookInput | undefined => {
 
   if (name === "run_command") {
     const command = jsonText(member(args, "CommandLine")) ?? "";
+    const cwd = jsonText(raw["cwd"]) || process.cwd();
+    const at = path.resolve(cwd, jsonText(member(args, "Cwd")) ?? "");
     if (event === "PreToolUse") {
       // A shell read of a phase's SKILL.md loads it as read_file does, so it is gated the same way.
-      const cwd = jsonText(raw["cwd"]) || process.cwd();
-      const read = shellSkillRead(command, {
-        cwd: path.resolve(cwd, jsonText(member(args, "Cwd")) ?? ""),
-        roots: [pluginRoot(process.env)],
-        home: process.env["HOME"] ?? "",
-      });
+      let read: ReturnType<typeof shellSkillRead>;
+      try {
+        read = shellSkillRead(command, {
+          cwd: at,
+          roots: [pluginRoot(process.env)],
+          home: process.env["HOME"] ?? "",
+        });
+      } catch (e) {
+        throw new PhaseGateError(e instanceof Error ? e.message : String(e));
+      }
       if (read !== undefined && "unresolved" in read)
         throw new UnresolvedRead(unresolvedReadBlock(read.unresolved, pluginRoot(process.env)));
-      if (read !== undefined) return skillCall(base, raw, call, read.slug);
+      if (read !== undefined) {
+        try {
+          return skillCall(base, raw, call, read.slug);
+        } catch (e) {
+          throw new PhaseGateError(e instanceof Error ? e.message : String(e));
+        }
+      }
     }
-    return { ...base, tool_name: "Bash", tool_input: { command } };
+    return { ...base, cwd: at, tool_name: "Bash", tool_input: { command } };
   }
   if (event !== "PreToolUse") return undefined;
 
@@ -208,7 +228,10 @@ const toHookInput = (raw: HookInput, event: string): HookInput | undefined => {
     const content = jsonText(member(args, "Content")) ?? "";
     if (member(args, "Append") === true && filePath !== "") {
       const cwd = jsonText(raw["cwd"]) || process.cwd();
-      const existing = readBytes(b(path.resolve(cwd, filePath)));
+      const home = process.env["HOME"] ?? "";
+      const expanded =
+        filePath.startsWith("~/") && home !== "" ? home + filePath.slice(1) : filePath;
+      const existing = readBytes(b(path.resolve(cwd, expanded)));
       if (existing !== undefined) {
         return {
           ...base,
@@ -296,7 +319,9 @@ const run = (raw: HookInput): void => {
     try {
       const mapped = toHookInput(raw, event);
       if (mapped !== undefined) {
-        const result = gateCheck(mapped, ctx);
+        const mappedCwd = jsonText(mapped["cwd"]);
+        const callCtx = mappedCwd ? { cwd: b(mappedCwd), env: ctx.env } : ctx;
+        const result = gateCheck(mapped, callCtx);
         if (result && "postBlock" in result) {
           const text = utf8(result.postBlock);
           pushNotice(conversationId, text);
@@ -322,7 +347,13 @@ const run = (raw: HookInput): void => {
       writeJson({ decision: "allow" });
       return;
     }
-    const serial = serialCheck(mapped);
+    let serial: string | undefined;
+    try {
+      serial = serialCheck(mapped);
+    } catch (e) {
+      const why = e instanceof Error ? e.message : String(e);
+      process.stderr.write(`agy-hook.js: the serial-test check failed, continuing: ${why}\n`);
+    }
     if (serial !== undefined) {
       writeJson({ decision: "deny", reason: utf8(serial) });
       return;
@@ -333,7 +364,9 @@ const run = (raw: HookInput): void => {
       raw["assistantMessage"],
       member(raw["toolCall"], "message"),
     ].some((v) => typeof v === "string");
-    const reason = skillReadBlock(mapped, ctx, issuer);
+    const mappedCwd = jsonText(mapped["cwd"]);
+    const callCtx = mappedCwd ? { cwd: b(mappedCwd), env: ctx.env } : ctx;
+    const reason = skillReadBlock(mapped, callCtx, issuer);
     if (reason !== undefined) {
       writeJson({ decision: "deny", reason: utf8(reason) });
       return;
@@ -342,6 +375,13 @@ const run = (raw: HookInput): void => {
   } catch (e) {
     if (e instanceof UnresolvedRead) {
       writeJson({ decision: "deny", reason: e.message });
+      return;
+    }
+    if (e instanceof PhaseGateError) {
+      writeJson({
+        decision: "deny",
+        reason: `agy-hook.js failed (${e.message}) before reaching a verdict; this blocks rather than passing.`,
+      });
       return;
     }
     const why = e instanceof Error ? e.message : String(e);

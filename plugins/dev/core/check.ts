@@ -173,11 +173,12 @@ const inlineTest = (cwd: string, env: Env, commit: string, path: string): void =
 const proof = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 => {
   if (argv.length < 2) usage();
   const commit = argv[1] as string;
-  if (
-    git(["rev-parse", "--verify", "--end-of-options", `${commit}^{commit}`], { cwd, env }).code !==
-    0
-  )
-    block(`unknown proof commit: ${commit}`);
+  const rv = git(["rev-parse", "--verify", "--end-of-options", `${commit}^{commit}`], {
+    cwd,
+    env,
+  });
+  if (rv.code !== 0) block(`unknown proof commit: ${commit}`);
+  const resolved = stripNewlines(rv.stdout);
   const tests: string[] = [];
   const stubs: string[] = [];
   for (let i = 2; i < argv.length; i += 2) {
@@ -188,7 +189,7 @@ const proof = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 
     else if (kind === "--stub") stubs.push(value as string);
     else usage();
   }
-  proofCommit(cwd, env, commit, tests, stubs);
+  proofCommit(cwd, env, resolved, tests, stubs);
   o.out(`PASS proof commit ${commit}\n`);
   return { code: 0 };
 };
@@ -517,7 +518,7 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
   const lib = new PlanLib(mainRoot(cwd, env, o), { cwd, env });
   const plan = lib.canonicalPlan(planArg);
   if (plan === undefined) block(`plan not found: ${planArg}`);
-  if (!isFile(plan)) block(`plan not found: ${planArg}`);
+  if (!isFile(plan) || isLink(plan)) block(`plan not found: ${planArg}`);
   const declared = lib.tcs(plan);
   const unknown = proved.filter((id) => !declared.includes(id));
   if (unknown.length > 0) block(`${plan} declares no ${unknown.join(", ")} under ## Test Cases`);

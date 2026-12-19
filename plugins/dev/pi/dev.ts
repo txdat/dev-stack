@@ -259,12 +259,15 @@ const spliceOriginal = (original: string, replacements: readonly Replacement[]):
  * another, which Pi refuses or matches fuzzily.
  */
 const piEdited = (file: string, edits: readonly { oldText: string; newText: string }[]) => {
-  let raw: string;
+  let buf: Buffer;
   try {
-    raw = fs.readFileSync(file, "utf8");
+    buf = fs.readFileSync(file);
   } catch {
     return undefined;
   }
+  const raw = buf.toString("utf8");
+  // Non-UTF-8 bytes decode to U+FFFD and re-encode differently; fall back to the Edit branch.
+  if (!Buffer.from(raw, "utf8").equals(buf)) return undefined;
   const bom = raw.startsWith("\uFEFF") ? "\uFEFF" : "";
   const body = raw.slice(bom.length);
   const lf = (text: string) => text.replace(/\r\n?/g, "\n");

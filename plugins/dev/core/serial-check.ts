@@ -7,9 +7,11 @@
 
 import { type HookInput, member, str } from "./hook-input.ts";
 
-/** Whether `args` pass `flag` as a word, optionally with `=value`. */
-const hasWord = (args: string, flag: string): boolean =>
-  new RegExp(`(^|[^A-Za-z0-9_-])${flag}([^A-Za-z0-9_-]|$)`).test(args);
+/** Whether `args` pass `flag` as a discrete option token before `--`. */
+const optionTokens = (args: readonly string[]): string[] => {
+  const end = args.indexOf("--");
+  return end < 0 ? [...args] : args.slice(0, end);
+};
 
 /** A command that runs a runner must pass its serial flag or an equivalent form. */
 const SERIAL_FLAG: readonly (readonly [
@@ -21,20 +23,22 @@ const SERIAL_FLAG: readonly (readonly [
     "jest",
     "--runInBand",
     (args) =>
-      hasWord(args.join(" "), "--runInBand") ||
-      args.some(
-        (a, k) =>
+      optionTokens(args).some(
+        (a, k, opts) =>
+          a === "--runInBand" ||
           a === "-i" ||
           a === "--maxWorkers=1" ||
           a === "-w=1" ||
-          ((a === "--maxWorkers" || a === "-w") && args[k + 1] === "1"),
+          ((a === "--maxWorkers" || a === "-w") && opts[k + 1] === "1"),
       ),
   ],
   [
     "vitest",
     "--no-file-parallelism",
     (args) =>
-      hasWord(args.join(" "), "--no-file-parallelism") || args.includes("--fileParallelism=false"),
+      optionTokens(args).some(
+        (a) => a === "--no-file-parallelism" || a === "--fileParallelism=false",
+      ),
   ],
 ];
 
@@ -106,9 +110,9 @@ const WRAPPER_FLAGS_WITH_ARG: Readonly<Record<string, ReadonlySet<string>>> = {
   yarn: new Set(["-p"]),
   bun: new Set(["-p"]),
   bunx: new Set(["-p"]),
-  node: new Set(["-r", "--env-file", "--env-file-if-exists"]),
-  sudo: new Set(["-g", "-u"]),
-  env: new Set(["-u"]),
+  node: new Set(["-r", "--loader", "--experimental-loader", "--env-file", "--env-file-if-exists"]),
+  sudo: new Set(["-g", "-u", "-h", "-U", "-p"]),
+  env: new Set(["-u", "--unset", "-S", "--split-string"]),
   nice: new Set(["-n", "--adjustment"]),
   xargs: new Set(["-I", "-n", "-P", "-L", "-d", "-E", "-s", "-a", "-J", "-R", "-S"]),
   bash: new Set(["--rcfile", "--init-file"]),
@@ -153,13 +157,63 @@ const unquote = (token: string): string => {
 const FEEDS_SHELL = /(^|[ \t;|&(/])(?:bash|sh|zsh|dash|ksh)(?=[ \t;|&)]|$)/;
 
 /**
+ * Extracts `$(...)` and backtick command substitutions from an unquoted heredoc body. Inside an
+ * unquoted heredoc, single and double quotes are literal characters and do not suppress expansion.
+ */
+const heredocSubs = (body: string): string[] => {
+  const subs: string[] = [];
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i] as string;
+    if (ch === "\\" && i + 1 < body.length) {
+      i++;
+      continue;
+    }
+    if (ch === "$" && body[i + 1] === "(" && body[i + 2] !== "(") {
+      let depth = 1;
+      const start = i + 2;
+      let j = start;
+      let innerQ: "'" | '"' | "" = "";
+      while (j < body.length && depth > 0) {
+        const c = body[j] as string;
+        if (innerQ !== "") {
+          if (c === "\\" && innerQ === '"') j++;
+          else if (c === innerQ) innerQ = "";
+        } else if (c === "'" || c === '"') innerQ = c;
+        else if (c === "\\") j++;
+        else if (c === "(") depth++;
+        else if (c === ")") depth--;
+        j++;
+      }
+      if (depth === 0) subs.push(body.slice(start, j - 1));
+      i = j - 1;
+      continue;
+    }
+    if (ch === "`") {
+      const start = i + 1;
+      let j = start;
+      while (j < body.length) {
+        if (body[j] === "\\") j += 2;
+        else if (body[j] === "`") break;
+        else j++;
+      }
+      if (j < body.length) {
+        subs.push(body.slice(start, j));
+        i = j;
+      }
+    }
+  }
+  return subs;
+};
+
+/**
  * Drops heredoc bodies (and their delimiter lines), which are data, except those whose line names a
- * shell, which run as commands. Tracks quotes and `$(...)` so a heredoc inside `"$(cat <<'EOF'` counts.
+ * shell, which run as commands. Unquoted heredocs keep their `$(...)` and backtick expansions.
+ * Tracks quotes and `$(...)` so a heredoc inside `"$(cat <<'EOF'` counts.
  */
 export const stripHeredocs = (src: string, feeds: RegExp = FEEDS_SHELL): string => {
   if (!src.includes("<<")) return src;
   const stack: ("cmd" | "sub" | "dq" | "sq")[] = ["cmd"];
-  const pending: { delim: string; dash: boolean; keep: boolean }[] = [];
+  const pending: { delim: string; dash: boolean; keep: boolean; quoted: boolean }[] = [];
   let out = "";
   let lineStart = 0;
   for (let i = 0; i < src.length; i++) {
@@ -215,10 +269,13 @@ export const stripHeredocs = (src: string, feeds: RegExp = FEEDS_SHELL): string 
       }
       const lineEnd = src.indexOf("\n", i);
       const line = src.slice(lineStart, lineEnd < 0 ? src.length : lineEnd);
+      const rawDelim = src.slice(wordStart, j);
+      const unquotedLine = line.replace(/['"\\]/g, "");
       pending.push({
-        delim: unquote(src.slice(wordStart, j)),
+        delim: unquote(rawDelim),
         dash,
-        keep: feeds.test(line),
+        keep: feeds.test(line) || feeds.test(unquotedLine),
+        quoted: /['"\\]/.test(rawDelim),
       });
       out += src.slice(i, j);
       i = j - 1;
@@ -227,14 +284,19 @@ export const stripHeredocs = (src: string, feeds: RegExp = FEEDS_SHELL): string 
       out += ch;
       let pos = i + 1;
       for (const h of pending) {
+        let body = "";
         while (pos < src.length) {
           let nl = src.indexOf("\n", pos);
           if (nl < 0) nl = src.length;
           const text = src.slice(pos, nl);
           pos = nl + 1;
           const done = (h.dash ? text.replace(/^\t+/, "") : text) === h.delim;
-          if (h.keep && !done) out += `${text}\n`;
+          if (!done) body += `${text}\n`;
           if (done) break;
+        }
+        if (h.keep) out += body;
+        else if (!h.quoted) {
+          for (const sub of heredocSubs(body)) out += `${sub}\n`;
         }
       }
       pending.length = 0;
@@ -446,6 +508,41 @@ const checkCommand = (source: string, depth = 0): string | undefined => {
         i += REDIR_OP.test(raw) && i + 1 < tokens.length ? 2 : 1;
         continue;
       }
+      if (tok === "eval") {
+        const inner = checkCommand(
+          tokens
+            .slice(i + 1)
+            .map(unquote)
+            .join(" "),
+          depth + 1,
+        );
+        if (inner !== undefined) return inner;
+        break;
+      }
+      if (wrapper === "env") {
+        if ((tok === "-S" || tok === "--split-string") && i + 1 < tokens.length) {
+          const inner = checkCommand(unquote(tokens[i + 1] as string), depth + 1);
+          if (inner !== undefined) return inner;
+          break;
+        }
+        if (tok.startsWith("-S=") || tok.startsWith("--split-string=")) {
+          const inner = checkCommand(tok.slice(tok.indexOf("=") + 1), depth + 1);
+          if (inner !== undefined) return inner;
+          break;
+        }
+      }
+      if (pm === "npm" && wrapper === "exec") {
+        if ((tok === "-c" || tok === "--call") && i + 1 < tokens.length) {
+          const inner = checkCommand(unquote(tokens[i + 1] as string), depth + 1);
+          if (inner !== undefined) return inner;
+          break;
+        }
+        if (tok.startsWith("--call=")) {
+          const inner = checkCommand(tok.slice("--call=".length), depth + 1);
+          if (inner !== undefined) return inner;
+          break;
+        }
+      }
       if (inShell && /^-[A-Za-z]*c$/.test(tok) && i + 1 < tokens.length) {
         const inner = checkCommand(unquote(tokens[i + 1] as string), depth + 1);
         if (inner !== undefined) return inner;
@@ -490,6 +587,8 @@ const checkCommand = (source: string, depth = 0): string | undefined => {
         continue;
       }
       const args = tokens.slice(i + 1).map(unquote);
+      const opts = optionTokens(args);
+      if (opts.includes("--version") || opts.includes("--help")) break;
       for (const [runner, flag, serial] of SERIAL_FLAG) {
         if (matchesRunner(tok, runner) && !serial(args))
           return `This command names ${runner} without ${flag}. Run tests serially (rules/CODING.md#tests): add ${flag}, after -- for npm (npm test -- ${flag}).`;

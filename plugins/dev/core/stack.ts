@@ -227,7 +227,10 @@ class Stack {
   }
 
   setHeader(plan: string, pairs: readonly (readonly [string, string])[]): void {
-    if (!this.lib.setHeader(plan, pairs)) fail(`Cannot write the header of ${plan}.`);
+    if (!this.lib.setHeader(plan, pairs))
+      fail(
+        `Cannot write the header of ${plan}${this.lib.lastError ? `: ${this.lib.lastError}` : ""}.`,
+      );
   }
 
   /** Fails unless plan may take a verdict now: not frozen and not stopped. */
@@ -403,17 +406,10 @@ class Stack {
     const done: string[] = [];
     for (const plan of plans) {
       if (!this.reopenable(plan)) continue;
-      const approved = this.rank(plan) !== 0;
-      this.logThenHeader(
-        plan,
-        event,
-        approved
-          ? [
-              ["Status", "planning"],
-              ["Tip", "-"],
-            ]
-          : [],
-      );
+      this.logThenHeader(plan, event, [
+        ["Status", "planning"],
+        ["Tip", "-"],
+      ]);
       done.push(plan);
     }
     return done;
@@ -508,8 +504,8 @@ class Stack {
         .join("");
       try {
         replaceBytes(log, out);
-      } catch {
-        fail(`Cannot write the log of ${dir}.`);
+      } catch (e) {
+        fail(`Cannot write the log of ${dir}: ${e instanceof Error ? e.message : String(e)}.`);
       }
     });
   }
@@ -591,18 +587,22 @@ class Stack {
       for (const [f, parent] of restack) this.setHeader(f, [["Stacks On", parent]]);
     } catch (e) {
       const lost: string[] = [];
+      const lostOrig = new Set<string>();
       for (const [from, into] of done.reverse())
         try {
           fs.renameSync(P(into), P(from));
         } catch {
           lost.push(into);
+          lostOrig.add(from);
         }
-      for (const [f, text] of before)
+      for (const [f, text] of before) {
+        if (lostOrig.has(f)) continue;
         try {
           if (text !== undefined) replaceBytes(f, text);
         } catch {
           lost.push(f);
         }
+      }
       const why = e instanceof Exit ? e.text.trim() : e instanceof Error ? e.message : String(e);
       fail(
         lost.length === 0
@@ -678,8 +678,8 @@ class Stack {
     }
     try {
       replaceBytes(plan, out);
-    } catch {
-      fail(`Cannot write the header of ${plan}.`);
+    } catch (e) {
+      fail(`Cannot write the header of ${plan}: ${e instanceof Error ? e.message : String(e)}.`);
     }
   }
 
@@ -703,7 +703,7 @@ class Stack {
     this.requireOpen(plan);
     if (!this.lib.autopilotStack(plan))
       fail(
-        `${plan} is in a stack autopilot has not claimed; outside autopilot only the user approves, by setting 'Status: approved'. Report the plan as waiting on the user (rules/plan-changes.md).`,
+        `${plan} is in a stack autopilot has not claimed; outside autopilot only the user approves, by setting 'Status: approved'. Report the plan as waiting on the user (rules/plan-gate.md).`,
       );
     const hash = this.lib.planHash(plan);
     if (hash === undefined) fail(`Cannot hash ${plan}: a plan below it is missing or unreadable.`);
