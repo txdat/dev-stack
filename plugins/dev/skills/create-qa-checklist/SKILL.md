@@ -1,13 +1,13 @@
 ---
 name: create-qa-checklist
-description: "Write a QA checklist from an issue, a PR, or a plan: plain-language scenarios a newcomer can test by hand, with notes run-qa-checklist uses to test them."
+description: "Write a manual QA checklist from an issue, a PR, or a plan: plain-language scenarios a newcomer can test by hand."
 model: sonnet
 effort: high
 ---
 
 # /create-qa-checklist — Write a QA Checklist
 
-Pass an issue number, a PR number, or a plan path, and optionally `--comment`. The skill writes one checklist for acceptance testing on a running app; it never writes test code or runs tests. [run-qa-checklist](../run-qa-checklist/SKILL.md) runs the checklist.
+Pass an issue number, a PR number, or a plan path, and optionally `--comment`. The skill writes one manual QA checklist for acceptance testing on a running app; it never writes test code or runs tests. [run-qa-checklist](../run-qa-checklist/SKILL.md) converts its automatable scenarios to automated tests and runs them.
 
 ## Sources
 
@@ -17,14 +17,9 @@ Pass an issue number, a PR number, or a plan path, and optionally `--comment`. T
 
 For every source:
 
-- Read the existing code, and for a PR its diff, to find the screen and field names the app shows, and to write the agent notes' `Check`, `Setup`, and `Cleanup`.
-- For behavior absent from that code, write the steps and `Expected` from the requirement, and write the agent notes' `Check` as `none`, and `Setup` and `Cleanup` as `none` except as the items below require.
-- When reaching `Before you start` needs data the app's screens cannot create, `Setup` must create it on each target or name the records it uses by ID, such as a store or an order. When `Setup` can do neither, write `Setup: none` and `Expected: open — see Questions`, and ask for the data under `## Questions`.
-- In `Setup`, list record IDs under each target's URL or name, as `## Environment` gives it, or `local` for a local run.
-- When `Setup` creates data, the agent notes' `Cleanup` removes it.
-- In `Setup`, `Check`, and `Cleanup`, name the account each API call uses, by its `## Environment` role, when it differs from the scenario's.
-- When a scenario needs a login, a user-ID read, or a database the code does not show how to use, leave that login, user-ID read, or database out of the agent paragraph. Write `Expected: open — see Questions` and ask for it under `## Questions`.
-- When neither that code nor the requirement names a screen or field a step needs, describe it in plain words in the step, write `Expected: open — see Questions`, and ask for the name under `## Questions`.
+- Read the existing code, and for a PR its diff, to find the screen, button, and field names the app shows.
+- For behavior absent from that code, write the steps and `Expected` from the requirement.
+- When neither that code nor the requirement names a screen, button, or field a step needs, describe it in plain words in the step, write `Expected: open — see Questions`, and ask for the name under `## Questions`.
 
 The checklist's issue is the issue passed, or the plan's `Issue:`. For a PR, it is the first issue the body mentions, as `#N` or an issue URL in the same repository, else the first of its `closingIssuesReferences`. A mentioned number is an issue only when `gh issue view <N> --json url` returns a URL containing `/issues/`.
 
@@ -37,7 +32,7 @@ When the checklist exists:
 - Update it in place and report what changed.
 - Keep each scenario's `QA-<n>` ID. Number a new scenario one above the highest `QA-<n>` in the checklist or any report under `log`, so earlier reports still point to the right scenario.
 - Rewrite `## Smoke` under [Scenarios](#scenarios).
-- Never write to the `log` directory beside it, which run-qa-checklist owns.
+- Never write to the `autotest` or `log` directory beside it, which run-qa-checklist owns.
 
 Commit the checklist only when the user asks.
 
@@ -47,11 +42,10 @@ The reader knows neither the codebase nor test techniques:
 
 - Write short sentences, one action per step, at most seven steps per scenario; split a longer scenario.
 - Name screens, buttons, and fields in bold, with the words the app shows, or the requirement's words for behavior not built yet.
-- Put the scenario's account in `Before you start` by its `## Environment` role, or `logged out`.
+- Put the scenario's account role in `Before you start`, or `logged out`.
 - Write a switch to another account or to `logged out` as its own step, naming that account's role.
-- Keep a scenario that tests login by typing a secret; run-qa-checklist marks it `blocked` for a tester to run.
 - Give concrete test data, such as "enter `abc@` in **Email**", never a category of values.
-- Outside `## Environment` and agent notes, leave out code, file paths, internal names, test-technique terms, and plan IDs.
+- Leave out code, file paths, internal names, test-technique terms, and plan IDs.
 - Explain each domain term a step needs once, under `## Terms`.
 
 ## Expected results
@@ -94,9 +88,7 @@ PR: #M|none
 
 ## Environment
 
-<Where to test: a URL, or a start command for a local run. Test accounts as environment variable names, with each account's role, never secret values.>
-
-<Agent paragraph: how to log in without the login screen, such as an API call and the session fields a page needs; how to read the logged-in user's ID; the build source, where the target reports its build, or `none` when the code does not show it; and the database name and CLI a `Check`, `Setup`, or `Cleanup` uses. Give each item per target where targets differ.>
+<Where to test, such as a staging URL or a local app, and the account roles a tester needs, never secret values.>
 
 ## Terms
 
@@ -111,20 +103,11 @@ QA-1, QA-4
 ### QA-1 — <what the tester checks>
 
 Priority: High|Medium|Low
-Before you start: <state, account, data>
+Before you start: <state, account role, data>
 Steps:
 1. <one action>
 Expected: <what the tester sees, or open — see Questions>
 Cleanup: <how to remove the scenario's data, or none>
-
-<details><summary>Agent notes</summary>
-
-Source: <issue quote, PR line, or file:line>
-Check: <a machine check for each Expected, such as an HTTP status, a database row, or a UI selector, or none>
-Setup: <API calls or data that reach the Before you start state, or the IDs, per target, of existing records it uses, or none>
-Cleanup: <API calls or commands that remove the scenario's data, or none>
-
-</details>
 
 ## Questions
 
