@@ -4,6 +4,15 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ## [Unreleased]
 
+## [1.2.10] - 2026-12-19
+
+### Fixed
+
+- **`run-qa-checklist` keeps secrets out of the conversation:** it checks account variables without printing them, logs in once per account with a shell command that saves session files in the task's temporary directory and prints only the status and user ID, and loads those files into the browser tool and HTTP requests. It never types a secret, nor views auth headers, cookies, sessions, or login bodies; a scenario that would is `blocked`. Account switches within a scenario and `logged out` scenarios have defined sessions.
+- **`run-qa-checklist` checks the target before running:** each account's login and user ID are verified, and two roles resolving to the same user block their scenarios. Before any database query, it confirms that the Database MCP or the named database CLI connects to the target's database, else it queries nothing. The build is read from the build source `## Environment` names.
+- **`run-qa-checklist` does screen steps in the browser:** the API fallback applies only when no browser tool is installed or it cannot do the step, and is named in the scenario's `Note`.
+- **`create-qa-checklist` writes what the run needs:** `## Environment` records each account's role and an agent paragraph (login, user-ID read, build source, database and CLI, per target). `Setup` creates data the screens cannot, with a matching `Cleanup`, or lists record IDs per target; otherwise the scenario is open. The account goes in `Before you start`, and an account switch is its own step.
+
 ## [1.2.9] - 2026-12-19
 
 ### Changed
