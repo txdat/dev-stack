@@ -17,10 +17,10 @@ Pi delegation requires pi-swarm 0.3.9 or later, whose waiting guidance matches [
 
 - Pass each row's model as `model` in `swarm(action="add")` under [delegation.md — Models](delegation.md#models); a model the user names comes from `swarm(action="models")`.
 - A row whose env var is unset or empty takes `$PI_DEFAULT_MODEL`; when that is also unset or empty, it takes `deepseek/deepseek-flash:high`.
-- When a spawn or a turn fails on that model, retry with the remaining models in order: `$PI_DEFAULT_MODEL`, then `deepseek/deepseek-flash:high`; skip any model whose env var is unset or empty, or that was already tried.
+- When a spawn or a turn fails on that model, retry with the remaining models in order: `$PI_DEFAULT_MODEL`, then `deepseek/deepseek-flash:high`; skip any model whose env var is unset or empty, or that was already tried. When all fail, retry once without `model` under [delegation.md — Models](delegation.md#models), else stop and report.
 - Replace a `#<level>` suffix on a `model` value, OpenCode's form, with `:<level>`; `<level>` is `off`, `minimal`, `low`, `medium`, `high`, or `xhigh`.
 - A `model` value that ends in `:<level>`, such as one from an env var, keeps that thinking level. Append to any other `model` value the level the user names, else `:high`. The suffix overrides `workerThinkingLevel`, so `pi-swarm.json` needs none.
-- `pi-swarm.json` must set `workerExtensions: "load"`, so each worker loads the dev extension with its rules and gates; the default `"none"` leaves a worker ungated.
+- Before spawning a worker, the main agent verifies that `pi-swarm.json` sets `workerExtensions: "load"`, so each worker loads the dev extension with its rules and gates; the default `"none"` leaves a worker ungated. When `pi-swarm.json` is missing or `workerExtensions` is not `"load"`, stop and ask the user to set it.
 
 ## Workers
 
@@ -35,7 +35,7 @@ Pi delegation requires pi-swarm 0.3.9 or later, whose waiting guidance matches [
 - While the main agent waits on the result of a worker it spawned, it parks with `swarm_wait({ since })`, so only a post that mentions it or `@all` wakes it. When it wakes for another reason, such as the user's prompt, and the awaited result has not arrived, it reads the board from `since`. A post from that worker that lacks the mention counts as its result.
 - A reviewer waiting on its own child parks with `swarm_wait({ since, mentions_only: false })`, since no user prompt wakes it. When the post that woke it is not the awaited result, it parks again from the latest post it read.
 - Keep each post a summary: name commit SHAs, file paths, and earlier posts by `#seq`. Point to a log or diff by its path instead of pasting it: every member that reads the board carries the post in its context.
-- Call `read_board` with `since`, the `#seq` of the last post read, and a small `limit`, never rereading posts already handled. A `since` read returns the oldest posts after `since`, so while a read returns `limit` posts, read again from its last `#seq`.
+- Call `read_board` with `since`, the `#seq` of the last post read, and a small `limit`, never rereading posts already handled. A fresh reviewer starts `since` at its brief's `#seq` so it never reads earlier author posts. A `since` read returns the oldest posts after `since`, so while a read returns `limit` posts, read again from its last `#seq`.
 - A worker that expects another round posts its result and ends its turn. The runtime parks a worker that settles idle without a park with `mentions_only: true` from the board's latest post, so the next mention wakes it without a trailing `swarm_wait`.
 - A reload returns each live worker as stopped; the next post that would wake it revives it with its conversation.
 - The message or resume tool is a board post that mentions the worker, which wakes it from its park. `kill` workers only after their work lands or the run ends.

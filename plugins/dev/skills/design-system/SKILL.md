@@ -39,7 +39,7 @@ Issue: #N|none
 - Each section is an `<h2>` named as above.
 - Open each pseudo code block with exactly `<pre class="pseudo">`, after its `CT-n`'s `<h3>` and before the next `<h3>` or `<h2>`. Unlike a diagram's source, its source writes `<` as `&lt;` and `&` as `&amp;`.
 - `OP-n`, `CT-n`, and `PH-n` start their own `<h3>`; `SC-n` and `DC-n` start their own `<li>`. Each element carries its ID as `id`; cite another artifact's as `<a href="<path>#ID">`.
-- The [render check](../../rules/diagrams.md#render-check) uses the document's `<slug>`.
+- Before handoff, run the [render check](../../rules/diagrams.md#render-check) using the document's `<slug>`.
 
 Finish when the recommendation meets the constraints, every contract has an owner, and migration and decomposition can deliver the measured outcome. Hand off to [review-system.md](../review-system/SKILL.md).
 

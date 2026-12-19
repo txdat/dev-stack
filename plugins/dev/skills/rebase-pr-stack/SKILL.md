@@ -21,6 +21,7 @@ Where `gh stack` is installed and the current branch is in the chain, `gh stack 
 
 Run `git fetch origin --prune`, then stop on any of these:
 
+- no PR for the current branch, or a merged or closed starting PR;
 - a cross-repository PR, or a closed unmerged PR in the chain;
 - two open children of one PR;
 - an open PR whose `origin/<branch>` is not its `headRefOid`;
@@ -101,7 +102,7 @@ git diff --quiet HEAD rebuild/<top branch> && echo 'top tree identical'
 
 To rebuild after a stop in steps 5–6:
 
-1. `dev-worktree.js remove` the worktree; it reports `kept rebuild/<bottom branch>`, which has no remote.
+1. Discard the rebuild's uncommitted changes in the step 5 worktree (`git -C <worktree> reset --hard && git -C <worktree> clean -fd`), then `dev-worktree.js remove` it; it reports `kept rebuild/<bottom branch>`, which has no remote.
 2. `git branch -D` each unpushed `rebuild/<branch>`, keeping the `backup/<branch>` refs.
 3. Start step 3 again. Each rebuild counts against the attempt limit in [CORE.md — Work](../../rules/CORE.md#work).
 

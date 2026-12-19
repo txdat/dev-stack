@@ -50,7 +50,7 @@ Never report:
 
 Merge candidates that name the same defect at the same `file:line` into one, keeping the evidence of each. Then check each candidate before reporting it:
 
-1. Check each candidate against the code, not against the reasoning that found it; give a check's subagent only the target's worktree path or PR number and `headRefOid`, the diff, the author's intent, the candidate, this file, and [review.md](../../rules/review.md).
+1. Check each candidate against the code, never passing the finder's reasoning, author discussion, or other candidates. Give a check's subagent the target's worktree path or PR number and `headRefOid`, the diff, the author's intent, the candidate, this file, and [review.md](../../rules/review.md). Include [scope.md](../../rules/scope.md) for a Unit of work candidate, and the child-subagent limits from [review.md — Reviewer](../../rules/review.md#reviewer).
 2. Confirm that the cited code does what the finding says, and that the failure follows for a concrete input or state. For a project rule, confirm that the rule applies to the file and the change breaks it.
    - For a Unit of work candidate, confirm from the code that no chain of needs under scope.md connects the two named changes, through the change's other changes or, for a PR, the PRs stacked on it. The finding cites one hunk of each change.
 3. Prove runtime behavior with a run where an existing command, such as an affected test with crafted inputs, shows it without changing a file or shared state. For a PR, run it only when the current checkout is at `headRefOid`; otherwise the finding is at most `traced`.

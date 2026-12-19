@@ -17,4 +17,7 @@ Plan-backed delivery also handles these cases:
 
 - When design-feature's planner returns a reshape, run its `renumber` or `drop` and resume it.
 - For a change in the third column of the [plan-changes.md](../../rules/plan-changes.md) table on an approved plan, pass the choice to run-stack's revise step for the unapproved plan above it, or to a fresh planner that writes a new plan ([plan-stacks.md — Reshape](../../rules/plan-stacks.md#reshape)). Then rerun run-stack.
-- When run-stack ends with a plan stopped under [plan-changes.md](../../rules/plan-changes.md), apply [Decisions](decisions.md). When the plan is `auto-approved`, first run `node $DEV_LIB/bin/dev-stack.js auto-reopen <plan>`; if it refuses, record the stop under [plan-stops.md](../../rules/plan-stops.md) and stop for the user. Otherwise pass each choice, labeled as autopilot's, to run-stack's revise step under [Resume](resume.md)'s revise rules, then rerun run-stack; [Finish](SKILL.md#3-finish)'s stop applies only when Decisions stops.
+- When run-stack ends with a plan stopped under [plan-changes.md](../../rules/plan-changes.md), apply [Decisions](decisions.md), then handle the plan by its approval:
+  - When the user approved it, stop for the user's `dev-stack.js reopen <plan>` under [Decisions](decisions.md).
+  - When its approval is `auto-approved`, first run `node $DEV_LIB/bin/dev-stack.js auto-reopen <plan>`; if it refuses, record the stop under [plan-stops.md](../../rules/plan-stops.md) and stop for the user.
+  - Once unapproved or auto-reopened, pass each choice, labeled as autopilot's, to run-stack's revise step under [Resume](resume.md)'s revise rules, then rerun run-stack; [Finish](SKILL.md#3-finish)'s stop applies only when Decisions stops.

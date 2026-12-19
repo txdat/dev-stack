@@ -10,4 +10,4 @@ Use `swarm` by default when delegating a role (`planner`, `executor`, `plan-revi
 - `SessionStart` injects `$DEV_LIB` and the rules [CORE.md — Authority](CORE.md#authority) names into each worker. The `brief` carries the [delegation.md — Handoff](delegation.md#handoff). Keep reviewer briefs and board posts free of author discussion, because board messages are public.
 - The message or resume tool is a board message that mentions the worker. `kill` workers only after their work lands or the run ends.
 - Keep each board post a summary: name commit SHAs, file paths, and earlier posts by their number. Point to a log or diff by its path instead of pasting it: every member that reads the board carries the post in its context.
-- Read only board posts after the last one read, never rereading posts already handled.
+- Read only board posts after the last one read, never rereading posts already handled. A fresh reviewer starts `since` at its brief's `#seq` so it never reads earlier author posts.

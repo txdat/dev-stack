@@ -80,7 +80,7 @@ Any other outcome is a stop and ends the run with its worktrees kept. That cover
 On a stop, write a [handoff](../handoff/SKILL.md) recording the input, any brief verbatim, the options, the kind and route with their reasons, the step that stopped, and any `Failed fixes: <n>/<limit>`. Also record:
 
 - for a plan-backed run, each stack's root plan path, marking the roots run-stack has not run on, or, before any plan is saved, the planner's open questions with their options;
-- for a direct edit, its Type, edit points and test files, proof commits with their test commands, worktree, branch, any PR, its review-change round, and its open blocking findings with their evidence;
+- for a direct edit, its Type, edit points and test files, proof commits with their test commands, worktree, branch, any PR, which review stopped (project-instruction review or review-change), its round, and its open blocking findings with their evidence;
 - for a resume's failed `remove` or `git branch -m`, that step, whether `remove` succeeded, and the route as plan-backed by the user's answer;
 - for a Merit stop, each reason with its evidence;
 - for a bug stop, each evidence or access need fix-bug returned;
