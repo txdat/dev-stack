@@ -20,7 +20,7 @@ Pi delegation requires pi-swarm 0.3.9 or later, whose waiting guidance matches [
 - When a spawn or a turn fails on that model, retry with the remaining models in order: `$PI_DEFAULT_MODEL`, then `deepseek/deepseek-flash:high`; skip any model whose env var is unset or empty, or that was already tried. When all fail, retry once without `model` under [delegation.md — Models](delegation.md#models), else stop and report.
 - Replace a `#<level>` suffix on a `model` value, OpenCode's form, with `:<level>`; `<level>` is `off`, `minimal`, `low`, `medium`, `high`, or `xhigh`.
 - A `model` value that ends in `:<level>`, such as one from an env var, keeps that thinking level. Append to any other `model` value the level the user names, else `:high`. The suffix overrides `workerThinkingLevel`, so `pi-swarm.json` needs none.
-- Before spawning a worker, the main agent verifies that `pi-swarm.json` sets `workerExtensions: "load"`, so each worker loads the dev extension with its rules and gates; the default `"none"` leaves a worker ungated. When `pi-swarm.json` is missing or `workerExtensions` is not `"load"`, stop and ask the user to set it.
+- Before every worker spawn, the main agent checks `$HOME/.pi/agent/pi-swarm.json` for `workerExtensions: "load"`, so each worker loads the dev extension with its rules and gates; the default `"none"` leaves a worker ungated. When that file is missing or `workerExtensions` is not `"load"`, stop and ask the user to set it.
 
 ## Workers
 
