@@ -5,7 +5,7 @@
 // It fails open like the record guard: a Git call it cannot make lets the command run.
 
 import { stripNewlines } from "./bytes.ts";
-import { commandWords, segments } from "./guard-shell.ts";
+import { commandWords, segments, shellInnerCmd } from "./guard-shell.ts";
 import { block, type GateCtx } from "./hook-input.ts";
 import { isProtectedBranch } from "./plan-lib.ts";
 import { git } from "./sys.ts";
@@ -18,6 +18,28 @@ const GLOBAL_WITH_ARG = new Set([
   "--work-tree",
   "--namespace",
   "--exec-path",
+]);
+/** git commit options that take the next word as their value. */
+const COMMIT_WITH_ARG = new Set([
+  "-m",
+  "--message",
+  "-F",
+  "--file",
+  "-c",
+  "--reedit-message",
+  "-C",
+  "--reuse-message",
+  "--fixup",
+  "--squash",
+  "--author",
+  "--date",
+  "-t",
+  "--template",
+  "--cleanup",
+  "-S",
+  "--gpg-sign",
+  "--trailer",
+  "--pathspec-from-file",
 ]);
 /** git push options that take the next word as their value. */
 const PUSH_WITH_ARG = new Set(["-o", "--push-option", "--repo", "--receive-pack", "--exec"]);
@@ -40,10 +62,15 @@ const destination = (spec: string, head: string): string => {
   return dst.replace(/^refs\/heads\//, "");
 };
 
-/** Throws Block when a segment of `cmd` commits onto or pushes to a protected branch. */
-export const gitGuard = (cmd: string, ctx: GateCtx): void => {
-  let dir = ctx.cwd;
+const checkGit = (cmd: string, startDir: string, ctx: GateCtx, depth: number): void => {
+  if (depth > 4) return;
+  let dir = startDir;
   for (const seg of segments(cmd)) {
+    const inner = shellInnerCmd(seg.words);
+    if (inner !== undefined) {
+      checkGit(inner, dir, ctx, depth + 1);
+      continue;
+    }
     const words = commandWords(seg.words);
     const tool = words[0] ?? "";
     if (tool === "cd" || tool === "pushd") {
@@ -65,27 +92,63 @@ export const gitGuard = (cmd: string, ctx: GateCtx): void => {
     const sub = words[k] ?? "";
     const args = words.slice(k + 1);
     if (sub === "commit") {
-      if (args.includes("--dry-run")) continue;
+      let dryRun = false;
+      for (let i = 0; i < args.length; i++) {
+        const a = args[i] as string;
+        if (a === "--") break;
+        if (COMMIT_WITH_ARG.has(a)) i++;
+        else if (a === "--dry-run") dryRun = true;
+      }
+      if (dryRun) continue;
       const head = headBranch(at, ctx);
       if (head !== "" && isProtectedBranch(head))
         block(refusal(`This commits onto ${head}, a protected branch`));
     } else if (sub === "push") {
-      if (args.includes("--dry-run") || args.includes("-n")) continue;
-      if (args.includes("--all") || args.includes("--branches") || args.includes("--mirror"))
-        block(refusal("This pushes every branch, protected ones included"));
+      let dryRun = false;
+      let allBranches = false;
+      let hasTags = false;
+      let hasRepo = false;
+      let afterDashDash = false;
       const positional: string[] = [];
       for (let i = 0; i < args.length; i++) {
         const a = args[i] as string;
+        if (afterDashDash) {
+          positional.push(a);
+          continue;
+        }
+        if (a === "--") {
+          afterDashDash = true;
+          continue;
+        }
+        if (a === "--repo") {
+          hasRepo = true;
+          i++;
+          continue;
+        }
+        if (a.startsWith("--repo=")) {
+          hasRepo = true;
+          continue;
+        }
         if (PUSH_WITH_ARG.has(a)) i++;
+        else if (a === "--dry-run" || a === "-n") dryRun = true;
+        else if (a === "--all" || a === "--branches" || a === "--mirror") allBranches = true;
+        else if (a === "--tags") hasTags = true;
         else if (!a.startsWith("-")) positional.push(a);
       }
+      if (dryRun) continue;
+      if (allBranches) block(refusal("This pushes every branch, protected ones included"));
       const head = headBranch(at, ctx);
-      const specs = positional.slice(1);
+      const specs = hasRepo ? positional : positional.slice(1);
       // --tags without a refspec pushes tags only.
-      if (specs.length === 0 && args.includes("--tags")) continue;
+      if (specs.length === 0 && hasTags) continue;
       const dsts = specs.length === 0 ? [head] : specs.map((s) => destination(s, head));
       const hit = dsts.find((d) => d !== "" && isProtectedBranch(d));
       if (hit !== undefined) block(refusal(`This pushes to ${hit}, a protected branch`));
     }
   }
+};
+
+/** Throws Block when a segment of `cmd` commits onto or pushes to a protected branch. */
+export const gitGuard = (cmd: string, ctx: GateCtx): void => {
+  checkGit(cmd, ctx.cwd, ctx, 0);
 };

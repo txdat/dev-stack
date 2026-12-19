@@ -240,7 +240,7 @@ export const idReport = (text: string, opts: { fields?: boolean } = {}): string[
       } else if (decl !== "") {
         curst = "";
       }
-      const at = line.search(/satisfies/i);
+      const at = line.search(/\bsatisfies\b/i);
       if (curst !== "" && at >= 0)
         for (const id of scan(line.slice(at)))
           if (pfx(id) === "TC") {

@@ -559,7 +559,7 @@ class Gate {
       );
     const branch = this.field(plan, "Branch");
     const parentBranch = this.field(parent, "Branch");
-    if (parentBranch === "" || branch === parentBranch)
+    if (parentBranch === "" || asciiLower(branch) === asciiLower(parentBranch))
       block(
         `Plan ${plan} has 'Branch: ${branch}', but its PR targets its parent plan's branch, '${parentBranch || "none recorded"}'; each plan has its own branch (rules/plan-stacks.md).`,
       );

@@ -152,6 +152,37 @@ const CASES: [want: "deny" | "pass", command: string][] = [
   ["deny", "cat > run.sh <<'EOF'\nvitest run\nEOF\njest"],
   ["deny", "bash <<'EOF'\njest\nEOF"],
   ["deny", "sh -s <<EOF\nvitest run\nEOF"],
+  // Unquoted heredoc command substitutions and quoted shell names feeding heredocs.
+  ["deny", "cat <<EOF\n$(jest)\nEOF"],
+  ["deny", "cat <<EOF\n`vitest run`\nEOF"],
+  ["deny", "cat <<EOF\n'$(jest)'\nEOF"],
+  ["pass", "cat <<'EOF'\n$(jest)\nEOF"],
+  ["pass", "cat <<EOF\njest is great\nEOF"],
+  ["pass", "cat <<EOF\n\\$(jest)\nEOF"],
+  ["deny", "\"bash\" <<'EOF'\njest\nEOF"],
+  // eval, env -S/--unset, sudo -h, node --loader, npm exec -c.
+  ["deny", 'eval "jest"'],
+  ["deny", "eval jest"],
+  ["pass", 'eval "jest --runInBand"'],
+  ["deny", 'env -S "jest"'],
+  ["deny", 'env --split-string="vitest run"'],
+  ["pass", 'env -S "jest --runInBand"'],
+  ["deny", "env --unset FOO jest"],
+  ["deny", "sudo -h host jest"],
+  ["deny", "node --loader ts-node/esm node_modules/.bin/jest"],
+  ["deny", 'npm exec -c "jest"'],
+  ["deny", 'npm exec --call="vitest run"'],
+  ["pass", 'npm exec -c "jest --runInBand"'],
+  // Discrete option tokens: flags inside option values do not satisfy serial requirement.
+  ["deny", 'jest --testNamePattern="--runInBand"'],
+  ["deny", 'jest -t "foo --runInBand bar"'],
+  ["deny", 'vitest run --testNamePattern="--no-file-parallelism"'],
+  ["deny", "jest -- --runInBand"],
+  // --version and --help are exempt.
+  ["pass", "jest --version"],
+  ["pass", "jest --help"],
+  ["pass", "npx vitest --version"],
+  ["pass", "vitest --help"],
 ];
 
 test("each runner needs its serial flag", () => {

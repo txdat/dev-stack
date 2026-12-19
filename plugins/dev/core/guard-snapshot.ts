@@ -226,15 +226,27 @@ const fileRows = (file: string): string[] => (isFile(file) ? rowsOf(readBytes(fi
 const count = (lines: readonly string[], re: RegExp): number =>
   lines.filter((l) => re.test(l)).length;
 
-/** Restores dst from snapshot copy src, replacing whatever stands at dst with a new file. */
-const restoreFile = (src: string, dst: string): boolean => {
+const errMsg = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+/** Restores dst from snapshot copy src, atomically replacing a file or link with a new file. */
+const restoreFile = (src: string, dst: string): string => {
+  const tmp = `${dst}.${Math.random().toString(36).slice(2, 10)}.tmp`;
   try {
     fs.mkdirSync(P(dirname(dst)), { recursive: true });
-    fs.rmSync(P(dst), { recursive: true, force: true });
-    copyFile(src, dst);
-    return true;
-  } catch {
-    return false;
+    const st = fs.statSync(P(src));
+    const bytes = fs.readFileSync(P(src));
+    fs.writeFileSync(P(tmp), bytes, { mode: st.mode & 0o7777, flag: "wx" });
+    fs.chmodSync(P(tmp), st.mode & 0o7777);
+    fs.utimesSync(P(tmp), st.atime, st.mtime);
+    const dstLst = lstat(dst);
+    const dstIsDir =
+      dstLst?.isDirectory() || (dstLst?.isSymbolicLink() && stat(dst)?.isDirectory());
+    if (dstIsDir) fs.rmSync(P(dst), { recursive: true, force: true });
+    fs.renameSync(P(tmp), P(dst));
+    return "";
+  } catch (e) {
+    rmrf(tmp);
+    return errMsg(e);
   }
 };
 
@@ -339,8 +351,8 @@ const dropAdded = (
     try {
       replaceBytes(now, kept.map((l) => `${l}\n`).join(""));
       return { removed, ending: `They were removed.${locked ? "" : UNLOCKED}` };
-    } catch {
-      return { removed, ending: "Could not remove them; tell the user." };
+    } catch (e) {
+      return { removed, ending: `Could not remove them (${errMsg(e)}); tell the user.` };
     }
   });
 
@@ -414,10 +426,12 @@ const UNLOCKED =
  */
 const restoreLines = (old: string, now: string): string => {
   // A log deleted, or its stack directory with it, comes back whole: no line was added to keep.
-  if (!isFile(now))
-    return restoreFile(old, now)
+  if (!isFile(now)) {
+    const err = restoreFile(old, now);
+    return err === ""
       ? "Restored from before the command."
-      : "Could not restore it; tell the user.";
+      : `Could not restore it (${err}); tell the user.`;
+  }
   return withLogLock(now, (locked) => {
     try {
       const before = fileRows(old);
@@ -431,8 +445,8 @@ const restoreLines = (old: string, now: string): string => {
       });
       replaceBytes(now, [...before, ...added].map((l) => `${l}\n`).join(""));
       return `Its lost lines were put back; lines added during the command stay.${locked ? "" : UNLOCKED}`;
-    } catch {
-      return "Could not restore its lines; tell the user.";
+    } catch (e) {
+      return `Could not restore its lines (${errMsg(e)}); tell the user.`;
     }
   });
 };
@@ -483,12 +497,13 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
     const now = `${base}/${rel}`;
     if (isFile(old)) {
       const kept = keepReplaced(snap, rel, now);
-      if (restoreFile(old, now)) {
+      const err = restoreFile(old, now);
+      if (err === "") {
         msgs.push(
           `${now}: ${why}. Restored from before the command${kept ? `; the bytes it replaced are in ${kept}` : ""}.`,
         );
         undone.push(rel);
-      } else msgs.push(`${now}: ${why}. Could not restore it; tell the user.`);
+      } else msgs.push(`${now}: ${why}. Could not restore it (${err}); tell the user.`);
     } else if (lib.setHeader(now, [["Status", "planning"]])) {
       msgs.push(`${now}: ${why}. Set to 'Status: planning'.`);
       undone.push(rel);
@@ -627,7 +642,7 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
   // approved with no verb left but the user's reopen. Its review, code-review, and stop lines stay:
   // a dropped one would grant a round or clear a stop.
   const fail =
-    "could not remove the approve and auto-reopened lines the command added for a plan undone above; tell the user.";
+    "could not remove the approve and auto-reopened lines the command added for a plan undone above";
   // Rewrites log now without the approve and auto-reopened lines the command added for the plans
   // whose line prefixes are given; runs under the log's lock.
   const dropLines = (old: string, now: string, prefixes: readonly string[]): void => {
@@ -660,8 +675,8 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
       // One rename replaces the log, or a symlink standing at its path, so no moment leaves it
       // missing.
       else replaceBytes(now, content);
-    } catch {
-      msgs.push(`${now}: ${fail}`);
+    } catch (e) {
+      msgs.push(`${now}: ${fail} (${errMsg(e)}); tell the user.`);
       return;
     }
     msgs.push(
@@ -689,14 +704,27 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
     const p = `${base}/${f}`;
     const st = stat(p);
     if (!(isLink(p) || (st?.isFile() && st.nlink > 1))) continue;
-    const tmp = `${p}.gate.${process.pid}`;
+    const tmp = `${p}.gate.${process.pid}.${Math.random().toString(36).slice(2, 10)}`;
     try {
-      copyTree(p, tmp);
-      fs.rmSync(P(p), { recursive: true, force: true });
-      fs.renameSync(P(tmp), P(p));
-    } catch {
+      const lst = lstat(p);
+      const pIsDir = lst?.isDirectory() || (lst?.isSymbolicLink() && st?.isDirectory());
+      if (pIsDir) {
+        copyTree(p, tmp);
+        fs.rmSync(P(p), { recursive: true, force: true });
+        fs.renameSync(P(tmp), P(p));
+      } else {
+        const cst = fs.statSync(P(p));
+        const bytes = fs.readFileSync(P(p));
+        fs.writeFileSync(P(tmp), bytes, { mode: cst.mode & 0o7777, flag: "wx" });
+        fs.chmodSync(P(tmp), cst.mode & 0o7777);
+        fs.utimesSync(P(tmp), cst.atime, cst.mtime);
+        fs.renameSync(P(tmp), P(p));
+      }
+    } catch (e) {
       rmrf(tmp);
-      msgs.push(`${p}: a link to a plan that could not be replaced with a copy; tell the user.`);
+      msgs.push(
+        `${p}: a link to a plan that could not be replaced with a copy (${errMsg(e)}); tell the user.`,
+      );
     }
   }
 };

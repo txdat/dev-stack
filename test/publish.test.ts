@@ -23,6 +23,7 @@ for (let i = 0; i < rest.length; i++) {
   if (k === "--draft") o.draft = true;
   else if (k === "--json") i++;
   else if (k === "--body-file") o.body = fs.readFileSync(rest[++i], "utf8");
+  else if (k.startsWith("--head=")) o.head = k.slice("--head=".length);
   else if (["--head", "--base", "--title", "--state"].includes(k)) o[k.slice(2)] = rest[++i];
   else { console.error("unsupported option: " + k); process.exit(2); }
 }
@@ -363,4 +364,11 @@ test("a stack tree publishing at once: root -> child -> grandchild, root -> sibl
   for (const [n] of stack) assert.equal(statusOf(plan(n)), "published");
   assert.equal(git(repo, "branch", "--list", "feat/*"), "");
   for (const w of [wtr, wtc, wts, wtg]) assert.ok(!fs.existsSync(w), `worktree left: ${w}`);
+});
+
+test("audit 2B regression: option-like branch name passed via --head= and --end-of-options", () => {
+  const { D, fails, sha } = newRepo("opt-branch");
+  const P1 = `${D}/pr1.spec.md`;
+  writePlan(P1, "-option-like", sha("main"));
+  fails("does not resolve", "check", P1);
 });

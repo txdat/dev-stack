@@ -27,6 +27,8 @@ export const patchOps = (patch: string, cwd: string): PatchOps | undefined => {
     return undefined;
   const writes: PatchWrite[] = [];
   const removes: string[] = [];
+  const pending = new Map<string, string>();
+  const keyOf = (f: string) => realpathM(b(f), b(cwd));
   let i = 1;
   const header = (line: string, tag: string) =>
     line.startsWith(tag) ? line.slice(tag.length).trim() : undefined;
@@ -43,17 +45,22 @@ export const patchOps = (patch: string, cwd: string): PatchOps | undefined => {
         if (!l.startsWith("+")) return undefined;
         body.push(b(l.slice(1)));
       }
-      writes.push({ file: add, content: body.length === 0 ? "" : `${body.join("\n")}\n` });
+      const content = body.length === 0 ? "" : `${body.join("\n")}\n`;
+      pending.set(keyOf(add), content);
+      writes.push({ file: add, content });
     } else if (del !== undefined) {
+      pending.delete(keyOf(del));
       removes.push(del);
     } else if (upd !== undefined) {
+      const updKey = keyOf(upd);
       const moveTo = header(lines[i] ?? "", "*** Move to: ");
       if (moveTo !== undefined) {
         i++;
         removes.push(upd);
       }
-      const raw = readBytes(realpathM(b(upd), b(cwd)));
+      const raw = pending.has(updKey) ? pending.get(updKey) : readBytes(updKey);
       if (raw === undefined) return undefined;
+      if (moveTo !== undefined) pending.delete(updKey);
       const crlf = raw.includes("\r\n");
       const current = crlf ? raw.replace(/\r\n/g, "\n") : raw;
       let eol = current.endsWith("\n");
@@ -64,6 +71,7 @@ export const patchOps = (patch: string, cwd: string): PatchOps | undefined => {
         if (!hunkHead.startsWith("@@")) return undefined;
         i++;
         const anchor = b(hunkHead.slice(2).trim());
+        let anchored = false;
         if (anchor !== "") {
           // The file's lines are bytes: an exact line first, then one trimmed of ASCII space only,
           // so a 0xA0 byte inside a UTF-8 character, such as "à", is never trimmed away.
@@ -72,6 +80,7 @@ export const patchOps = (patch: string, cwd: string): PatchOps | undefined => {
             found = fileLines.findIndex((l, k) => k >= at && trimSpace(l) === anchor);
           if (found === -1) return undefined;
           at = found + 1;
+          anchored = true;
         }
         const old: string[] = [];
         const next: string[] = [];
@@ -96,8 +105,9 @@ export const patchOps = (patch: string, cwd: string): PatchOps | undefined => {
         }
         if (old.length === 0) {
           if (current === "" && next.length > 0) eol = true;
-          fileLines.splice(fileLines.length, 0, ...next);
-          at = fileLines.length;
+          const pos = anchored ? at : fileLines.length;
+          fileLines.splice(pos, 0, ...next);
+          at = pos + next.length;
           continue;
         }
         // An end-of-file hunk matches only at the file's end, as Codex applies it; OpenCode's patch
@@ -119,7 +129,9 @@ export const patchOps = (patch: string, cwd: string): PatchOps | undefined => {
       }
       const sep = crlf ? "\r\n" : "\n";
       const out = fileLines.length === 0 ? "" : fileLines.join(sep) + (eol ? sep : "");
-      writes.push({ file: moveTo ?? upd, content: out });
+      const target = moveTo ?? upd;
+      pending.set(keyOf(target), out);
+      writes.push({ file: target, content: out });
     } else if (line.trim() !== "") return undefined;
   }
   return { writes, removes };

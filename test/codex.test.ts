@@ -660,3 +660,33 @@ test("patchBlock guards symlinked docs/plans deletes/unmodelable patches and res
     "*** Begin Patch\n*** Update File: docs/plans/13_sym/pr1.spec.md\n@@\n-nonexistent\n+x\n*** End Patch\n";
   assert.match(denied(pre(dir, "apply_patch", badSym)) ?? "", /could not be checked/);
 });
+
+test("PreToolUse and PostToolUse propagate Bash workdir to gateCheck", () => {
+  const outer = repo(tmp("dev-codex-wd-outer"));
+  const inner = repo(tmp("dev-codex-wd-inner"));
+  const spec = path.join(inner, "docs/plans/1_wd/pr1.spec.md");
+  const before = planText({ Status: "approved", Base: "main", Branch: "p1", PR: "none" });
+  write(spec, before);
+
+  const id = `wd-${++calls}`;
+  const command = `sed -i 's/^Status: approved/Status: planning/' ${spec}`;
+  const preOut = runHook({
+    ...base(outer),
+    hook_event_name: "PreToolUse",
+    tool_name: "Bash",
+    tool_use_id: id,
+    tool_input: { command, workdir: inner },
+  });
+  assert.equal(denied(preOut), undefined);
+  exec(["bash", "-c", command], { cwd: inner });
+  const postOut = runHook({
+    ...base(outer),
+    hook_event_name: "PostToolUse",
+    tool_name: "Bash",
+    tool_use_id: id,
+    tool_input: { command, workdir: inner },
+  });
+  assert.equal(postOut?.["decision"], "block");
+  assert.match(String(postOut?.["reason"]), /never returns below approved/);
+  assert.equal(read(spec), before);
+});

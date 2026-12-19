@@ -108,7 +108,7 @@ class Publish {
   }
 
   revParse(ref: string): string | undefined {
-    const r = this.git(["rev-parse", "--verify", "--quiet", ref]);
+    const r = this.git(["rev-parse", "--verify", "--quiet", "--end-of-options", ref]);
     return r.code === 0 ? stripNewlines(r.stdout) : undefined;
   }
 
@@ -143,8 +143,7 @@ class Publish {
         "gh",
         "pr",
         "list",
-        "--head",
-        branch,
+        `--head=${branch}`,
         "--state",
         state,
         "--json",

@@ -131,7 +131,7 @@ export const devWorktree: Command = (ctx) => {
     }
     const MAIN = mainRoot(ctx.cwd, ctx.env, o);
     const lib = new PlanLib(MAIN, ctx);
-    const SCRATCH = `${lib.worktreesRoot}/scratch`;
+    const SCRATCH = realpathM(`${lib.worktreesRoot}/scratch`, ctx.cwd);
     const env = ctx.env;
     const abs = (p: string): string => (p.startsWith("/") ? p : `${ctx.cwd}/${p}`);
 
@@ -261,7 +261,7 @@ export const devWorktree: Command = (ctx) => {
           }).code !== 0
         )
           fail(`Parent does not resolve: ${parent}`);
-        const dest = lib.worktreePath(slug);
+        const dest = realpathM(lib.worktreePath(slug), ctx.cwd);
         if (`${dest}/`.startsWith(`${MAIN}/`))
           fail("Worktrees must be outside the main working tree.");
         if (exists(dest) || isLink(dest)) fail(`Destination already exists: ${dest}`);
@@ -350,8 +350,21 @@ export const devWorktree: Command = (ctx) => {
             );
           }
         }
-        for (const e of links) fs.unlinkSync(P(`${wt}/${e}`));
-        sh(o, ["git", "-C", MAIN, "worktree", "remove", wt], { env, stdout: "err" });
+        const unlinked: string[] = [];
+        try {
+          for (const e of links) {
+            fs.unlinkSync(P(`${wt}/${e}`));
+            unlinked.push(e);
+          }
+          sh(o, ["git", "-C", MAIN, "worktree", "remove", wt], { env, stdout: "err" });
+        } catch (e) {
+          for (const link of unlinked)
+            try {
+              if (isDir(`${MAIN}/${link}`) && !exists(`${wt}/${link}`) && !isLink(`${wt}/${link}`))
+                fs.symlinkSync(P(`${MAIN}/${link}`), P(`${wt}/${link}`));
+            } catch {}
+          throw e;
+        }
         // Delete the branch only when a fresh fetch shows origin at the same tip, so no unpushed
         // commit is lost. A failed fetch keeps it rather than trusting a stale tracking ref.
         const fetched = git(
@@ -419,7 +432,7 @@ export const devWorktree: Command = (ctx) => {
           if (!isFile(abs(p))) fail(`Patch does not exist: ${p}`);
           return realpathM(p, ctx.cwd);
         });
-        const dest = `${SCRATCH}/${basename(MAIN)}-${name}`;
+        const dest = realpathM(`${SCRATCH}/${basename(MAIN)}-${name}`, ctx.cwd);
         if (`${dest}/`.startsWith(`${MAIN}/`))
           fail("Scratch worktrees must be outside the main working tree.");
         if (exists(dest) || isLink(dest)) fail(`Scratch worktree already exists: ${dest}`);

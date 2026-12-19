@@ -139,7 +139,15 @@ export const lockLog = (log: string): (() => void) | undefined => {
         fs.renameSync(P(lock), P(aside));
         if (Math.abs(Date.now() - fs.lstatSync(P(aside)).mtimeMs) > LOCK_STALE_MS)
           fs.rmSync(P(aside), { recursive: true, force: true });
-        else fs.renameSync(P(aside), P(lock));
+        else {
+          try {
+            fs.linkSync(P(aside), P(lock));
+          } catch (le) {
+            if ((le as NodeJS.ErrnoException).code !== "EEXIST") throw le;
+          } finally {
+            fs.rmSync(P(aside), { force: true });
+          }
+        }
       }
     } catch {}
     if (Date.now() >= deadline) return undefined;
@@ -246,6 +254,8 @@ export class PlanLib {
 
   /** The caller's environment, which git runs under. */
   readonly env: Env;
+  /** The reason from the last failed write or git hash-object call; "" after a success. */
+  lastError = "";
 
   /**
    * The plans of `repoRoot`, as the caller at `ctx` sees them, all byte strings: HOME, and
@@ -428,7 +438,9 @@ export class PlanLib {
     });
     try {
       replaceBytes(plan, out);
-    } catch {
+      this.lastError = "";
+    } catch (e) {
+      this.lastError = e instanceof Error ? e.message : String(e);
       return false;
     }
     // The cache keeps what was read before the change, as dev-plan-lib.sh's does.
@@ -455,7 +467,7 @@ export class PlanLib {
   status(plan: string): string {
     const s = this.fieldOr(plan, "Status");
     if (s !== "reviewed") return s;
-    return /^[0-9a-f]{7,40}$/.test(this.fieldOr(plan, "Tip"))
+    return /^[0-9a-f]{7,64}$/.test(this.fieldOr(plan, "Tip"))
       ? "reviewed"
       : "reviewed without its SHA";
   }
@@ -653,7 +665,12 @@ export class PlanLib {
   /** git hash-object of a byte string; "" when git fails. */
   hashObject(text: string): string {
     const r = git(["hash-object", "--stdin"], { cwd: this.repoRoot, env: this.env, input: text });
-    return r.code === 0 ? stripNewlines(r.stdout) : "";
+    if (r.code === 0) {
+      this.lastError = "";
+      return stripNewlines(r.stdout);
+    }
+    this.lastError = stripNewlines(r.stderr) || `git hash-object exited ${r.code}`;
+    return "";
   }
 
   /** A hash of plan's spec and the specs below it; undefined on a missing plan, bad line, or git error. */

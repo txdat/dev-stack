@@ -863,3 +863,61 @@ test("hooks.json runs agy-hook.js under the shipped invocation", () => {
   assert.ok(commands.length > 0);
   for (const c of commands) assert.equal(c, `${RUN} ./bin/agy-hook.js`);
 });
+
+test("PostToolUse propagates args.Cwd and keeps distinct conversationIds on separate notice files", () => {
+  const outer = repo(tmp("dev-agy-cwd-outer"));
+  const inner = repo(tmp("dev-agy-cwd-inner"));
+  const spec = path.join(inner, "docs/plans/1_cwd/pr1.spec.md");
+  const before = planText({ Status: "approved", Base: "main", Branch: "p1", PR: "none" });
+  write(spec, before);
+
+  // Conversation "a/b" triggers a post-check restore in `inner` via args.Cwd while payload cwd is `outer`.
+  const command = `sed -i 's/^Status: approved/Status: planning/' ${spec}`;
+  runHook({
+    hookEventName: "PreToolUse",
+    cwd: outer,
+    conversationId: "a/b",
+    toolCall: { id: "cw1", name: "run_command", args: { CommandLine: command, Cwd: inner } },
+  });
+  exec(["bash", "-c", command], { cwd: inner });
+  runHook({
+    hookEventName: "PostToolUse",
+    cwd: outer,
+    conversationId: "a/b",
+    toolCall: { id: "cw1", name: "run_command", args: { CommandLine: command, Cwd: inner } },
+  });
+  assert.equal(read(spec), before);
+
+  // Draining "a:b" must NOT consume "a/b"'s notice.
+  const other = runHook({ hookEventName: "PostInvocation", cwd: outer, conversationId: "a:b" });
+  assert.deepEqual(other, {});
+  const mine = runHook({ hookEventName: "PostInvocation", cwd: outer, conversationId: "a/b" });
+  const steps = mine["injectSteps"] as Array<{ systemMessage?: { systemMessage?: string } }>;
+  assert.equal(steps?.length, 1);
+  assert.match(steps[0]?.systemMessage?.systemMessage ?? "", /never returns below approved/);
+});
+
+test("PreToolUse expands leading ~/ against HOME on write_file Append: true", () => {
+  const fakeHome = tmp("dev-agy-home");
+  const dir = repo(path.join(fakeHome, "proj"));
+  const rb = path.join(dir, "docs/runbook/1_db/runbook.md");
+  write(rb, "# Move\nStatus: approved\nSpec: abc\nIssue: none\n\n## Phases\nPH-1 — copy\n");
+  const out = runHook(
+    {
+      hookEventName: "PreToolUse",
+      cwd: dir,
+      toolCall: {
+        id: "tilde1",
+        name: "write_file",
+        args: {
+          Path: "~/proj/docs/runbook/1_db/runbook.md",
+          Content: "PH-2 — drop\n",
+          Append: true,
+        },
+      },
+    },
+    { env: { ...process.env, HOME: fakeHome } },
+  );
+  assert.equal(out["decision"], "deny");
+  assert.match(String(out["reason"]), /frozen/);
+});

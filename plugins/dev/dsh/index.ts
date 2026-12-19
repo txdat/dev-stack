@@ -196,7 +196,7 @@ const gateMutator = (ctx: DshContext, exec: ToolExecution): PreToolDecision | un
   }
   const verdict = check(toolCall(tool, exec.arguments, exec.callId), cwd);
   if (verdict !== undefined && "block" in verdict)
-    return { kind: "deny", reason: `[dev] ${verdict.block}` };
+    return { kind: "deny", reason: `[dev] ${utf8(verdict.block)}` };
   if (verdict !== undefined && "error" in verdict)
     agent.inject(note(`[dev] the record guard failed, ${tool} ran unguarded: ${verdict.error}`));
   return undefined;
@@ -318,7 +318,7 @@ export function apply(ctx: DshContext): void {
     }
     if (!("postBlock" in verdict)) return decision;
     // The report joins the call's own output, so the model learns what was restored.
-    const report = { type: "text" as const, text: `[dev] ${verdict.postBlock}` };
+    const report = { type: "text" as const, text: `[dev] ${utf8(verdict.postBlock)}` };
     return { kind: "accept", content: [...(result.content ?? []), report] };
   });
 }

@@ -63,6 +63,19 @@ test("replaceBytes: keeps the mode, follows no link, and leaves the file on fail
     assert.throws(() => replaceBytes(`${dir}/d`, "x"));
     assert.ok(fs.statSync(`${dir}/d`).isDirectory());
     assert.deepEqual(fs.readdirSync(dir).sort(), ["d", "f", "fresh", "link"]);
+
+    // An EEXIST collision on the temp file leaves the existing temp file untouched.
+    const realRandom = Math.random;
+    Math.random = () => 0.123456789;
+    try {
+      const collide = `${dir}/collide`;
+      const tmpName = `${collide}.${process.pid}.${Math.random().toString(36).slice(2, 8)}`;
+      fs.writeFileSync(tmpName, "other-writer");
+      assert.throws(() => replaceBytes(collide, "mine"));
+      assert.equal(fs.readFileSync(tmpName, "utf8"), "other-writer");
+    } finally {
+      Math.random = realRandom;
+    }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

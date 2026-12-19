@@ -64,9 +64,11 @@ export const parseDoc = (text: string, kind: DocKind): Doc => {
   let specRow = -1;
   let fenced = false;
   let inPre = false;
+  let inComment = false;
   const seen = new Map<string, number>();
   const dupes: string[] = [];
   for (const [i, row] of rows.entries()) {
+    let line = row;
     if (kind === "runbook") {
       if (/^[ \t\n\v\f\r]*(```|~~~)/.test(row)) {
         fenced = !fenced;
@@ -75,19 +77,38 @@ export const parseDoc = (text: string, kind: DocKind): Doc => {
       if (fenced) continue;
       if (row.startsWith("## ")) break;
     } else {
-      if (/<h2[ >]/i.test(row)) break;
-      const open = /<pre(?:[ \t>]|$)/i.test(row);
-      const close = /<\/pre>/i.test(row);
-      if (!inPre) {
-        if (open && !close) inPre = true;
-        continue;
+      let scan = row;
+      while (inComment) {
+        const end = scan.indexOf("-->");
+        if (end < 0) {
+          scan = "";
+          break;
+        }
+        scan = scan.slice(end + 3);
+        inComment = false;
       }
-      if (close) {
+      scan = scan.replace(/<!--[\s\S]*?-->/g, "");
+      const start = scan.indexOf("<!--");
+      if (start >= 0) {
+        scan = scan.slice(0, start);
+        inComment = true;
+      }
+      if (/<h2[ >]/i.test(scan)) break;
+      if (!inPre) {
+        const openMatch = /<pre(?:[ \t\n\v\f\r][^>]*)?>/i.exec(scan);
+        if (!openMatch) continue;
+        line = scan.slice(openMatch.index + openMatch[0].length);
+        inPre = true;
+      } else {
+        line = scan;
+      }
+      const closeIdx = line.search(/<\/pre>/i);
+      if (closeIdx >= 0) {
+        line = line.slice(0, closeIdx);
         inPre = false;
-        continue;
       }
     }
-    const m = /^([A-Z][A-Za-z ]*):[ \t]*(.*?)[ \t]*\r?$/.exec(row);
+    const m = /^([A-Z][A-Za-z ]*):[ \t]*(.*?)[ \t]*\r?$/.exec(line);
     if (!m?.[1]) continue;
     const at = seen.get(m[1]);
     if (at !== undefined) {
@@ -106,11 +127,16 @@ export const parseDoc = (text: string, kind: DocKind): Doc => {
   return { status, spec, isDoc, dupes, body, statusRow, specRow, rows };
 };
 
-/** git hash-object of a document's body; "" when git fails. */
-export const docHash = (doc: Doc, cwd: string, env: Env): string => {
+/** git hash-object of a document's body, with stderr/exit detail on failure. */
+export const docHashResult = (doc: Doc, cwd: string, env: Env): { hash: string; error: string } => {
   const r = git(["hash-object", "--stdin"], { cwd, env, input: doc.body });
-  return r.code === 0 ? stripNewlines(r.stdout) : "";
+  if (r.code === 0) return { hash: stripNewlines(r.stdout), error: "" };
+  return { hash: "", error: stripNewlines(r.stderr) || `git hash-object exited ${r.code}` };
 };
+
+/** git hash-object of a document's body; "" when git fails. */
+export const docHash = (doc: Doc, cwd: string, env: Env): string =>
+  docHashResult(doc, cwd, env).hash;
 
 /** The document's text with its Status and Spec values replaced, keeping each line's ending. */
 export const withHeader = (doc: Doc, status: string, spec: string): string => {

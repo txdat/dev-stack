@@ -91,7 +91,9 @@ test("configPath: config files of common ecosystems count, code and lockfiles do
     "go.sum",
     "requirements.txt",
     "package-lock.json",
+    "PACKAGE-LOCK.JSON",
     "web/pnpm-lock.yaml",
+    "web/pnpm-lock.YAML",
     "npm-shrinkwrap.json",
     "src/App/packages.lock.json",
     // Code named like an env or container file.

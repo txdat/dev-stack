@@ -504,3 +504,58 @@ test("ungated skill loads reset phase continuation, and a new user message clear
   assert.equal(wrongStatus.kind, "deny");
   assert.match(wrongStatus.reason ?? "", /already approved/);
 });
+
+test("tools/pre-execute and tools/post-execute decode UTF-8 in block/postBlock messages", async () => {
+  const dir = repo(path.join(tmp("dev-dsh-utf8"), "café"));
+  const stackDir = path.join(dir, "docs/plans/1_test");
+  const spec = path.join(stackDir, "pr1.spec.md");
+  const before = planFixture({
+    Status: "approved",
+    Base: "main",
+    Branch: "p1",
+    PR: "none",
+  });
+  write(spec, before);
+
+  const { ctx, handlers } = host(dir);
+  apply(ctx);
+  const a = agent();
+  const preExecute = listener(handlers, "tools/pre-execute");
+  const postExecute = listener(handlers, "tools/post-execute");
+
+  const denied = (await preExecute(
+    {
+      name: "edit",
+      callId: "u1",
+      arguments: {
+        file_path: spec,
+        old_string: "Status: approved",
+        new_string: "Status: planning",
+      },
+      agent: a,
+    },
+    async () => ({ kind: "allow" }),
+  )) as { kind: string; reason?: string };
+  assert.equal(denied.kind, "deny");
+  assert.ok(denied.reason?.includes("café"), `expected UTF-8 path in: ${denied.reason}`);
+  assert.ok(!denied.reason?.includes("cafÃ©"), `found mojibake in: ${denied.reason}`);
+
+  // Also check post-execute restores and decodes UTF-8 path.
+  const cmd = `sed -i 's/^Status: approved/Status: planning/' '${spec}'`;
+  assert.deepEqual(
+    await preExecute(
+      { name: "bash", callId: "u2", arguments: { command: cmd }, agent: a },
+      async () => ({ kind: "allow" }),
+    ),
+    { kind: "allow" },
+  );
+  fs.writeFileSync(spec, before.replace("Status: approved", "Status: planning"));
+  const post = (await postExecute(
+    { name: "bash", callId: "u2", arguments: { command: cmd }, agent: a },
+    { isError: false, content: [] },
+    async () => ({ kind: "accept", content: [] }),
+  )) as { kind: string; content?: Array<{ type: string; text: string }> };
+  const report = post.content?.[0]?.text ?? "";
+  assert.ok(report.includes("café"), `expected UTF-8 path in: ${report}`);
+  assert.ok(!report.includes("cafÃ©"), `found mojibake in: ${report}`);
+});
