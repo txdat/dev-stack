@@ -7,7 +7,7 @@ import { syncBuiltinESMExports } from "node:module";
 import * as path from "node:path";
 import { test } from "node:test";
 import { b, utf8 } from "../plugins/dev/core/bytes.ts";
-import { PlanLib, withLogLock } from "../plugins/dev/core/plan-lib.ts";
+import { PlanLib, planMentions, withLogLock } from "../plugins/dev/core/plan-lib.ts";
 import { devStack } from "../plugins/dev/core/stack.ts";
 import { mdView, tabView, treeView } from "../plugins/dev/core/stack-view.ts";
 import { design, type Env, gate, git, read, repo, run, tmp, write } from "./helpers.ts";
@@ -1269,5 +1269,32 @@ test("unstack keeps a fenced Stacks On example; descendants list each entry once
   assert.equal(
     withLogLock(b(`${missing}/log`), (locked) => locked),
     false,
+  );
+});
+
+test("planMentions keeps UTF-8 paths containing bytes 0xE2/0x94/0x82 and still splits on │", () => {
+  const paths = [
+    "/home/user/a—b/docs/plans/1_x/pr1.spec.md",
+    "/home/user/五/docs/plans/1_x/pr2.spec.md",
+    "/home/user/も/docs/plans/1_x/pr3.spec.md",
+    "/home/user/a…b/docs/plans/1_x/pr4.spec.md",
+    "/home/user/a’b/docs/plans/1_x/pr5.spec.md",
+  ];
+  for (const p of paths) {
+    assert.deepEqual(
+      planMentions(b(`review ${p}`)).map((m) => utf8(m.path)),
+      [p],
+      p,
+    );
+  }
+  assert.deepEqual(
+    planMentions(b("│@docs/plans/1_x/pr1.spec.md│ /tmp/a—b/pr2.spec.md")).map((m) => ({
+      path: utf8(m.path),
+      at: m.at,
+    })),
+    [
+      { path: "docs/plans/1_x/pr1.spec.md", at: true },
+      { path: "/tmp/a—b/pr2.spec.md", at: false },
+    ],
   );
 });

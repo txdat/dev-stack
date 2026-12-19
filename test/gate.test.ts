@@ -3227,3 +3227,71 @@ test("audit 1A regressions: frozen approved restore, anchored LOG_VERBS, and she
     "cross-segment sed --in-place passes",
   );
 });
+
+test("audit S0 regressions: log suffix rewrite, cleared/reopened loss, frozen Spec edit, symlinked runbook & patch decoy", () => {
+  const sd = `${repo}/docs/plans/50_s0`;
+  const p = `${sd}/pr1.spec.md`;
+  const log = `${sd}/log`;
+  writePlan(p, "planning", VALID, "feature", "#50");
+  run(devStack, ["review", p, "ready"], { cwd: repo, env: ENV });
+  const specHash = /Spec: ([0-9a-f]+)/.exec(read(p))?.[1] ?? "";
+  assert.notEqual(specHash, "");
+  write(p, read(p).replace("Status: ready", "Status: approved"));
+
+  // Frozen plan: Edit and Bash must both reject/restore Spec: tampering.
+  blocks(
+    gate(
+      {
+        hook_event_name: "PreToolUse",
+        tool_name: "Edit",
+        tool_input: { file_path: p, old_string: `Spec: ${specHash}`, new_string: "Spec: -" },
+      },
+      { cwd: repo, env: ENV },
+    ),
+    "frozen",
+    "Edit cannot tamper Spec: on an approved plan",
+  );
+  const specSnap = openCall(`sed -i 's/^Spec: .*/Spec: -/' ${p}`);
+  blocks(specSnap.finish(), "its spec changed", "Bash cannot tamper Spec: on an approved plan");
+  assert.ok(read(p).includes(`Spec: ${specHash}`), "Spec: restored");
+
+  // In-place rewrite of code-review needs-changes -> pass must be caught and restored.
+  const sha = "a".repeat(40);
+  write(log, `pr1: code-review needs-changes (1/3) at ${sha}\npr1: cleared\npr1: reopened\n`);
+  const rewriteCall = openCall(`sed -i 's/needs-changes/pass/' ${sd}/$(printf lo)g`);
+  blocks(rewriteCall.finish(), "lost a line", "in-place log suffix rewrite is caught");
+  assert.ok(read(log).includes(`pr1: code-review needs-changes (1/3) at ${sha}`));
+
+  // Deleting cleared or reopened lines must be caught and restored.
+  const dropCleared = openCall(`sed -i '/cleared/d' ${sd}/$(printf lo)g`);
+  blocks(dropCleared.finish(), "lost a line", "deleting cleared is caught");
+  assert.ok(read(log).includes("pr1: cleared"));
+
+  const dropReopened = openCall(`sed -i '/reopened/d' ${sd}/$(printf lo)g`);
+  blocks(dropReopened.finish(), "lost a line", "deleting reopened is caught");
+  assert.ok(read(log).includes("pr1: reopened"));
+
+  // Symlinked runbook outside docs/runbook must still be guarded by record-guard.
+  const outsideRb = `${tmp("audit-s0-rb")}/outside-runbook.md`;
+  write(outsideRb, "# RB\nStatus: approved\nSpec: abcdef0\nIssue: #1\n\n## Phases\nBody.\n");
+  fs.mkdirSync(`${repo}/docs/runbook/1_sym`, { recursive: true });
+  const symRb = `${repo}/docs/runbook/1_sym/runbook.md`;
+  fs.symlinkSync(outsideRb, symRb);
+  blocks(
+    gate(
+      {
+        hook_event_name: "PreToolUse",
+        tool_name: "Write",
+        tool_input: {
+          file_path: symRb,
+          content: "# RB\nStatus: approved\nSpec: abcdef0\nIssue: #1\n\n## Phases\nChanged.\n",
+        },
+      },
+      { cwd: repo, env: ENV },
+    ),
+    "frozen",
+    "Write through symlinked docs/runbook/1_sym/runbook.md is blocked",
+  );
+  fs.rmSync(sd, { recursive: true, force: true });
+  fs.rmSync(`${repo}/docs/runbook/1_sym`, { recursive: true, force: true });
+});

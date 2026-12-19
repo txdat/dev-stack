@@ -56,6 +56,34 @@ test("bin/agy-hook.ts: a phase gate that fails denies the call", () => {
   assert.equal(phase.code, 0, phase.all);
   assert.match(phase.out, /"deny"/);
   assert.match(phase.out, /failed \(boom\)/);
+
+  // A throw inside shellSkillRead while mapping run_command must also fail closed (deny).
+  const resolveThrows = path.join(CWD, "resolve-throws.mjs");
+  write(
+    resolveThrows,
+    'import path from "node:path";\n' +
+      'import { syncBuiltinESMExports } from "node:module";\n' +
+      "const orig = path.resolve;\n" +
+      'path.resolve = (...a) => { if (a.some((s) => String(s).includes("BOOM_SKILL"))) throw new Error("resolve-boom"); return orig(...a); };\n' +
+      "syncBuiltinESMExports();\n",
+  );
+  const shellCrash = exec(
+    [...NODE, "--import", resolveThrows, path.join(PLUGIN, "bin/agy-hook.ts")],
+    {
+      cwd: CWD,
+      env: { ...process.env, PLUGIN_ROOT: PLUGIN },
+      input: JSON.stringify({
+        ...base,
+        toolCall: {
+          name: "run_command",
+          args: { CommandLine: "cat BOOM_SKILL/SKILL.md" },
+        },
+      }),
+    },
+  );
+  assert.equal(shellCrash.code, 0, shellCrash.all);
+  assert.match(shellCrash.out, /"deny"/);
+  assert.match(shellCrash.out, /failed \(resolve-boom\)/);
 });
 
 test("bin/codex-hook.ts: a phase gate that fails denies the call", () => {

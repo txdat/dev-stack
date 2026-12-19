@@ -46,10 +46,7 @@ export const isProtectedBranch = (branch: string): boolean => {
 export const PLAN_REL_RE = /^[0-9]+_[a-z0-9-]+\/pr[1-9][0-9]*\.spec\.md$/;
 
 /** Stop characters around a plan mention: whitespace and the punctuation messages put around it. */
-const MENTION_RE = new RegExp(
-  `[^\\][ \\t\\n\\v\\f\\r@\`"'()<>{}|${b("│")}*,;:!?]*pr[0-9]+\\.spec\\.md`,
-  "g",
-);
+const MENTION_RE = /[^\][ \t\n\v\f\r@`"'()<>{}|*,;:!?]*pr[0-9]+\.spec\.md/g;
 
 /** A plan mention: its path text, and whether a prompt wrote it as a `@` file mention. */
 export type PlanMention = { path: string; at: boolean };
@@ -60,11 +57,13 @@ const atBoundary = (line: string, at: number) => !/[A-Za-z0-9._-]/.test(line[at 
 /** Every pr<N>.spec.md mention in `text`, in order (text is a byte string). */
 export const planMentions = (text: string): PlanMention[] => {
   const out: PlanMention[] = [];
+  const bar = b("│");
   for (const line of text.split("\n"))
-    for (const m of line.matchAll(MENTION_RE)) {
-      const start = m.index ?? 0;
-      out.push({ path: m[0], at: line[start - 1] === "@" && atBoundary(line, start - 1) });
-    }
+    for (const part of line.split(bar))
+      for (const m of part.matchAll(MENTION_RE)) {
+        const start = m.index ?? 0;
+        out.push({ path: m[0], at: part[start - 1] === "@" && atBoundary(part, start - 1) });
+      }
   return out;
 };
 

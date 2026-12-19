@@ -52,7 +52,7 @@ export const patchOps = (patch: string, cwd: string): PatchOps | undefined => {
         i++;
         removes.push(upd);
       }
-      const raw = readBytes(b(path.resolve(cwd, upd)));
+      const raw = readBytes(realpathM(b(upd), b(cwd)));
       if (raw === undefined) return undefined;
       const crlf = raw.includes("\r\n");
       const current = crlf ? raw.replace(/\r\n/g, "\n") : raw;
@@ -131,9 +131,12 @@ const patchFiles = (patch: string): string[] =>
     (m[1] ?? "").trim(),
   );
 
-/** Whether `file`, resolved from `cwd` through symlinks, is under a guarded directory family. */
-const guarded = (file: string, cwd: string): boolean =>
-  GUARDED_PATH.test(realpathM(b(file), b(cwd)).replace(/\\/g, "/"));
+/** Whether `file`, resolved from `cwd` lexically or through symlinks, is under a guarded directory family. */
+const guarded = (file: string, cwd: string): boolean => {
+  const real = realpathM(b(file), b(cwd)).replace(/\\/g, "/");
+  const lexical = path.posix.resolve(b(cwd), b(file)).replace(/\\/g, "/");
+  return GUARDED_PATH.test(real) || GUARDED_PATH.test(lexical);
+};
 
 /**
  * The record guard's refusal of a patch call named `tool`, such as `apply_patch`; undefined to

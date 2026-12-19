@@ -38,6 +38,7 @@ import {
   failedClosed,
   gateCtx,
   gatedPhase,
+  plansIn,
   planText,
   serialDeny,
   toolCall,
@@ -119,7 +120,10 @@ const observe = (session: Session, event: SessionEvent): void => {
   const state = seenOf(session);
   if (event.type === "user/message") {
     const text = promptText(event.data as Message);
-    if (text !== "") state.user = text;
+    if (text !== "") {
+      state.user = text;
+      state.assistant = "";
+    }
     return;
   }
   if (event.type !== "assistant/message") return;
@@ -132,6 +136,12 @@ const observe = (session: Session, event: SessionEvent): void => {
 const refusal = (what: string, why: string): string =>
   `[dev] ${what} was not entered: ${why}\n\nThe dev plugin's phase gate refused it. Tell the user and stop; do not work around it.`;
 
+/** The slug of a skill registered by this plugin (`dev-<slug>`); "" for any other skill. */
+const pluginSkill = (name: string): string => {
+  const slug = name.startsWith(SKILL_PREFIX) ? name.slice(SKILL_PREFIX.length) : "";
+  return slug !== "" && fs.existsSync(path.join(ROOT, "skills", slug, "SKILL.md")) ? slug : "";
+};
+
 /** A gated phase entered by the model, gated before the skill loads. */
 const gateSkill = (ctx: DshContext, exec: ToolExecution): PreToolDecision | undefined => {
   const args = exec.arguments;
@@ -139,7 +149,14 @@ const gateSkill = (ctx: DshContext, exec: ToolExecution): PreToolDecision | unde
   const name = (args as Record<string, unknown>)["name"];
   if (typeof name !== "string") return undefined;
   const phase = gatedPhase(name);
-  if (phase === "") return undefined;
+  if (phase === "") {
+    const slug = pluginSkill(name);
+    if (slug !== "" && exec.agent !== undefined) {
+      const state = seenOf(exec.agent.session);
+      state.phase = { skill: slug, plans: plansIn(planText(state.assistant, state.user)) };
+    }
+    return undefined;
+  }
   const agent = exec.agent;
   // Without the agent there is no session to read the plan or directory from: the load blocks.
   if (agent === undefined)
@@ -190,15 +207,24 @@ const gateMutator = (ctx: DshContext, exec: ToolExecution): PreToolDecision | un
  * than load it ungated.
  */
 const typedGate = (ctx: DshContext, messages: readonly Message[], agent: Session): string => {
+  const state = seenOf(agent);
   for (const message of messages) {
     const text = messageText(message);
     const phase = typedPhase(text);
-    if (phase === "") continue;
+    if (phase === "") {
+      const m = /^[ \t\n\v\f\r]*\/dev-([a-z0-9-]+)(?=[ \t\n\v\f\r]|$)/i.exec(text);
+      const slug = m?.[1] ? pluginSkill(`${SKILL_PREFIX}${m[1].toLowerCase()}`) : "";
+      if (slug !== "") state.phase = { skill: slug, plans: plansIn(text) };
+      continue;
+    }
     const verdict = check(
       { hook_event_name: "UserPromptSubmit", prompt: text },
       ctx.workingDirectory.get(agent),
     );
-    if (verdict === undefined) continue;
+    if (verdict === undefined) {
+      state.phase = { skill: phase, plans: plansIn(text) };
+      continue;
+    }
     const why =
       "block" in verdict
         ? utf8(verdict.block)
@@ -253,7 +279,10 @@ export function apply(ctx: DshContext): void {
     const state = seenOf(agent.session);
     for (const message of messages) {
       const text = promptText(message);
-      if (text !== "") state.user = text;
+      if (text !== "") {
+        state.user = text;
+        state.assistant = "";
+      }
     }
     const decision = await next();
     if (decision.kind !== "enter") return decision;

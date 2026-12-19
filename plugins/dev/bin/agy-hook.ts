@@ -122,6 +122,9 @@ const jsonText = (v: Json | undefined): string | undefined =>
 /** A shell command that reaches a gated phase's skill in a form the gate cannot resolve. */
 class UnresolvedRead extends Error {}
 
+/** Thrown when mapping a shell skill read fails, so the phase gate fails closed. */
+class PhaseGateError extends Error {}
+
 /**
  * The Skill call a read of skill `slug` stands for, its text the model's latest message when that
  * names a plan, else the user's latest input.
@@ -162,14 +165,25 @@ const toHookInput = (raw: HookInput, event: string): HookInput | undefined => {
     if (event === "PreToolUse") {
       // A shell read of a phase's SKILL.md loads it as read_file does, so it is gated the same way.
       const cwd = jsonText(raw["cwd"]) || process.cwd();
-      const read = shellSkillRead(command, {
-        cwd: path.resolve(cwd, jsonText(member(args, "Cwd")) ?? ""),
-        roots: [pluginRoot(process.env)],
-        home: process.env["HOME"] ?? "",
-      });
+      let read: ReturnType<typeof shellSkillRead>;
+      try {
+        read = shellSkillRead(command, {
+          cwd: path.resolve(cwd, jsonText(member(args, "Cwd")) ?? ""),
+          roots: [pluginRoot(process.env)],
+          home: process.env["HOME"] ?? "",
+        });
+      } catch (e) {
+        throw new PhaseGateError(e instanceof Error ? e.message : String(e));
+      }
       if (read !== undefined && "unresolved" in read)
         throw new UnresolvedRead(unresolvedReadBlock(read.unresolved, pluginRoot(process.env)));
-      if (read !== undefined) return skillCall(base, raw, call, read.slug);
+      if (read !== undefined) {
+        try {
+          return skillCall(base, raw, call, read.slug);
+        } catch (e) {
+          throw new PhaseGateError(e instanceof Error ? e.message : String(e));
+        }
+      }
     }
     return { ...base, tool_name: "Bash", tool_input: { command } };
   }
@@ -342,6 +356,13 @@ const run = (raw: HookInput): void => {
   } catch (e) {
     if (e instanceof UnresolvedRead) {
       writeJson({ decision: "deny", reason: e.message });
+      return;
+    }
+    if (e instanceof PhaseGateError) {
+      writeJson({
+        decision: "deny",
+        reason: `agy-hook.js failed (${e.message}) before reaching a verdict; this blocks rather than passing.`,
+      });
       return;
     }
     const why = e instanceof Error ? e.message : String(e);

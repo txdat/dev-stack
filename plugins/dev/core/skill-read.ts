@@ -19,7 +19,7 @@ import { asciiLower } from "./bytes.ts";
 import { gateCheck, gateIndexed, isPhaseCall } from "./gate-check.ts";
 import { type GateCtx, type HookInput, member, str } from "./hook-input.ts";
 import { PlanLib, planMentions } from "./plan-lib.ts";
-import { P } from "./sys.ts";
+import { isDir, isFile, P } from "./sys.ts";
 import { tryMainRoot } from "./utils.ts";
 
 /** The skill slug if `filePath` names a skill's SKILL.md (`…/skills/<slug>/SKILL.md`); "" for none. */
@@ -63,8 +63,8 @@ const hasRunnablePlan = (skill: string, ctx: GateCtx): boolean => {
   const lib = new PlanLib(root, ctx);
   const indexed = new Set<string>();
   for (const stack of stacks) {
-    if (!stack.isDirectory()) continue;
     const stackDir = path.join(plansDir, stack.name);
+    if (!isDir(stackDir)) continue;
     let entries: fs.Dirent[];
     try {
       entries = fs.readdirSync(P(stackDir), { withFileTypes: true, encoding: "latin1" });
@@ -72,8 +72,9 @@ const hasRunnablePlan = (skill: string, ctx: GateCtx): boolean => {
       continue;
     }
     for (const entry of entries) {
-      if (!entry.isFile() || !/^pr[1-9][0-9]*\.spec\.md$/.test(entry.name)) continue;
+      if (!/^pr[1-9][0-9]*\.spec\.md$/.test(entry.name)) continue;
       const planPath = path.join(stackDir, entry.name);
+      if (!isFile(planPath)) continue;
       const status = lib.status(planPath);
       if (!allowedStatuses.includes(status)) continue;
       if (!indexed.has(stackDir)) {
@@ -152,6 +153,133 @@ const gatedDir = (target: string, roots: readonly string[]): string => {
   return "";
 };
 
+/** Strips unquoted `#...` shell comments while keeping `#` inside quotes or words intact. */
+const stripShellComments = (command: string): string => {
+  let out = "";
+  let quote = "";
+  let atWordStart = true;
+  for (let i = 0; i < command.length; i++) {
+    const ch = command[i] ?? "";
+    if (quote === "'") {
+      out += ch;
+      if (ch === "'") quote = "";
+      atWordStart = false;
+      continue;
+    }
+    if (ch === "\\" && i + 1 < command.length) {
+      out += ch + (command[i + 1] ?? "");
+      i++;
+      atWordStart = false;
+      continue;
+    }
+    if (quote === '"') {
+      out += ch;
+      if (ch === '"') quote = "";
+      atWordStart = false;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      out += ch;
+      atWordStart = false;
+      continue;
+    }
+    if (ch === "#" && atWordStart) {
+      while (i < command.length && command[i] !== "\n") i++;
+      if (i < command.length) out += "\n";
+      atWordStart = true;
+      continue;
+    }
+    out += ch;
+    atWordStart = /[ \t\r\n;|&(]/.test(ch);
+  }
+  return out;
+};
+
+/** Splits a shell command into segments on unquoted `&&`, `||`, `;`, `|`, `&`, and newlines. */
+const splitShellSegments = (command: string): string[] => {
+  const out: string[] = [];
+  let cur = "";
+  let quote = "";
+  for (let i = 0; i < command.length; i++) {
+    const ch = command[i] ?? "";
+    if (quote === "'") {
+      cur += ch;
+      if (ch === "'") quote = "";
+      continue;
+    }
+    if (ch === "\\" && i + 1 < command.length) {
+      cur += ch + (command[i + 1] ?? "");
+      i++;
+      continue;
+    }
+    if (quote === '"') {
+      cur += ch;
+      if (ch === '"') quote = "";
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      cur += ch;
+      continue;
+    }
+    if ((ch === "&" || ch === "|") && command[i + 1] === ch) {
+      out.push(cur);
+      cur = "";
+      i++;
+      continue;
+    }
+    if (ch === ";" || ch === "|" || ch === "&" || ch === "\n") {
+      out.push(cur);
+      cur = "";
+      continue;
+    }
+    cur += ch;
+  }
+  out.push(cur);
+  return out;
+};
+
+/** Splits a segment into shell words, preserving quoted spaces and escapes. */
+const splitShellWords = (segment: string): string[] => {
+  const out: string[] = [];
+  let cur = "";
+  let quote = "";
+  for (let i = 0; i < segment.length; i++) {
+    const ch = segment[i] ?? "";
+    if (quote === "'") {
+      cur += ch;
+      if (ch === "'") quote = "";
+      continue;
+    }
+    if (ch === "\\" && i + 1 < segment.length) {
+      cur += ch + (segment[i + 1] ?? "");
+      i++;
+      continue;
+    }
+    if (quote === '"') {
+      cur += ch;
+      if (ch === '"') quote = "";
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      cur += ch;
+      continue;
+    }
+    if (/[ \t\r\n<>()`]/.test(ch)) {
+      if (cur !== "") {
+        out.push(cur);
+        cur = "";
+      }
+      continue;
+    }
+    cur += ch;
+  }
+  if (cur !== "") out.push(cur);
+  return out;
+};
+
 /** One shell word with its quotes and backslash escapes removed. */
 const unquoteWord = (word: string): string => word.replace(/\\(.)/g, "$1").replace(/['"]/g, "");
 
@@ -166,29 +294,66 @@ const expandWord = (word: string, vars: Map<string, string>, at: ShellReadAt): s
       return vars.get(name) ?? m;
     });
 
-/** The paths a glob word matches, when its fixed prefix lies inside a plugin root. */
-const globAt = (word: string, cwd: string, roots: readonly string[]): string[] => {
+/** Whether `base` is an ancestor directory of one of `roots` (so a glob under `base` can reach it). */
+const ancestorOfRoot = (base: string, roots: readonly string[]): boolean => {
+  for (const root of roots)
+    for (const r of new Set([path.resolve(root), realOr(root)]))
+      for (const bDir of new Set([base, realOr(base)])) {
+        const rel = path.relative(bDir, r);
+        if (rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel)) return true;
+      }
+  return false;
+};
+
+/** Whether a glob pattern `word` under `cwd` could match a `skills/` path inside one of `roots`. */
+const globCouldReachRoot = (word: string, cwd: string, roots: readonly string[]): boolean => {
+  if (!/skills|skill/i.test(word)) return false;
+  const resolved = path.resolve(cwd, word).replace(/\\/g, "/");
+  const idx = resolved.search(GLOB);
+  const fixedPrefix = idx === -1 ? resolved : resolved.slice(0, idx);
+  for (const root of roots)
+    for (const r of new Set([path.resolve(root), realOr(root)])) {
+      const rNorm = r.replace(/\\/g, "/");
+      if (rNorm.startsWith(fixedPrefix) || fixedPrefix.startsWith(`${rNorm}/`)) return true;
+    }
+  return false;
+};
+
+/** The paths a glob word matches, when its fixed prefix lies inside, at, or above a plugin root. */
+const globAt = (
+  word: string,
+  cwd: string,
+  roots: readonly string[],
+): { paths: string[]; couldReach: boolean } => {
   const fixed = word.slice(0, word.search(GLOB));
   const base = path.resolve(cwd, fixed.slice(0, fixed.lastIndexOf("/") + 1) || ".");
   const inRoot =
     insideRoot(base, roots) !== "" ||
     roots.some((r) => path.resolve(r) === base || realOr(r) === realOr(base));
-  if (!inRoot) return [];
+  const ancestor = !inRoot && /skills|skill/i.test(word) && ancestorOfRoot(base, roots);
+  if (!inRoot && !ancestor) return { paths: [], couldReach: false };
+  let paths: string[] = [];
   try {
-    return fs.globSync(word, { cwd }).map((m) => path.resolve(cwd, m));
+    paths = fs.globSync(word, { cwd }).map((m) => path.resolve(cwd, m));
   } catch {
-    return [];
+    paths = [];
   }
+  return {
+    paths,
+    couldReach: ancestor && paths.length === 0 && globCouldReachRoot(word, cwd, roots),
+  };
 };
 
 /** Whether a command's text names the plugin's skills in a way only a shell could resolve. */
-const namesGatedSkill = (command: string, roots: readonly string[]): boolean => {
-  const text = unquoteWord(command);
+const namesGatedSkill = (cleanCommand: string, roots: readonly string[]): boolean => {
+  const text = unquoteWord(cleanCommand);
   const plugin =
-    /\$\{?(?:DEV_LIB|PLUGIN_ROOT)/.test(text) ||
+    /\$\{?!?(?:DEV_LIB|PLUGIN_ROOT)\b/.test(text) ||
+    /\b(?:DEV_LIB|PLUGIN_ROOT)\b/.test(text) ||
     roots.some((r) => text.includes(path.resolve(r)) || text.includes(realOr(r)));
   if (!plugin) return false;
-  if (/SKILL(?![A-Za-z])/i.test(text)) return true;
+  if (/(?:\/|\}|`|\\)SKILL(?:\.md|[*?[{$`(]|$)/i.test(text) || /\bSKILL\.md\b/i.test(text))
+    return true;
   for (const m of text.matchAll(/skills\/([^ \t\r\n/]*)/gi)) {
     const part = m[1] ?? "";
     if (GATED_PHASES.includes(asciiLower(part)) || /[*?[{$`(]/.test(part)) return true;
@@ -204,15 +369,16 @@ const namesGatedSkill = (command: string, roots: readonly string[]): boolean => 
  * repository's sources, is no skill read.
  */
 export const shellSkillRead = (command: string, at: ShellReadAt): ShellRead => {
+  const clean = stripShellComments(command);
   const vars = new Map<string, string>();
   let cwd = at.cwd;
   let gated = "";
   let other = "";
   let touched = "";
-  for (const segment of command.split(/&&|\|\||[;|&\n]/)) {
-    const words = [...segment.matchAll(/[^ \t\r\n<>()`]+/g)]
-      .map((m) => expandWord(unquoteWord(m[0]), vars, at))
-      .filter((w) => w !== "");
+  let unresolvedGlob = false;
+  for (const segment of splitShellSegments(clean)) {
+    const rawWords = splitShellWords(segment);
+    const words = rawWords.map((w) => expandWord(unquoteWord(w), vars, at)).filter((w) => w !== "");
     let k = 0;
     for (; k < words.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[k] ?? ""); k++) {
       const w = words[k] ?? "";
@@ -228,21 +394,33 @@ export const shellSkillRead = (command: string, at: ShellReadAt): ShellRead => {
     }
     for (const word of words.slice(k)) {
       if (word.startsWith("-") && !word.includes("/")) continue;
-      const paths = GLOB.test(word) ? globAt(word, cwd, at.roots) : [path.resolve(cwd, word)];
-      for (const p of paths) {
-        const inside = insideRoot(p, at.roots);
-        if (inside === "") continue;
-        const slug = skillFromPath(inside);
-        if (slug === "") touched ||= gatedDir(inside, at.roots);
-        else if (GATED_PHASES.includes(asciiLower(slug))) gated ||= slug;
-        else other ||= slug;
+      if (GLOB.test(word)) {
+        const res = globAt(word, cwd, at.roots);
+        if (res.couldReach) unresolvedGlob = true;
+        for (const p of res.paths) {
+          const inside = insideRoot(p, at.roots);
+          if (inside === "") continue;
+          const slug = skillFromPath(inside);
+          if (slug === "") touched ||= gatedDir(inside, at.roots);
+          else if (GATED_PHASES.includes(asciiLower(slug))) gated ||= slug;
+          else other ||= slug;
+        }
+        continue;
       }
+      const p = path.resolve(cwd, word);
+      const inside = insideRoot(p, at.roots);
+      if (inside === "") continue;
+      const slug = skillFromPath(inside);
+      if (slug === "") touched ||= gatedDir(inside, at.roots);
+      else if (GATED_PHASES.includes(asciiLower(slug))) gated ||= slug;
+      else other ||= slug;
     }
   }
   if (gated !== "") return { slug: gated };
   if (touched !== "") return { unresolved: touched };
   if (other !== "") return { slug: other };
-  return namesGatedSkill(command, at.roots) ? { unresolved: "" } : undefined;
+  if (unresolvedGlob) return { unresolved: "" };
+  return namesGatedSkill(clean, at.roots) ? { unresolved: "" } : undefined;
 };
 
 /** The refusal of a shell command that reaches a gated phase's skill in a form the gate cannot read. */

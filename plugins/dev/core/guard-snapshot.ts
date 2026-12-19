@@ -261,6 +261,7 @@ const sameBytes = (a: string, b2: string): boolean => {
 };
 
 const LOG_PREFIX = "^(?:dropped )?pr[1-9][0-9]*: ";
+const LOG_PREFIX_RE = new RegExp(LOG_PREFIX);
 const LOG_VERBS = [
   new RegExp(`${LOG_PREFIX}stop `),
   new RegExp(`${LOG_PREFIX}review `),
@@ -268,8 +269,34 @@ const LOG_VERBS = [
   new RegExp(`${LOG_PREFIX}red `),
   new RegExp(`${LOG_PREFIX}fix-failed `),
   new RegExp(`${LOG_PREFIX}approve `),
+  new RegExp(`${LOG_PREFIX}cleared$`),
+  new RegExp(`${LOG_PREFIX}reopened$`),
   new RegExp(`${LOG_PREFIX}auto-reopened$`),
 ];
+
+/** The event suffix of a protected log line (after its plan prefix); undefined for other lines. */
+const protectedEvent = (line: string): string | undefined =>
+  LOG_VERBS.some((re) => re.test(line)) ? line.replace(LOG_PREFIX_RE, "") : undefined;
+
+/**
+ * Whether `after` lost or altered any protected log event from `before` (comparing event suffixes,
+ * so `renumber` and `drop` prefix rewrites keep working while in-place edits of verdict/round/SHA
+ * or deletions of protected lines are caught).
+ */
+const lostProtectedEvents = (before: readonly string[], after: readonly string[]): boolean => {
+  const afterCounts = new Map<string, number>();
+  for (const line of after) {
+    const ev = protectedEvent(line);
+    if (ev !== undefined) afterCounts.set(ev, (afterCounts.get(ev) ?? 0) + 1);
+  }
+  const beforeCounts = new Map<string, number>();
+  for (const line of before) {
+    const ev = protectedEvent(line);
+    if (ev !== undefined) beforeCounts.set(ev, (beforeCounts.get(ev) ?? 0) + 1);
+  }
+  for (const [ev, n] of beforeCounts) if ((afterCounts.get(ev) ?? 0) < n) return true;
+  return false;
+};
 
 /**
  * The shape of every line dev-stack.js and dev-check.js write to a stack log, as `renumber` and
@@ -443,7 +470,7 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
           `${now}: it gained lines no dev CLI writes while the command ran: ${removed.join(" | ")}. ${ending}`,
         );
     }
-    if (LOG_VERBS.some((re) => count(fileRows(now), re) < count(before, re)))
+    if (lostProtectedEvents(before, fileRows(now)))
       msgs.push(
         `${now}: it lost a line only dev-stack.js or dev-check.js writes. ${restoreLines(old, now)}`,
       );
@@ -487,6 +514,7 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
     let or: number | undefined;
     let nr: number | undefined;
     let ob = "";
+    let oSpec = "";
     let frozen = false;
     let why = "";
     // Raw Status values: a reviewed plan whose Tip comes later ranks reviewed.
@@ -494,6 +522,7 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
       os = lib.fieldOr(old, "Status");
       or = statusRank(os);
       ob = lib.spec(old);
+      oSpec = lib.fieldOr(old, "Spec");
       frozen = os === "published" || (or ?? 0) >= 1 || lib.approvedHash(old) !== "";
       // A reopen logged by the end of the call lifts the freeze, and the plan is judged as
       // unapproved from there, so a revision, review, and approval after it pass even when another
@@ -521,7 +550,7 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
         why = "its Status was set to approved, which only the user sets";
       else if (ns === "auto-approved" && os !== "auto-approved")
         why = "its Status was set to auto-approved, which only dev-stack.js approve sets";
-      else if (lib.spec(now) !== ob)
+      else if (lib.spec(now) !== ob || lib.fieldOr(now, "Spec") !== oSpec)
         why = `it is '${os}' and its spec changed; after approval only its Status and Tip lines change`;
       else if (!nr)
         why = `it is '${os}' and its Status went to '${ns}'; an approved plan never returns below approved`;
