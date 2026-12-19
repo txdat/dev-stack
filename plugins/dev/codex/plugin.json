@@ -1,6 +1,6 @@
 {
   "name": "dev",
-  "version": "1.2.8",
+  "version": "1.2.9",
   "description": "Plan-backed dev workflow: skills, agents, phase gates, rules, and /dev-stack-* commands",
   "skills": "./skills/",
   "hooks": "./hooks/hooks.json",
