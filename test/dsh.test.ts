@@ -559,3 +559,38 @@ test("tools/pre-execute and tools/post-execute decode UTF-8 in block/postBlock m
   assert.ok(report.includes("café"), `expected UTF-8 path in: ${report}`);
   assert.ok(!report.includes("cafÃ©"), `found mojibake in: ${report}`);
 });
+
+test("edit forwards replace_all so a second occurrence in a frozen body is blocked", async () => {
+  const dir = repo(tmp("dev-dsh-replace-all"));
+  const spec = path.join(dir, "docs/plans/1_test/pr1.spec.md");
+  write(
+    spec,
+    planFixture(
+      { Status: "approved", Base: "main", Branch: "p1", Issue: "#1", Type: "feature" },
+      "## Goal\nKeep approved behavior\n",
+    ),
+  );
+  const { ctx, handlers } = host(dir);
+  apply(ctx);
+  const preExecute = listener(handlers, "tools/pre-execute");
+  const a = agent();
+  const baseArgs = { file_path: spec, old_string: "approved", new_string: "implemented" };
+
+  // Without replace_all, only Status: changes (allowed on an approved plan).
+  assert.deepEqual(
+    await preExecute({ name: "edit", callId: "r1", arguments: baseArgs, agent: a }, async () => ({
+      kind: "allow",
+    })),
+    { kind: "allow" },
+  );
+
+  // With replace_all (or replaceAll), the second occurrence in the frozen body also changes (denied).
+  for (const flag of [{ replace_all: true }, { replaceAll: true }]) {
+    const denied = (await preExecute(
+      { name: "edit", callId: "r2", arguments: { ...baseArgs, ...flag }, agent: a },
+      async () => ({ kind: "allow" }),
+    )) as { kind: string; reason?: string };
+    assert.equal(denied.kind, "deny", JSON.stringify(flag));
+    assert.match(denied.reason ?? "", /frozen/);
+  }
+});
