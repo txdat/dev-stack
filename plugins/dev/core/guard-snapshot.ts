@@ -163,6 +163,9 @@ const storeDir = (parent: string): string | undefined => {
   return lstat(store)?.isDirectory() ? store : undefined;
 };
 
+/** A command naming dev-stack or dev-check, which write stack logs. */
+const DEV_CLI = /dev-(?:stack|check)\b/;
+
 /**
  * Before a shell call, or another call bashPostCheck checks after it runs, such as Codex's
  * apply_patch: snapshots every plan spec and stack log in the docs/plans of the cwd's
@@ -170,9 +173,6 @@ const storeDir = (parent: string): string | undefined => {
  * older than a day, left by calls that never finished, go, as do store entries no snapshot linked
  * or unlinked for a day.
  */
-/** A command naming dev-stack or dev-check, which write stack logs. */
-const DEV_CLI = /dev-(?:stack|check)\b/;
-
 export const snapshotPlans = (input: HookInput, ctx: GateCtx): void => {
   const scope = snapScope(input, ctx);
   if (scope === undefined) return;

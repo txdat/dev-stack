@@ -100,7 +100,13 @@ const runnablePlans = (skill: string, ctx: GateCtx): string[] => {
  * it now. "" when none can.
  */
 export const phaseLoadHint = (slug: string, ctx: GateCtx): string => {
-  const plans = runnablePlans(slug, ctx);
+  let plans: string[];
+  // The hint only adds to a refusal; a failure to list plans never replaces it.
+  try {
+    plans = runnablePlans(slug, ctx);
+  } catch {
+    return "";
+  }
   if (plans.length === 0) return "";
   return ` To run ${slug}, load its skill in a message that says \`Starting ${slug} on <plan path>\` and names no other plan (rules/plan.md#sequence). Plans that can run it now: ${plans.join(", ")}.`;
 };

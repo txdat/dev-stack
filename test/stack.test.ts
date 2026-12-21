@@ -2,6 +2,7 @@
 // whose runnable actions must pass their gates. The tests run in order over one repository.
 
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import fsDefault, * as fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import * as path from "node:path";
@@ -1273,6 +1274,35 @@ test("unstack keeps a fenced Stacks On example; descendants list each entry once
   assert.equal(
     withLogLock(b(`${missing}/log`), (locked) => locked),
     false,
+  );
+});
+
+test("concurrent verdicts on one plan count each round once and stop recording at the limit", async () => {
+  writePlan(R, "planning", "feat/race");
+  const log = `${DIR}/log`;
+  const cli = path.resolve("plugins/dev/bin/dev-stack.ts");
+  const runOne = () =>
+    new Promise<void>((done) => {
+      const c = spawn(process.execPath, [cli, "review", R, "needs-changes"], {
+        cwd: REPO,
+        env: { ...process.env, ...ENV },
+        stdio: "ignore",
+      });
+      c.on("close", () => done());
+    });
+  await Promise.all(Array.from({ length: 6 }, runOne));
+  const lines = read(log)
+    .split("\n")
+    .filter((l) => l.startsWith("pr1: "));
+  assert.deepEqual(
+    lines.map((l) => /^pr1: (review needs-changes \([0-9]+\/3\)|stop review-feature)/.exec(l)?.[1]),
+    [
+      "review needs-changes (1/3)",
+      "review needs-changes (2/3)",
+      "review needs-changes (3/3)",
+      "stop review-feature",
+    ],
+    lines.join("\n"),
   );
 });
 

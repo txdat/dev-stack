@@ -141,7 +141,11 @@ export const segments = (cmd: string): Segment[] => {
       else if (c === "`" || (c === "$" && cmd[i + 1] === "(")) {
         if (c === "$") i++;
         endSeg();
-      } else word += c;
+      } else {
+        // After a substitution opens, the rest of the quote is a word of the next segment.
+        word += c;
+        inWord = true;
+      }
       continue;
     }
     if (c === "'" || c === '"') {
@@ -313,7 +317,7 @@ export const shellInnerCmd = (words: readonly string[]): string | undefined => {
       continue;
     }
     // eval runs its words joined as one command, as `bash -c` runs its string.
-    if (base === "eval" && !inShell)
+    if (w === "eval" && !inShell)
       return k + 1 < words.length ? words.slice(k + 1).join(" ") : undefined;
     if (PREFIX_WORDS.has(base)) {
       wrapper = base;
@@ -421,11 +425,30 @@ const fold = (p: string): string => {
   return (abs ? "/" : "") + parts.join("/");
 };
 
-/** Whether `word`, named from `dir` (the command's cd target so far, "" for none), is a stack log. */
-const isLogPath = (word: string, dir: string): boolean => {
-  const named = dir === "" || word.startsWith("/") ? word : `${dir}/${word}`;
-  return LOG_FILE.test(fold(named));
+/** The words a brace expansion such as `log{,.bak}` yields, at most 64; `word` alone without one. */
+const braceWords = (word: string): string[] => {
+  let words = [word];
+  for (let more = true; more; ) {
+    more = false;
+    words = words
+      .flatMap((w) => {
+        const m = /\{([^{}]*,[^{}]*)\}/.exec(w);
+        if (m === null) return [w];
+        more = true;
+        const tail = w.slice(m.index + m[0].length);
+        return (m[1] as string).split(",").map((p) => `${w.slice(0, m.index)}${p}${tail}`);
+      })
+      .slice(0, 64);
+  }
+  return words;
 };
+
+/** Whether `word`, named from `dir` (the command's cd target so far, "" for none), is a stack log. */
+const isLogPath = (word: string, dir: string): boolean =>
+  braceWords(word).some((w) => {
+    const named = dir === "" || w.startsWith("/") ? w : `${dir}/${w}`;
+    return LOG_FILE.test(fold(named));
+  });
 
 /** A tool that writes the files it names. */
 const WRITE_TOOLS =

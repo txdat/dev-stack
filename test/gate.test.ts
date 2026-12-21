@@ -2084,6 +2084,12 @@ test("record guard: Bash, Edit, and Write calls", () => {
     "relative to the repository root",
   );
   blocks(bashGuard(`cd ${repo}/docs && cp /tmp/a plans/12_gate/log`), logOnly, "relative to docs/");
+  blocks(bashGuard(`install -D /tmp/a ${LOG}`), logOnly, "install -D over the stack log is caught");
+  blocks(
+    bashGuard(`cd ${path.dirname(P)} && rm log{,.bak}`),
+    logOnly,
+    "a brace expansion naming the log is caught",
+  );
   blocks(
     bashGuard(`sed --in-place 's/x/y/' ${LOG}`),
     logOnly,
@@ -2333,6 +2339,16 @@ test("protected-branch guard: commits on and pushes to a protected branch are re
 
 test("protected-branch guard: integrations onto a protected branch, judged at the HEAD each segment sees", () => {
   useRepo();
+  // main tracks origin/main; hotfix/main is a local branch; feat tracks origin/feat.
+  git(repo, "remote", "add", "origin", repo);
+  git(repo, "update-ref", "refs/remotes/origin/main", "HEAD");
+  git(repo, "config", "branch.main.remote", "origin");
+  git(repo, "config", "branch.main.merge", "refs/heads/main");
+  git(repo, "branch", "hotfix/main");
+  git(repo, "branch", "feat");
+  git(repo, "update-ref", "refs/remotes/origin/feat", "HEAD");
+  git(repo, "config", "branch.feat.remote", "origin");
+  git(repo, "config", "branch.feat.merge", "refs/heads/feat");
   const refused = "a protected branch";
   for (const cmd of [
     "git merge feat",
@@ -2343,13 +2359,35 @@ test("protected-branch guard: integrations onto a protected branch, judged at th
     "git merge --continue",
     "eval git commit -m x",
     "git switch -c feat/y && git switch main && git commit -m x",
+    // -n is --no-stat for merge and pull, and --no-verify for am: each still commits.
+    "git merge -n feat",
+    "git pull -n origin feat",
+    "git am -n x.patch",
+    // Only a remote branch of HEAD's name is a sync.
+    "git merge feat@{u}",
+    "git merge hotfix/main",
+    "git merge origin/feat",
+    // An unknown directory skips HEAD checks, not a push to a protected destination.
+    'cd "$SOMEWHERE" && git push origin main',
+    'git -C "$SOMEWHERE" push origin HEAD:main',
+    "popd && git push origin main",
+    "git checkout feat && git checkout main && git commit -m x",
+    // A substitution inside double quotes ends at its quote; the next segment still parses.
+    'echo "built $(date)" && git commit -m x',
   ])
     blocks(bashGuard(cmd), refused, cmd);
   for (const cmd of [
     "git pull",
+    "git merge",
     "git pull --ff-only origin main",
+    "git pull --depth 50 origin main",
     "git merge origin/main",
+    "git merge -m sync origin/main",
+    "git merge -X theirs origin/main",
     "git merge --ff-only @{u}",
+    "git checkout feat && git commit -m x",
+    "git checkout README.md && git checkout feat && git commit -m x",
+    "git switch - && git commit -m x",
     "git merge --abort",
     "git cherry-pick -n abc123",
     "git switch -c feat/y && git commit -m x",
