@@ -2,13 +2,16 @@
 
 Use this checklist for read-only audits of `dev-stack` prose, `plugins/dev/core/` TypeScript, harness adapters, and their contract alignment. Existing authoring and code rules remain owned by [AGENTS.md](../AGENTS.md); this document adds the pass/fail audit criteria and evidence tests without restating those rules.
 
+Every audit checks against two goals: [AGENTS.md — Goal](../AGENTS.md#goal) for prose, and the thinnest footprint and fastest tool call in [AGENTS.md — Code](../AGENTS.md#code) for code.
+
 ## 1. Automated baseline
 
 Run before manual inspection so mechanical failures are separated from design findings:
 
 1. `npm run check` ([AGENTS.md — Commands](../AGENTS.md#commands)), which covers `typecheck`, `lint`, `test`, `test:engine`, and `build` of all three outputs (`dist/dev/`, `dist/dev-agy/`, `dist/dev-codex/`).
 2. Where Codex is installed, `npm run check:codex-agents`; otherwise report it as unrun.
-3. Grep `README.md` and the injected rule text in `plugins/dev/hooks/commands.ts`, `scripts/build-agy.ts`, `scripts/build-codex.ts`, and `plugins/dev/bin/codex-hook.ts` for bare `bin/<name>.ts` references; the automated check below covers Markdown under `plugins/dev/` only.
+3. Record the footprint baseline in the audit report: the words of the shared rules injected on every harness, `cat plugins/dev/rules/{CORE,CODING,GIT}.md | wc -w`, and the code lines, `find plugins/dev -name '*.ts' -not -name '*.test.ts' | xargs cat | wc -l`.
+4. Grep `README.md` and the injected rule text in `plugins/dev/hooks/commands.ts`, `scripts/build-agy.ts`, `scripts/build-codex.ts`, and `plugins/dev/bin/codex-hook.ts` for bare `bin/<name>.ts` references; the automated check below covers Markdown under `plugins/dev/` only.
 
 The tests below already enforce these checks; a manual audit cites their result instead of repeating them:
 
@@ -45,6 +48,7 @@ Reject subjective findings ("feels long" or "unclear"). Every finding against a 
 - **Thin:** (1) *Deletion test* — name the sentence or clause whose removal leaves agent behavior unchanged, and confirm it is background or filler rather than a guardrail models commonly skip. (2) *Reason test* — flag a reason clause only when it does not help decide an unlisted case.
 - **Easy to follow:** check the non-automated structure rules in [AGENTS.md — Length](../AGENTS.md#length) beyond [test/prose.test.ts](../test/prose.test.ts): conditions per sentence, one rule per unit, and trigger-action-consequence order.
 - **Loaded on demand:** for uppercase injected files (`CORE.md`, `CODING.md`, `GIT.md`), ask whether a small direct-edit session without plans needs the unit; for other rules, check PR4.
+- **Cache-stable:** run each adapter's injection entry point for two sessions of one install with the same loaded tools that differ in working directory, date, and branch, and diff the injected text. The entry points are `prompt.context` in `hooks/register.ts`, `before_agent_start` in `pi/dev.ts`, the `dev-stack:rules` section in `dsh/index.ts`, the `context` hook in `opencode/index.ts`, and `SessionStart` in `bin/agy-hook.ts` and `bin/codex-hook.ts`. Any difference other than a read-error message fails.
 - **Never restated:** pair-check high-risk topics (statuses, review rounds, `fix-failed`, failed-fix count, worktrees, protected branches, cleanup, temporary files, CI monitoring, delegation, skill invocation) for duplicate policy statements instead of links.
 
 ## 3. Core TS criteria
@@ -69,6 +73,8 @@ Group `core/` and `bin/` inspection into four subsystems:
 | **C7** | Build and manifest parity | `dist/dev`, `dist/dev-agy`, `dist/dev-codex`, and every manifest in scope stay in sync with source files and `scripts/build*.ts`; manifests without a test in section 1 are checked manually; `version` agrees across `plugins/dev/plugin.json`, `plugins/dev/.claude-plugin/plugin.json`, `plugins/dev/codex/plugin.json`, and `plugins/dev/opencode/package.json`. | Source file omitted from one harness build, stale manifest entry, `.ts` specifier left in output, or mismatched versions. |
 | **C8** | Failure-path test coverage | Deny branches, error paths, and parser edge cases have behavioral tests; tests leave no files under `/tmp` outside their temp dir. | Happy-path-only tests, over-mocked assertions, or leaked temp files. |
 | **C9** | Subprocess and input safety | Subprocesses run with argument arrays and no shell; refs, branch names, and paths from input or plan headers pass after `--` or are validated; plan, handoff, and worktree paths resolve inside their allowed root. | Argument injection (such as a branch named `-D`), shell interpolation of input, or path traversal out of the repository, worktree root, or scratch. |
+| **C10** | Thinnest footprint | Meets the thinnest footprint in [AGENTS.md — Code](../AGENTS.md#code). Each removal candidate names the tests that prove behavior is unchanged and its net line count. | Code of a kind the owner lists, such as an unused export. |
+| **C11** | Fastest tool call | Meets the fastest tool call in [AGENTS.md — Code](../AGENTS.md#code). A latency claim cites a timed run of the same calls before and after. | A tool call, given as hook input, that starts a process or reads a file although its tool name and arguments rule it out. |
 
 ## 4. Prose <-> Core contract alignment
 
@@ -83,19 +89,49 @@ Group `core/` and `bin/` inspection into four subsystems:
 
 ## 5. Execution and severity
 
-Run full audits read-only. Where subagents are available, split the audit into parallel shards under [delegation.md](../plugins/dev/rules/delegation.md): prose by group, `core/` and `bin/` by subsystem, one shard for the adapters, `scripts/*.ts`, and manifests (C6, C7), plus one cross-check pass for X1-X6. Otherwise run the shards in sequence. Deduplicate findings and report before editing. Keep code fixes and prose fixes separate; prose edits follow [AGENTS.md — Changing rules](../AGENTS.md#changing-rules).
+Run full audits read-only, with one agent, the auditor, for the whole audit. The auditor never delegates to a subagent, so every finding rests on evidence it gathered itself and the audit report has one writer. It covers the groups in this order and reports any criterion it left unchecked:
 
-Each shard reports every finding with these fields, so findings merge without rework:
+1. Section 1, the automated baseline.
+2. Prose (section 2).
+3. `core/` and `bin/`, one subsystem at a time (section 3).
+4. The adapters, `scripts/*.ts`, and manifests (C6, C7, C11).
+5. The cross-checks X1-X6 and C10, which span every subsystem.
+
+The audit report is one deduplicated list: before filing a finding, the auditor matches it against the report and the accepted exceptions in section 6. One root cause is one finding; a symptom of a filed cause extends that finding. Report before editing. Keep code fixes and prose fixes separate; prose edits follow [AGENTS.md — Changing rules](../AGENTS.md#changing-rules).
+
+The audit report gives every finding these fields:
 
 | Field | Content |
 |---|---|
 | Criterion | ID from sections 2-4, such as `PR1`, `C5`, or `X2` |
 | Location | `file:line` |
 | Severity | `S0`, `S1`, or `S2` |
+| Scenario | How it happens in practice: a tool call, a user prompt, a gate denial, a crash, two sessions on one plan, or, for prose, the session in which an agent misreads the unit |
 | Evidence | The evidence test proof (section 2), command output, or failing input |
-| Fix | Proposed change, or the decision the user must make |
+| Fix | Kind (`delete`, `restructure` with its sub-kind, `guard`, or `decision` when the user must choose), the proposed change or the decision, and its diff size per unit, such as `+12 −30 lines, +0 −45 words` |
 
-Severity levels:
+Evidence ranks as an executable probe, then a measured number, then `file:line`. A finding against C1, C2, C9, or X4 must carry a probe, such as hook JSON piped to `bin/hook.js`. Never infer coverage from test counts.
+
+Fix the class of a defect, not the instance: the design that let the defect exist lets its siblings exist too.
+
+Choose the first fix kind that applies, and record it. Within Restructure, the sub-kinds are labels, not an order:
+
+1. **Delete:** remove the rule, clause, path, or option that no goal in [AGENTS.md](../AGENTS.md) and no harness needs. Narrow the rule or contract that promised it in the same change.
+2. **Restructure** so the defect cannot recur:
+   - **Enforce:** move a prose-only check into code, so a gate or a test fails where an agent could forget.
+   - **Derive:** give a value with two owners one owner, such as a policy and its paraphrase, or a plan header field and state kept beside it; the others read or link to it.
+   - **Merge:** merge two paths that implement one concept, such as the adapters' copies of one loader, so a fix lands once.
+3. **Guard:** add a local check or sentence, only when 1 and 2 do not apply. The finding states why, and a code guard carries a comment naming the invariant it protects.
+
+A fix for a defect whose root cause already has a finding extends that finding; it never adds a second guard beside the first.
+
+Each fix must be the smallest diff that removes the root cause: among the fixes its kind allows, the fewest lines changed in code and prose together, tests excluded. Other instances of the same class belong to the fix; unrelated cleanup never rides along with it.
+
+A test protects observable behavior: what the gate returns, or what a plan, a worktree, or the disk shows after a call. When a restructure makes a case impossible, replace the test that pinned that case with one that asserts the outcome. Never keep a guard only because a test reaches into it.
+
+The footprint numbers from section 1 show the trend across audits; they are not a limit. After the user-approved fixes, the agent that applies them measures them again and reports the change.
+
+A finding must name a scenario that happens in practice, or it is at most `S2`. A broken link or anchor, a failing baseline step, and contradicting rules need no scenario. Severity levels:
 
 - **S0 (Blocking):** Prose <-> Core policy mismatch, phase-gate bypass or fail-open bug, broken `Load on demand` chain hiding a required rule, broken link or anchor, contradicting rules across files, or a failing automated baseline step.
 - **S1 (Tightening):** Missing trigger, actor, failure path, or exit criteria; policy duplication violating single-owner; missing edge-case test; or `Thin` removal backed by a deletion test (present for user approval before cutting).
@@ -103,6 +139,6 @@ Severity levels:
 
 ## 6. Accepted exceptions
 
-Record here each finding the user decided to keep, with its criterion, location, and reason. An audit skips a finding that matches an entry whose location is unchanged, and reports an entry whose location changed.
+Record here each finding the user decided to keep, such as one whose cheapest fix costs more than its impact, with its criterion, location, scenario, and reason. An audit skips a finding that matches an entry, and reopens the entry only with new evidence, such as a changed location or a scenario the entry did not weigh. The audit report lists each reopened entry with that evidence.
 
-- **PR6 / never restated — `plugins/dev/rules/delegation-agy.md` and `plugins/dev/rules/delegation-pi.md`:** near-duplicate `swarm` delegation text. Kept: each is injected on its own harness only, so no session loads both and they cannot conflict in one context.
+- **PR6 / never restated — `plugins/dev/rules/delegation-agy.md` and `plugins/dev/rules/delegation-pi.md`:** near-duplicate `swarm` delegation text. Kept: each is injected on its own harness only, so no session loads both and they cannot conflict in one context. Scenario: a Pi or Antigravity session, which loads only its own file.
