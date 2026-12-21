@@ -775,31 +775,8 @@ test("audit 1B regressions: non-ASCII paths in sequence/proof, inlineTest deleti
   assert.equal(rootRes.code, 0, rootRes.all);
 });
 
-test("audit 2B regressions: red refuses symlinked plan and proof resolves commit SHA", () => {
-  const { dir, bad, commit } = setup();
-  const outside = `${tmp("dev-check-outside")}/pr1.spec.md`;
-  write(
-    outside,
-    "# Outside\nStatus: implemented\nType: feature\nBase: main\nBranch: feat/x\nIssue: #1\n\n## Test Cases\nTC-1 — x\n  Proves: AC-1\n  Fixture: f\n  Action: a\n  Expected: e\n",
-  );
-  const linkDir = `${dir}/docs/plans/99_sym`;
-  fs.mkdirSync(linkDir, { recursive: true });
-  fs.symlinkSync(outside, `${linkDir}/pr1.spec.md`);
-  assert.match(
-    bad(
-      "red",
-      "HEAD",
-      "--plan",
-      `${linkDir}/pr1.spec.md`,
-      "--tc",
-      "TC-1",
-      "--expect",
-      "x",
-      "--",
-      "true",
-    ).all,
-    /plan not found/,
-  );
+test("audit 2B regressions: proof resolves commit SHA", () => {
+  const { dir, commit } = setup();
 
   // A branch/tag named like a ref still passes proof once resolved to a commit SHA.
   commit("test(red): tagged", { "tests/tag.test.ts": "test('tag', () => {});\n" });

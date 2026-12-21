@@ -32,7 +32,6 @@ import {
   globNames,
   isDir,
   isFile,
-  isLink,
   P,
   readBytes,
   realpathM,
@@ -135,11 +134,11 @@ class Stack {
 
   // ── plans ────────────────────────────────────────────────────────────
 
-  /** A plan of this repository, a regular file. */
+  /** A plan of this repository. */
   requirePlan(arg: string): string {
     const plan = this.lib.canonicalPlan(arg);
     if (plan === undefined) fail(`Plan must be ${this.lib.planFormat}: ${arg}`);
-    if (!isFile(plan) || isLink(plan)) fail(`Plan not found: ${plan}`);
+    if (!isFile(plan)) fail(`Plan not found: ${plan}`);
     this.lib.indexStack(plan);
     return plan;
   }

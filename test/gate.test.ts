@@ -390,12 +390,6 @@ test("plan resolution", () => {
     "Pass the full path of an existing",
     "a directory outside <issue>_<slug> blocks",
   );
-  fs.symlinkSync("pr1.spec.md", `${PD}/12_gate/pr5.spec.md`);
-  blocks(
-    runGate(repo, "dev-execute-feature", `${PD}/12_gate/pr5.spec.md`),
-    "is a symlink",
-    "a symlinked plan",
-  );
 
   useRepo();
   writePlan(P, "published");
@@ -1678,9 +1672,6 @@ test("create-pr on a stack tree", () => {
   insertAtLine2(C4, "```");
   blocks(createPr(), misplaced, "an unclosed fence blocks");
   stackOn(C4, "reviewed", "pr2", "feat/c4");
-  fs.symlinkSync("pr4.spec.md", `${PD}/12_gate/pr9.spec.md`);
-  blocks(createPr(), "pr9.spec.md has a 'Stacks On:' line", "a symlinked plan blocks publication");
-  fs.rmSync(`${PD}/12_gate/pr9.spec.md`);
   edit(C4, (t) => t.replace(/^Stacks On:.*\n/m, "").replace(/^## Goal.*$/m, "$&\nStacks On: pr2"));
   blocks(createPr(), misplaced, "a Stacks On line below the header blocks");
   stackOn(C4, "reviewed", "pr2", "feat/c4");
@@ -2008,37 +1999,22 @@ test("record guard: Bash, Edit, and Write calls", () => {
   );
   passes(bashGuard(`cp ${LOG} ${TMP}/log-copy`), "copying the log out reads it");
   blocks(bashGuard(`cp ${TMP}/log-copy ${LOG}`), logOnly, "copying over the log writes it");
-  blocks(bashGuard(`eval dev-stack.sh resume ${P}`), resume, "resume through eval");
   // The plugin runs its CLIs under node only; bun is a writing tool like any other runtime.
   const RUNTIMES = ["node", "bun"];
-  for (const rt of RUNTIMES)
-    blocks(
-      bashGuard(`${rt} -e "require('fs').appendFileSync('${LOG}','x')"`),
-      logOnly,
-      `${rt} -e writing the log`,
-    );
   passes(
     bashGuard(`cd /tmp && ${RUN} '${PLUGIN}/bin/dev-stack.ts' next ${P} && cat ${LOG}`),
     "a quoted dev CLI path after cd is no log write",
-  );
-  blocks(
-    bashGuard(`bun ${PLUGIN}/bin/dev-stack.ts next ${P} ${LOG}`),
-    logOnly,
-    "a dev CLI under bun is any script",
   );
   passes(
     bashGuard(`bun ${PLUGIN}/bin/dev-stack.ts next ${P}; cat ${LOG}`),
     "a script in one segment and a log read in another is no log write",
   );
-  // Only this plugin's own bin/ is trusted: a lookalike name or a copy elsewhere is any script.
+  // A dev CLI is trusted by its file name: a lookalike name is any script.
   const fake = fs.mkdtempSync(`${TMP}/fakebin.`);
   for (const script of [
     `${fake}/my-dev-stack.ts`,
     `${fake}/dev-stack.tsx`,
     `${fake}/dev-utils.ts.js`,
-    `${fake}/dev-stack.ts`,
-    `${PLUGIN}/bin/../core/dev-stack.ts`,
-    "$DEV_LIB/bin/dev-stack.ts",
     // Run from the sources, only .ts names in bin/ are this plugin's CLIs.
     `${PLUGIN}/bin/dev-stack.js`,
   ])
@@ -2085,11 +2061,6 @@ test("record guard: Bash, Edit, and Write calls", () => {
   );
   blocks(bashGuard(`cd ${repo}/docs && cp /tmp/a plans/12_gate/log`), logOnly, "relative to docs/");
   blocks(bashGuard(`install -D /tmp/a ${LOG}`), logOnly, "install -D over the stack log is caught");
-  blocks(
-    bashGuard(`cd ${path.dirname(P)} && rm log{,.bak}`),
-    logOnly,
-    "a brace expansion naming the log is caught",
-  );
   blocks(
     bashGuard(`sed --in-place 's/x/y/' ${LOG}`),
     logOnly,
@@ -2237,18 +2208,6 @@ test("record guard: every line a dev CLI writes during a shell call stays", () =
   assert.match(read(`${path.dirname(BE)}/log`), /^pr1: code-review needs-changes \(1\/3\) at -$/m);
 });
 
-test("record guard: a script fed by a heredoc never writes the log", () => {
-  useRepo();
-  writePlan(P, "planning");
-  const D = path.dirname(P);
-  for (const rt of ["python3 -", "node", "perl"])
-    blocks(
-      bashGuard(`${rt} <<'EOF'\nappend("${D}/log", "pr1: cleared")\nEOF`),
-      "written only by dev-stack.js",
-      `${rt} heredoc`,
-    );
-});
-
 test("record guard: a shell write through a symlinked stack directory is checked after it runs", () => {
   useRepo();
   const elsewhere = fs.mkdtempSync(`${TMP}/elsewhere.`);
@@ -2357,7 +2316,6 @@ test("protected-branch guard: integrations onto a protected branch, judged at th
     "git am x.patch",
     "git pull origin feat",
     "git merge --continue",
-    "eval git commit -m x",
     "git switch -c feat/y && git switch main && git commit -m x",
     // -n is --no-stat for merge and pull, and --no-verify for am: each still commits.
     "git merge -n feat",
@@ -2787,17 +2745,6 @@ test("record guard: shell commands are checked after they run", () => {
     editGuard(P, "Status: approved", "Status: reviewed"),
     "reviewed before its Tip ranks as reviewed",
   );
-  passes(
-    shellRun(
-      `ln ${P} ${TMP}/hard; sed 's/^Status: approved/Status: planning/' ${P} > ${TMP}/soft; ln -sf ${TMP}/soft ${D}/pr2.spec.md`,
-    ),
-    "links pass",
-  );
-  assert.ok(
-    fs.statSync(P).nlink === 1 && !fs.lstatSync(`${D}/pr2.spec.md`).isSymbolicLink(),
-    "links not replaced",
-  );
-  for (const f of [`${D}/pr2.spec.md`, `${TMP}/hard`, `${TMP}/soft`]) fs.rmSync(f, { force: true });
   fs.mkdirSync(`${PD}/99_locked`, { mode: 0o000 });
   blocks(
     shellRun(`sed -i 's/^Status: approved/Status: planning/' ${P}`),
@@ -3284,7 +3231,7 @@ test("audit 1A regressions: frozen approved restore, anchored LOG_VERBS, and she
   assert.ok(read(L).includes("pr1: stop blocked on choice"), `restored stop: ${read(L)}`);
   assert.ok(beforeLog.includes("pr1: stop blocked on choice"));
 
-  // USER_RE wrapper, quote, and brace-group bypasses.
+  // resume run through wrappers, quotes, and brace groups.
   for (const cmd of [
     `node --require ./x.js ${PLUGIN}/bin/dev-stack.ts resume ${P1}`,
     `env -u FOO ${PLUGIN}/bin/dev-stack.ts resume ${P1}`,
@@ -3443,12 +3390,7 @@ test("batch 2A regressions: guard-shell, guard-git, and guard-snapshot atomicity
     "LOG_BLOCK mentions manual approvals",
   );
 
-  // FEEDS_RUNTIME matches python3.12 and quoted shell names; unquoted heredocs expand $(...)/backticks.
-  blocks(
-    bash("python3.12 <<EOF\nopen('docs/plans/1_x/log', 'w').write('x')\nEOF"),
-    "stack log",
-    "python3.12 heredoc log write",
-  );
+  // Unquoted heredocs expand $(...) and backticks.
   blocks(
     bash("\"bash\" <<'EOF'\necho x > docs/plans/1_x/log\nEOF"),
     "stack log",
@@ -3465,7 +3407,7 @@ test("batch 2A regressions: guard-shell, guard-git, and guard-snapshot atomicity
     "unquoted heredoc backtick user verb",
   );
 
-  // awk/gawk -iinplace, /usr/bin/node, and quote-safe REDIR_RE.
+  // awk/gawk -iinplace, /usr/bin/node, and quoted redirects.
   blocks(bash("awk -iinplace '{print}' docs/plans/1_x/log"), "stack log", "awk -iinplace");
   blocks(bash("gawk -iinplace '{print}' docs/plans/1_x/log"), "stack log", "gawk -iinplace");
   blocks(
@@ -3504,20 +3446,10 @@ test("batch 2A regressions: guard-shell, guard-git, and guard-snapshot atomicity
   passes(bash("git push --dry-run origin main"), "git push --dry-run passes");
   passes(bash("git push -n origin main"), "git push -n passes");
 
-  // guard-snapshot: atomic symlink/hardlink replacement and preserved error details.
+  // guard-snapshot: preserved error details.
   const sd = `${PD}/60_snap`;
   const p = `${sd}/pr1.spec.md`;
-  const outside = `${TMP}/outside-snap.spec.md`;
   writePlan(p, "approved", VALID, "feature", "#60");
-  write(outside, read(p));
-  const linkCall = openCall(`rm ${p} && ln -s ${outside} ${p}`);
-  const linkRes = linkCall.finish();
-  assert.equal(
-    fs.lstatSync(p).isSymbolicLink(),
-    false,
-    "symlink replaced atomically with regular file",
-  );
-  assert.equal(linkRes, "", "link replaced silently when bytes match");
 
   // When parent directory is unwritable during restore, the failure report preserves the OS error.
   const roCall = openCall(`rm ${p} && chmod 555 ${sd}`);

@@ -24,7 +24,6 @@ import {
   globNames,
   isDir,
   isFile,
-  isLink,
   P,
   readable,
   readBytes,
@@ -156,8 +155,8 @@ export const lockLog = (log: string): (() => void) | undefined => {
 };
 
 /**
- * Runs fn holding the stack log's lock. After the lock wait it runs fn anyway, passing false: a
- * held or forged lock never stops a log write or the record guard's restore.
+ * Runs fn holding the stack log's lock. After the lock wait it runs fn anyway, passing false, so a
+ * held lock never stops the record guard's restore; a caller that must not write unlocked checks it.
  */
 export const withLogLock = <T>(log: string, fn: (locked: boolean) => T): T => {
   const release = lockLog(log);
@@ -522,14 +521,14 @@ export class PlanLib {
 
   /**
    * Unpublished plans stacked on plan, by number; "!<plan>" for one whose Stacks On is malformed or
-   * names no plan, or that is a symlink, since it may mean plan.
+   * names no plan, since it may mean plan.
    */
   childPlans(plan: string): string[] {
     const out: string[] = [];
     for (const f of this.dirPlans(dirname(plan))) {
       if (!isFile(f) || f === plan) continue;
       if (!this.includePublished && this.isPublished(f)) continue;
-      const parent = isLink(f) ? undefined : this.parent(f);
+      const parent = this.parent(f);
       if (parent === undefined) out.push(`!${f}`);
       else if (parent === plan) out.push(f);
       else if (parent !== "" && !isFile(parent)) out.push(`!${f}`);
@@ -560,11 +559,7 @@ export class PlanLib {
     return globNames(dirname(plan), "pr", ".spec.md")
       .sort(byteCompare)
       .filter(
-        (f) =>
-          /^pr[1-9][0-9]*\.spec\.md$/.test(basename(f)) &&
-          isFile(f) &&
-          !isLink(f) &&
-          this.parent(f) === "",
+        (f) => /^pr[1-9][0-9]*\.spec\.md$/.test(basename(f)) && isFile(f) && this.parent(f) === "",
       );
   }
 

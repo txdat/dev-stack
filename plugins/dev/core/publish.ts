@@ -12,7 +12,7 @@ import { b, stripNewlines, utf8 } from "./bytes.ts";
 import { devCheck } from "./check.ts";
 import { type Command, type Ctx, Exit, fail, guard, Output, sh } from "./cli.ts";
 import { PlanLib } from "./plan-lib.ts";
-import { git, isFile, isLink, type Ran } from "./sys.ts";
+import { git, isFile, type Ran } from "./sys.ts";
 import { mainRoot } from "./utils.ts";
 
 const USAGE = [
@@ -69,7 +69,7 @@ class Publish {
   loadPlan(arg: string): void {
     const plan = this.lib.canonicalPlan(arg);
     if (plan === undefined) fail(`Plan must be ${this.lib.planFormat}: ${arg}`);
-    if (!isFile(plan) || isLink(plan)) fail(`Plan not found: ${plan}`);
+    if (!isFile(plan)) fail(`Plan not found: ${plan}`);
     this.lib.indexStack(plan);
     this.plan = plan;
   }

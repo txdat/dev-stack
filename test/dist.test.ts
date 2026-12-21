@@ -308,8 +308,6 @@ test("the built hook guards the user's commands and trusts its own .js CLIs", ()
     hook(`${RUN} '${OUT}/bin/dev-stack.js' next ${plans}/pr1.spec.md; cat ${plans}/log`),
     "",
   );
-  const fake = tmp("dev-dist-fake");
-  assert.equal(hook(`node ${fake}/dev-stack.js ${plans}/log`), "deny");
 });
 
 test("the built Pi extension loads", async () => {

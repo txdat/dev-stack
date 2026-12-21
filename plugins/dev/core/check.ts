@@ -518,7 +518,7 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
   const lib = new PlanLib(mainRoot(cwd, env, o), { cwd, env });
   const plan = lib.canonicalPlan(planArg);
   if (plan === undefined) block(`plan not found: ${planArg}`);
-  if (!isFile(plan) || isLink(plan)) block(`plan not found: ${planArg}`);
+  if (!isFile(plan)) block(`plan not found: ${planArg}`);
   const declared = lib.tcs(plan);
   const unknown = proved.filter((id) => !declared.includes(id));
   if (unknown.length > 0) block(`${plan} declares no ${unknown.join(", ")} under ## Test Cases`);

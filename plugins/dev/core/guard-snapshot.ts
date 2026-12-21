@@ -11,7 +11,6 @@ import {
   dirname,
   isDir,
   isFile,
-  isLink,
   lstat,
   P,
   privateDir,
@@ -96,20 +95,6 @@ const uniqSorted = (xs: readonly string[]): string[] => [...new Set(xs)].sort(by
 const copyFile = (src: string, dst: string): void => {
   const st = fs.statSync(P(src));
   fs.copyFileSync(P(src), P(dst));
-  fs.chmodSync(P(dst), st.mode & 0o7777);
-  fs.utimesSync(P(dst), st.atime, st.mtime);
-};
-
-/** `cp -rpL`: a dereferenced recursive copy. */
-const copyTree = (src: string, dst: string): void => {
-  const st = fs.statSync(P(src));
-  if (!st.isDirectory()) {
-    copyFile(src, dst);
-    return;
-  }
-  fs.mkdirSync(P(dst));
-  for (const n of fs.readdirSync(P(src), { encoding: "latin1" }))
-    copyTree(`${src}/${n}`, `${dst}/${n}`);
   fs.chmodSync(P(dst), st.mode & 0o7777);
   fs.utimesSync(P(dst), st.atime, st.mtime);
 };
@@ -235,7 +220,7 @@ const count = (lines: readonly string[], re: RegExp): number =>
 
 const errMsg = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
-/** Restores dst from snapshot copy src, atomically replacing a file or link with a new file. */
+/** Restores dst from snapshot copy src, atomically replacing it with a new file. */
 const restoreFile = (src: string, dst: string): string => {
   const tmp = `${dst}.${Math.random().toString(36).slice(2, 10)}.tmp`;
   try {
@@ -245,10 +230,6 @@ const restoreFile = (src: string, dst: string): string => {
     fs.writeFileSync(P(tmp), bytes, { mode: st.mode & 0o7777, flag: "wx" });
     fs.chmodSync(P(tmp), st.mode & 0o7777);
     fs.utimesSync(P(tmp), st.atime, st.mtime);
-    const dstLst = lstat(dst);
-    const dstIsDir =
-      dstLst?.isDirectory() || (dstLst?.isSymbolicLink() && stat(dst)?.isDirectory());
-    if (dstIsDir) fs.rmSync(P(dst), { recursive: true, force: true });
     fs.renameSync(P(tmp), P(dst));
     return "";
   } catch (e) {
@@ -751,66 +732,4 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
       if (!locked && msgs.length > n) msgs[msgs.length - 1] += UNLOCKED;
     });
   }
-
-  // A symlink or hard link to a plan file or stack directory lets an edit tool change a plan
-  // through a path outside docs/plans: each gets its own copy again.
-  for (const f of linkCandidates(base)) {
-    const p = `${base}/${f}`;
-    const st = stat(p);
-    if (!(isLink(p) || (st?.isFile() && st.nlink > 1))) continue;
-    const tmp = `${p}.gate.${process.pid}.${Math.random().toString(36).slice(2, 10)}`;
-    try {
-      const lst = lstat(p);
-      const pIsDir = lst?.isDirectory() || (lst?.isSymbolicLink() && st?.isDirectory());
-      if (pIsDir) {
-        copyTree(p, tmp);
-        fs.rmSync(P(p), { recursive: true, force: true });
-        fs.renameSync(P(tmp), P(p));
-      } else {
-        const cst = fs.statSync(P(p));
-        const bytes = fs.readFileSync(P(p));
-        fs.writeFileSync(P(tmp), bytes, { mode: cst.mode & 0o7777, flag: "wx" });
-        fs.chmodSync(P(tmp), cst.mode & 0o7777);
-        fs.utimesSync(P(tmp), cst.atime, cst.mtime);
-        fs.renameSync(P(tmp), P(p));
-      }
-    } catch (e) {
-      rmrf(tmp);
-      msgs.push(
-        `${p}: a link to a plan that could not be replaced with a copy (${errMsg(e)}); tell the user.`,
-      );
-    }
-  }
-};
-
-/**
- * Stack directories and plan files one or two levels under base, links followed, deepest names
- * first (`find -L … | sort -r`).
- */
-const linkCandidates = (base: string): string[] => {
-  const out: string[] = [];
-  const keep = (name: string, st: fs.Stats): boolean =>
-    (st.isDirectory() && /^[0-9].*_/s.test(name)) ||
-    (st.isFile() && (name === "log" || PLAN_NAME.test(name)));
-  let top: string[];
-  try {
-    top = fs.readdirSync(P(base), { encoding: "latin1" });
-  } catch {
-    return out;
-  }
-  for (const n of top) {
-    const st = stat(`${base}/${n}`);
-    if (!st) continue;
-    if (keep(n, st)) out.push(n);
-    if (!st.isDirectory()) continue;
-    let sub: string[] = [];
-    try {
-      sub = fs.readdirSync(P(`${base}/${n}`), { encoding: "latin1" });
-    } catch {}
-    for (const c of sub) {
-      const cst = stat(`${base}/${n}/${c}`);
-      if (cst && keep(c, cst)) out.push(`${n}/${c}`);
-    }
-  }
-  return out.sort(byteCompare).reverse();
 };

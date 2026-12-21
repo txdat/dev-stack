@@ -213,7 +213,7 @@ const heredocSubs = (body: string): string[] => {
  * shell, which run as commands. Unquoted heredocs keep their `$(...)` and backtick expansions.
  * Tracks quotes and `$(...)` so a heredoc inside `"$(cat <<'EOF'` counts.
  */
-export const stripHeredocs = (src: string, feeds: RegExp = FEEDS_SHELL): string => {
+export const stripHeredocs = (src: string): string => {
   if (!src.includes("<<")) return src;
   const stack: ("cmd" | "sub" | "dq" | "sq")[] = ["cmd"];
   const pending: { delim: string; dash: boolean; keep: boolean; quoted: boolean }[] = [];
@@ -277,7 +277,7 @@ export const stripHeredocs = (src: string, feeds: RegExp = FEEDS_SHELL): string 
       pending.push({
         delim: unquote(rawDelim),
         dash,
-        keep: feeds.test(line) || feeds.test(unquotedLine),
+        keep: FEEDS_SHELL.test(line) || FEEDS_SHELL.test(unquotedLine),
         quoted: /['"\\]/.test(rawDelim),
       });
       out += src.slice(i, j);

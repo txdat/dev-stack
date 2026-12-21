@@ -4,7 +4,7 @@
 // returns to planning nor its spec changes; a runbook's or architecture document's Status and Spec
 // lines and frozen body hold, and a runbook's log only grows after approval
 // (../rules/documents.md#lifecycle), checked for edit tools only. An edit tool's call is simulated and
-// refused before it lands. A shell command is matched as text only for resume, reopen, and log
+// refused before it lands. A shell command is read as words only for resume, reopen, and log
 // writes; its plan writes are judged after it runs, against a snapshot. Anything it cannot read
 // passes: it never gates a phase. It is a guardrail against an agent's mistakes and shortcuts, not
 // a sandbox.

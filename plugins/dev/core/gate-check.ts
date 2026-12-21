@@ -40,7 +40,7 @@ import {
 } from "./plan-lib.ts";
 import { proofOrder } from "./proof.ts";
 import { bashPostCheck, recordGuard } from "./record-guard.ts";
-import { basename, dirname, git, isFile, isLink, readBytes } from "./sys.ts";
+import { basename, dirname, git, isFile, readBytes } from "./sys.ts";
 import { mainRoot } from "./utils.ts";
 
 /** A verdict: a refusal before the call, or a report after a shell call that restored plans. */
@@ -326,8 +326,6 @@ class Gate {
 
   loadPlan(publishedPasses = false): void {
     const plan = this.plan;
-    if (isLink(plan))
-      block(`Plan ${plan} is a symlink; a plan is a regular file (rules/plan.md#artifact).`);
     this.status = this.lib.status(plan);
     if (publishedPasses && this.status === "published") return;
     // Before anything else: a published record ends delivery.
@@ -723,7 +721,7 @@ class Gate {
     for (const plan of this.lib.descendantPlans(this.plan)) {
       if (plan.startsWith("!"))
         block(
-          `${plan.slice(1)} has a 'Stacks On:' line that is misplaced, repeated, malformed, or names no plan, or is a symlink; fix it so create-pr can tell whether it stacks on this plan.`,
+          `${plan.slice(1)} has a 'Stacks On:' line that is misplaced, repeated, malformed, or names no plan; fix it so create-pr can tell whether it stacks on this plan.`,
         );
       const parent = this.lib.parent(plan) ?? "";
       this.requireStacked(plan, parent);
