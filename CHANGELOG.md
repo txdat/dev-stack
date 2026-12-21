@@ -4,6 +4,26 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-21
+
+### Changed
+
+- **The gate's scope is mistakes and shortcuts, not deliberate evasion:** checks that only stopped an agent set on evading the gate are removed. These are refusals of symlinked plans, of globbed or unresolvable `SKILL.md` reads, and of heredoc scripts or inline interpreter code naming a stack log. Also removed: `eval` unwrapping, fake dev-CLI copy detection, brace expansion of log paths, and snapshot link replacement. The check after each shell call still restores a stack log or plan changed outside dev-stack. `plan-gate.md`, `plan.md`, and `docs/audit.md` C2 state the narrower scope.
+- **A stop no longer keys on `Tip:`:** editing only a plan's `Tip:` line no longer ends an ordinary stop. A stop recorded before 1.4.0 keyed on `Tip:` too, so each such stop ends once after the upgrade; `dev-stack.js stop` records it again where it still holds.
+- **`AGENTS.md` and `docs/audit.md`:** prose must be cache-stable, and code keeps the thinnest footprint and fastest tool call. The audit uses one auditor, a footprint baseline, criteria C10 and C11, and fix kinds with the smallest diff.
+
+### Fixed
+
+- **Protected-branch guard:**
+  - It refuses merge, pull, cherry-pick, revert, and `am` onto a protected branch. A merge or pull from the remote branch named like the checked-out branch syncs it and passes (`GIT.md`).
+  - It judges each command at the directory and HEAD it sees, following `switch -c`, `checkout -b`, `--detach`, and `cd ~`. After an unknown `cd` it skips HEAD checks but still refuses a push naming a protected branch.
+  - `-n` means no-commit only for cherry-pick and revert, and option values are no longer read as refs.
+- **Shell guard:** `cp`, `install`, and `ln` write only their destination. A `$(` inside double quotes no longer hides the commands after the quote, so `echo "built $(date)" && git commit` on `main` is refused. After a refused move, the copy and any empty log the call created are removed.
+- **Concurrent verdicts:** `review`, `code-review`, and `fix-failed` check the stop and count the round under the stack log's lock, so parallel verdicts count each round once and stop at the limit. When the lock cannot be taken, they record nothing and ask for a retry.
+- **Gate:** consecutive proof commits are allowed. On Pi, DSH, and OpenCode, a blocked phase load gets the "Starting <phase> on <plan path>" hint with up to three runnable plans. A relative plan mention that exists gets its full path in the refusal. The post-call check keeps the user's approval that `dev-stack.js next` or `check` logged during a call naming no dev CLI.
+- **Serial check:** `--listTests`, `--showConfig`, and `--list` pass.
+- **Cleanup:** removed the dead `recent-issues` and `recent-prs` utilities, `SPACE`, and `docHash`; prompt matchers use ASCII-only space classes; `delegation-pi.md` updated.
+
 ## [1.3.0] - 2026-12-19
 
 ### Changed
