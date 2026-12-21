@@ -1341,6 +1341,14 @@ test("review-code", () => {
   useRepo();
   planWithWorktree("implemented");
   wt = wtOf(P);
+  wtCommit(wt, "test(red): gate a", "tests/gate_test.py");
+  wtCommit(wt, "test(red): gate b", "tests/gate_b_test.py");
+  wtCommit(wt, "feat(gate): implement", "src/gate.py");
+  passes(runGate(repo, "dev-review-code", P), "one proof commit per TC, then the implementation");
+
+  useRepo();
+  planWithWorktree("implemented");
+  wt = wtOf(P);
   wtCommit(wt, "test(red): gate", "tests/gate_test.py");
   fs.appendFileSync(`${repo}/README.md`, "base moved\n");
   git(repo, "commit", "-qam", "chore: base moves");
@@ -1884,7 +1892,7 @@ const editGuard = (file: string, from: string, to: string) =>
   guard("Edit", { file_path: file, old_string: from, new_string: to });
 
 /** A shell command between its PreToolUse snapshot and its PostToolUse check. */
-const shellRun = (command: string) => {
+const shellRun = (command: string, meanwhile?: () => void) => {
   const id = `t${Math.random().toString(36).slice(2)}`;
   call({
     hook_event_name: "PreToolUse",
@@ -1893,6 +1901,8 @@ const shellRun = (command: string) => {
     tool_input: { command },
   });
   exec(["bash", "-c", command], { cwd: repo });
+  // What another process, such as the user, does while the command runs.
+  meanwhile?.();
   return call({
     hook_event_name: "PostToolUse",
     tool_name: "Bash",
@@ -1900,6 +1910,36 @@ const shellRun = (command: string) => {
     tool_input: { command },
   });
 };
+
+test("record guard: after a shell call, a moved plan's copy goes and the user's logged approval stays", () => {
+  useRepo();
+  const SD = `${PD}/15_move`;
+  writePlan(`${SD}/pr1.spec.md`, "planning", VALID, "feature", "#15");
+  stack("review", `${SD}/pr1.spec.md`, "needs-changes");
+  const moved = shellRun(`mv ${SD}/pr1.spec.md ${SD}/pr9.spec.md`);
+  blocks(moved, "still holds its lines", "a hand renumber is undone");
+  assert.ok(fs.existsSync(`${SD}/pr1.spec.md`), "moved plan not restored");
+  assert.ok(!fs.existsSync(`${SD}/pr9.spec.md`), "the move's copy was left behind");
+
+  const AP = `${PD}/16_user/pr1.spec.md`;
+  writePlan(AP, "planning", VALID, "feature", "#16");
+  stack("review", AP, "ready");
+  const kept = shellRun("git log -1 > /dev/null", () => {
+    sub(AP, /^Status: .*$/m, "Status: approved");
+    stack("next", AP);
+  });
+  assert.ok(hasLine(AP, "Status: approved"), "the user's logged approval was undone");
+  assert.match(JSON.stringify(kept), /kept it as the user's/);
+
+  const AP2 = `${PD}/17_cli/pr1.spec.md`;
+  writePlan(AP2, "planning", VALID, "feature", "#17");
+  stack("review", AP2, "ready");
+  shellRun(`${DS} next ${AP2}`, () => {
+    sub(AP2, /^Status: .*$/m, "Status: approved");
+    stack("next", AP2);
+  });
+  assert.ok(hasLine(AP2, "Status: ready"), "an approval logged during a dev-stack call was kept");
+});
 
 test("record guard: Bash, Edit, and Write calls", () => {
   useRepo();
@@ -1966,6 +2006,9 @@ test("record guard: Bash, Edit, and Write calls", () => {
     bashGuard(`node ${PLUGIN}/bin/dev-stack.ts next ${P}; cat ${LOG}`),
     "a dev CLI under node is no log write",
   );
+  passes(bashGuard(`cp ${LOG} ${TMP}/log-copy`), "copying the log out reads it");
+  blocks(bashGuard(`cp ${TMP}/log-copy ${LOG}`), logOnly, "copying over the log writes it");
+  blocks(bashGuard(`eval dev-stack.sh resume ${P}`), resume, "resume through eval");
   // The plugin runs its CLIs under node only; bun is a writing tool like any other runtime.
   const RUNTIMES = ["node", "bun"];
   for (const rt of RUNTIMES)
@@ -2286,6 +2329,36 @@ test("protected-branch guard: commits on and pushes to a protected branch are re
   ])
     passes(bashGuard(cmd), cmd);
   blocks(bashGuard("git push origin HEAD:main"), refused, "HEAD:main from a feature branch");
+});
+
+test("protected-branch guard: integrations onto a protected branch, judged at the HEAD each segment sees", () => {
+  useRepo();
+  const refused = "a protected branch";
+  for (const cmd of [
+    "git merge feat",
+    "git cherry-pick abc123",
+    "git revert HEAD",
+    "git am x.patch",
+    "git pull origin feat",
+    "git merge --continue",
+    "eval git commit -m x",
+    "git switch -c feat/y && git switch main && git commit -m x",
+  ])
+    blocks(bashGuard(cmd), refused, cmd);
+  for (const cmd of [
+    "git pull",
+    "git pull --ff-only origin main",
+    "git merge origin/main",
+    "git merge --ff-only @{u}",
+    "git merge --abort",
+    "git cherry-pick -n abc123",
+    "git switch -c feat/y && git commit -m x",
+    "git checkout -b feat/y && git add a && git commit -m x",
+    "git switch --detach && git commit -m x",
+    'cd "$SOMEWHERE" && git commit -m x',
+    "cd ~/not-a-repo-for-the-guard && git commit -m x",
+  ])
+    passes(bashGuard(cmd), cmd);
 });
 
 test("gate: a reviewed plan's Tip reaches Git only as a hex SHA", () => {

@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { b } from "../plugins/dev/core/bytes.ts";
 import { byteEnv } from "../plugins/dev/core/cli.ts";
 import {
+  phaseLoadHint,
   type ShellReadAt,
   shellSkillRead,
   skillReadBlock,
@@ -113,4 +114,25 @@ test("skillReadBlock unlocks review-feature for an orchestrator prompt when a ru
     false,
   );
   assert.equal(verdict, undefined, `runnable plan should unlock review-feature: ${verdict}`);
+});
+
+test("phaseLoadHint names the plans that can run the phase, by full path", () => {
+  const base = tmp("skill-read-hint");
+  const dir = repo(path.join(base, "repo"));
+  write(path.join(dir, "README.md"), "seed\n");
+  git(dir, "add", "README.md");
+  git(dir, "commit", "-qm", "seed");
+  const plan = path.join(dir, "docs/plans/2_hint/pr1.spec.md");
+  write(
+    plan,
+    "# Hint plan\nStatus: planning\nSpec: -\nTip: -\nType: feature\nBase: main\nBranch: feat/hint\nIssue: #2\n\n" +
+      "## Goal\nTest.\n\n## Acceptance Criteria\nAC-1 — a\n  Source: s\n  Success: ok\n  Failure: fail\n\n" +
+      "## Test Cases\nTC-1 — t\n  Proves: AC-1\n  Fixture: f\n  Action: a\n  Expected: e\n\n" +
+      "## Implementation Steps\nST-1 — s — satisfies TC-1\n  PC-1 — p — Check: true\n",
+  );
+  const ctx = { cwd: b(dir), env: { ...byteEnv(process.env), HOME: b(base) } };
+  const hint = phaseLoadHint("review-feature", ctx);
+  assert.match(hint, /Starting review-feature on <plan path>/);
+  assert.ok(hint.includes(plan), `the runnable plan's full path is listed: ${hint}`);
+  assert.equal(phaseLoadHint("create-pr", ctx), "", "no plan can run create-pr");
 });

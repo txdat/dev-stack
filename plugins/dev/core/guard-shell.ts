@@ -167,7 +167,12 @@ export const segments = (cmd: string): Segment[] => {
       i++;
       while (cmd[i + 1] === ">") i++;
       redirect = true;
-    } else if (/[;&|\n(){}`]/.test(c) || (c === "$" && cmd[i + 1] === "(")) {
+    } else if (
+      /[;&|\n()`]/.test(c) ||
+      (c === "$" && cmd[i + 1] === "(") ||
+      // A brace groups commands only as a word of its own; inside one, as in `@{u}`, it is text.
+      ((c === "{" || c === "}") && !inWord)
+    ) {
       if (c === "$") i++;
       endSeg();
     } else if (/[ \t\v\f\r]/.test(c)) endWord();
@@ -289,7 +294,8 @@ export const commandWords = (words: readonly string[]): string[] => {
 
 /**
  * If a segment invokes a shell (`sh`/`bash`/`zsh`/`dash`/`ksh`) with `-c` (or a combined short
- * flag ending in `c`), returns the command string argument; otherwise undefined.
+ * flag ending in `c`), returns the command string argument, or for `eval` its words joined;
+ * otherwise undefined.
  */
 export const shellInnerCmd = (words: readonly string[]): string | undefined => {
   let k = 0;
@@ -306,6 +312,9 @@ export const shellInnerCmd = (words: readonly string[]): string | undefined => {
       k += k + 1 < words.length ? 2 : 1;
       continue;
     }
+    // eval runs its words joined as one command, as `bash -c` runs its string.
+    if (base === "eval" && !inShell)
+      return k + 1 < words.length ? words.slice(k + 1).join(" ") : undefined;
     if (PREFIX_WORDS.has(base)) {
       wrapper = base;
       inShell = SHELL_WRAPPERS.has(base);
@@ -459,7 +468,16 @@ const wordsBlock = (cmd: string, ctx: GateCtx, startDir = "", depth = 0): string
     if (name === "sed" && !words.some((w) => /^-[A-Za-z]*i|^--in-place/.test(w))) continue;
     if ((name === "awk" || name === "gawk") && !words.some((w) => w === "inplace" || /^-i/.test(w)))
       continue;
-    if (words.slice(1).some((w) => isLogPath(w, dir))) return "log";
+    // cp, install, and ln write only their last operand; with -t, any operand names what they write.
+    const written =
+      (name === "cp" || name === "install" || name === "ln") &&
+      !words.some((w) => /^-[A-Za-z]*t|^--target-directory/.test(w))
+        ? words
+            .slice(1)
+            .filter((w) => !w.startsWith("-"))
+            .slice(-1)
+        : words.slice(1);
+    if (written.some((w) => isLogPath(w, dir))) return "log";
   }
   return "";
 };
@@ -540,6 +558,21 @@ const userBlock = (verb: string): never =>
     `dev-stack.js ${verb} is the user's alone: it clears a stop, grants more rounds or fix attempts, or reopens an approved plan. Report the stop and what the user would decide (rules/plan-stops.md).`,
   );
 
+/**
+ * Whether text segment `seg` is a single cp, install, or ln whose destination, its last operand,
+ * is no stack log, so a log it names is only read; with -t any operand may be the one written.
+ */
+const copiesFromLog = (seg: string): boolean => {
+  const parsed = segments(seg);
+  if (parsed.length !== 1 || (parsed[0]?.redirects.length ?? 0) > 0) return false;
+  const words = commandWords(parsed[0]?.words ?? []);
+  const name = (words[0] ?? "").slice((words[0] ?? "").lastIndexOf("/") + 1);
+  if (name !== "cp" && name !== "install" && name !== "ln") return false;
+  if (words.some((w) => /^-[A-Za-z]*t|^--target-directory/.test(w))) return false;
+  const last = words.filter((w, i) => i > 0 && !w.startsWith("-")).at(-1) ?? "";
+  return last !== "" && !LOG_RE.test(` ${last}`);
+};
+
 export const shellGuard = (input: HookInput, ctx: GateCtx): void => {
   const cmd = str(member(input["tool_input"], "command")) ?? "";
   // A heredoc body is data unless a shell or an interpreter runs it. The user verbs are read
@@ -571,7 +604,7 @@ export const shellGuard = (input: HookInput, ctx: GateCtx): void => {
     const tools = seg.replace(NODE_RE, (all, lead: string, _q, path: string) =>
       isDevCli(path, ctx) ? lead : all,
     );
-    if (LOG_RE.test(seg) && WRITE_RE.test(tools)) block(LOG_BLOCK);
+    if (LOG_RE.test(seg) && WRITE_RE.test(tools) && !copiesFromLog(seg)) block(LOG_BLOCK);
   }
   // The protected-branch guard is best effort: its own failure never skips the snapshot, and it
   // reaches the caller after it, which passes the call with a warning.

@@ -41,24 +41,28 @@ const PHASE_ENTRY_STATUSES: Record<string, readonly string[]> = {
   "create-pr": ["reviewed"],
 };
 
+/** How many runnable plans a blocked phase load lists. */
+const LISTED = 3;
+
 /**
- * Whether any plan in the main root's `docs/plans/` passes `gateIndexed` for `skill`. A
- * `Status: ready` plan counts for `review-feature` only when its review is stale (not current
- * `ready`), so a plan awaiting the user's approval does not permanently unlock the gate.
+ * Up to `LISTED` plans in the main root's `docs/plans/` that pass `gateIndexed` for `skill`, as
+ * absolute paths. A `Status: ready` plan counts for `review-feature` only when its review is stale
+ * (not current `ready`), so a plan awaiting the user's approval does not permanently unlock the gate.
  */
-const hasRunnablePlan = (skill: string, ctx: GateCtx): boolean => {
+const runnablePlans = (skill: string, ctx: GateCtx): string[] => {
+  const found: string[] = [];
   const lower = asciiLower(skill);
   const slug = lower.startsWith("dev:") ? lower.slice(4) : lower;
   const allowedStatuses = PHASE_ENTRY_STATUSES[slug];
-  if (!allowedStatuses) return false;
+  if (!allowedStatuses) return found;
   const root = tryMainRoot(ctx.cwd, ctx.env);
-  if (!root) return false;
+  if (!root) return found;
   const plansDir = path.join(root, "docs", "plans");
   let stacks: fs.Dirent[];
   try {
     stacks = fs.readdirSync(P(plansDir), { withFileTypes: true, encoding: "latin1" });
   } catch {
-    return false;
+    return found;
   }
   const lib = new PlanLib(root, ctx);
   const indexed = new Set<string>();
@@ -83,10 +87,22 @@ const hasRunnablePlan = (skill: string, ctx: GateCtx): boolean => {
       }
       if (slug === "review-feature" && status === "ready" && lib.reviewState(planPath) === "ready")
         continue;
-      if (gateIndexed(slug, planPath, lib) === undefined) return true;
+      if (gateIndexed(slug, planPath, lib) === undefined) found.push(planPath);
+      if (found.length === LISTED) return found;
     }
   }
-  return false;
+  return found;
+};
+
+/**
+ * The hint a blocked load of gated phase `slug` gets on a harness that loads it by name or by
+ * reading its SKILL.md: the message that loads it must name the plan, and the plans that can run
+ * it now. "" when none can.
+ */
+export const phaseLoadHint = (slug: string, ctx: GateCtx): string => {
+  const plans = runnablePlans(slug, ctx);
+  if (plans.length === 0) return "";
+  return ` To run ${slug}, load its skill in a message that says \`Starting ${slug} on <plan path>\` and names no other plan (rules/plan.md#sequence). Plans that can run it now: ${plans.join(", ")}.`;
 };
 
 /**
@@ -105,12 +121,9 @@ export const skillReadBlock = (
   const args = str(member(mapped["tool_input"], "arguments")) ?? "";
   const lower = asciiLower(skill);
   const slug = lower.startsWith("dev:") ? lower.slice(4) : lower;
-  const runnable = isPhaseCall(mapped) && hasRunnablePlan(skill, ctx);
-  if (!issuer && runnable && (isOrchestratorInput(args) || planMentions(args).length === 0))
+  const hint = isPhaseCall(mapped) ? phaseLoadHint(slug, ctx) : "";
+  if (!issuer && hint !== "" && (isOrchestratorInput(args) || planMentions(args).length === 0))
     return undefined;
-  const hint = runnable
-    ? ` To run ${slug} on a runnable plan, read its SKILL.md in a message that says \`Starting ${slug} on <plan path>\` and names no other plan (rules/plan.md#sequence).`
-    : "";
   return verdict.block + hint;
 };
 

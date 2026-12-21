@@ -149,15 +149,15 @@ export const register: Register = (on) => {
   // A typed /dev:<phase> loads its skill without the Skill tool, so the gate decides on the prompt.
   on("prompt.submit", async ($, e, next) => {
     const prompt = e.command ? `/${e.command.name} ${e.command.args}` : e.text;
-    if (!/^\s*\//.test(prompt)) return next(e);
+    if (!/^[ \t\n\v\f\r]*\//.test(prompt)) return next(e);
     const v = await hook($, { hook_event_name: "UserPromptSubmit", prompt });
     if ("deny" in v) return { drop: v.deny };
-    if ("error" in v) warn($, prompt.trim().split(/\s/)[0] ?? "the prompt", v.error);
+    if ("error" in v) warn($, prompt.trim().split(/[ \t\n\v\f\r]/)[0] ?? "the prompt", v.error);
     return next(e);
   }).catch(($, e, next) => {
     // A typed slash command that could name a gated phase is dropped rather than loaded ungated.
     const prompt = e.command ? `/${e.command.name} ${e.command.args}` : e.text;
-    if (!next.called && /^\s*\//.test(prompt) && mayNamePhase(prompt))
+    if (!next.called && /^[ \t\n\v\f\r]*\//.test(prompt) && mayNamePhase(prompt))
       return { drop: `dev: the phase gate failed (${next.error.kind}) before a verdict` };
     warn($, "the prompt", `the prompt.submit hook failed (${next.error.kind})`);
     return next(e);

@@ -80,7 +80,7 @@ export const rulesText = (
 // Every plan path ends in .spec.md, so anything else, such as an unknown trailing flag, is a usage
 // error; matching up to it keeps a path with spaces whole.
 const isPlan = (text: string) => /\.spec\.md$/.test(text);
-const PLAN_THEN_REST = /^(.*?\.spec\.md)(?:\s+(.*))?$/s;
+const PLAN_THEN_REST = /^(.*?\.spec\.md)(?:[ \t\n\v\f\r]+(.*))?$/s;
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -96,7 +96,7 @@ export const COMMANDS: readonly Command[] = [
     argumentHint: "<root spec file> [--tab|--tree|--md]",
     parse: (text) => {
       // A trailing view flag; dev-stack.ts defaults to --tab, its tab-separated rows.
-      const VIEW = /(?:^|\s)(--tab|--tree|--md)$/;
+      const VIEW = /(?:^|[ \t\n\v\f\r])(--tab|--tree|--md)$/;
       const view = text.match(VIEW)?.[1];
       const spec = text.replace(VIEW, "").trim();
       if (!isPlan(spec)) return { usage: true };
@@ -128,7 +128,8 @@ export const COMMANDS: readonly Command[] = [
     description: "Record a review-feature verdict on a plan (dev-stack.js review)",
     argumentHint: "<spec file> ready|needs-changes",
     parse: (text) => {
-      const [, plan, verdict] = text.match(/^(.*\S)\s+(ready|needs-changes)$/s) ?? [];
+      const [, plan, verdict] =
+        text.match(/^(.*[^ \t\n\v\f\r])[ \t\n\v\f\r]+(ready|needs-changes)$/s) ?? [];
       return plan && verdict && isPlan(plan)
         ? { argv: ["review", plan, verdict] }
         : { usage: true };
@@ -200,7 +201,10 @@ const shorten = (text: string, plansRoot: string, home: string): string => {
   if (!plansRoot) return text;
   const forms = [plansRoot];
   if (home && plansRoot.startsWith(`${home}/`)) forms.push(`~${plansRoot.slice(home.length)}`);
-  const prefix = new RegExp(`(?:${forms.map(escapeRegExp).join("|")})/(?![^\\s]*<issue>)`, "g");
+  const prefix = new RegExp(
+    `(?:${forms.map(escapeRegExp).join("|")})/(?![^ \\t\\n\\v\\f\\r]*<issue>)`,
+    "g",
+  );
   return text.replace(prefix, "");
 };
 

@@ -725,7 +725,10 @@ export class PlanLib {
     return hasClaim(readBytes(stackLog(plan)));
   }
 
-  /** What a stop record is bound to; undefined when the plan cannot be hashed. */
+  /**
+   * What a stop record is bound to: the plan's Status, its spec hash, and its Branch's tip, the
+   * changes that end an ordinary stop (rules/plan-stops.md); undefined when the plan cannot be hashed.
+   */
   stopKey(plan: string): string | undefined {
     const hash = this.planHash(plan);
     if (hash === undefined) return undefined;
@@ -739,7 +742,7 @@ export class PlanLib {
       tip = r.code === 0 ? stripNewlines(r.stdout) : `${stripNewlines(r.stdout)}-`;
     }
     const status = this.fieldOr(plan, "Status");
-    const h = this.hashObject(`${status} ${this.fieldOr(plan, "Tip")}\n${hash}\n${tip}\n`);
+    const h = this.hashObject(`${status}\n${hash}\n${tip}\n`);
     return h === "" ? undefined : h;
   }
 

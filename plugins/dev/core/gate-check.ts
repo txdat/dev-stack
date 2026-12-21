@@ -290,10 +290,14 @@ class Gate {
   resolvePlan(): void {
     const named: string[] = [];
     const format = this.lib.planFormat;
-    const notFound = (mention: string): never =>
-      block(
-        `Named plan not found: ${mention}. Pass the full path of an existing ${format} of this repository.`,
+    const notFound = (mention: string): never => {
+      // A path relative to the main root that names a plan gets its full path in the refusal.
+      const full = `${this.lib.repoRoot}/${mention.replace(/^\.\//, "")}`;
+      const hint = isFile(full) ? ` Its full path is ${full}.` : "";
+      return block(
+        `Named plan not found: ${mention}. Pass the full path of an existing ${format} of this repository.${hint}`,
       );
+    };
     let relative: string | undefined;
     for (const { path: mention, at } of planMentions(this.text)) {
       if (mention === "") continue;
@@ -667,7 +671,7 @@ class Gate {
       );
     if (proof === "order")
       block(
-        `Proof is out of sequence: each ${kind.what} commit needs at least one implementation commit after it, and nothing may come before the first (rules/plan-verification.md).`,
+        `Proof is out of sequence: the last ${kind.what} commit needs at least one implementation commit after it, and nothing may come before the first (rules/plan-verification.md).`,
       );
     if (kind.re === undefined) {
       const r = git(

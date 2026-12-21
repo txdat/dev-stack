@@ -372,14 +372,14 @@ export default function devExtension(pi: ExtensionAPI) {
   // registered command below, such as one typed with leading whitespace, is rewritten to Pi's
   // `/skill:<name>` for this plugin's own skills; Pi skill names cannot hold a colon.
   pi.on("input", async (event, ctx) => {
-    const alias = /^(\s*)\/dev:([a-z0-9-]+)(?=\s|$)/i.exec(event.text);
+    const alias = /^([ \t\n\v\f\r]*)\/dev:([a-z0-9-]+)(?=[ \t\n\v\f\r]|$)/i.exec(event.text);
     const name = alias?.[2]?.toLowerCase();
     const text =
       alias !== null && name !== undefined && fs.existsSync(path.join(SKILLS, name, "SKILL.md"))
         ? `${alias[1]}/skill:${name}${event.text.slice(alias[0].length)}`
         : event.text;
     // Another package's skill of the same name as a phase is not this plugin's, so not gated.
-    const typed = /^\s*\/skill:([a-z0-9-]+)/i.exec(text)?.[1]?.toLowerCase();
+    const typed = /^[ \t\n\v\f\r]*\/skill:([a-z0-9-]+)/i.exec(text)?.[1]?.toLowerCase();
     if (typed === undefined || !fs.existsSync(path.join(SKILLS, typed, "SKILL.md"))) return;
     const v = check({ hook_event_name: "UserPromptSubmit", prompt: text }, ctx.cwd);
     if (v !== undefined && "block" in v) {

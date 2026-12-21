@@ -8,9 +8,10 @@ import { b } from "./bytes.ts";
 import { type GateResult, gateCheck, gateContinue, isPhaseCall, skillSlug } from "./gate-check.ts";
 import type { GateCtx, HookInput } from "./hook-input.ts";
 import { planMentions } from "./plan-lib.ts";
+import { phaseLoadHint } from "./skill-read.ts";
 
 /** A plan as `<issue>_<slug>/pr<N>.spec.md`, the same plan however its path is written. */
-const PLAN_REF = /[^\s/]+\/pr\d+\.spec\.md/g;
+const PLAN_REF = /[^ \t\n\v\f\r/]+\/pr[0-9]+\.spec\.md/g;
 
 /** Whether `text` names a plan, as the gate reads a plan mention. */
 export const namesPlan = (text: string): boolean => planMentions(b(text)).length > 0;
@@ -98,7 +99,7 @@ export const gatePhaseLoad = (
   const continued = resume ? continuedPlans(last, phase, text) : undefined;
   if (continued === undefined) {
     const v = checkCall(skillCall(phase, text, callId), ctx);
-    if (v !== undefined && "block" in v) return { block: v.block };
+    if (v !== undefined && "block" in v) return { block: v.block + phaseLoadHint(phase, ctx) };
     if (v !== undefined && "error" in v) return { block: b(failedClosed(v.error)) };
     return { entry: { skill: phase, plans: plansIn(text) } };
   }

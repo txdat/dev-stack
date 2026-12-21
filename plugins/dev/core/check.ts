@@ -331,7 +331,7 @@ const sequence = (cwd: string, env: Env, argv: readonly string[], o: Output): Ou
   if (order === "none") block(`found no ${what} commit in ${range}`);
   if (order === "order")
     block(
-      `proof is out of sequence in ${range}: each proof commit needs at least one implementation commit after it, and nothing may come before the first`,
+      `proof is out of sequence in ${range}: the last proof commit needs at least one implementation commit after it, and nothing may come before the first`,
     );
   if (type === "refactor") {
     const first = commits.find((c) => re.test(c.subject));

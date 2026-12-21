@@ -510,6 +510,10 @@ test("run stops", () => {
   addAfterGoal(S, "Revised scope.");
   assert.ok(reason().startsWith("review-feature"), `a spec edit clears a stop: ${reason()}`);
   ok("stop", S, "needs a decision");
+  // Only Status, spec, and the Branch's tip end a stop; the Tip line is none of them.
+  replaceLine(S, /^Tip: .*$/m, "Tip: 0123456");
+  assert.ok(stopped(), "a Tip-only edit ended the stop");
+  replaceLine(S, /^Tip: .*$/m, "Tip: -");
   setStatus(S, "approved");
   assert.ok(!stopped(), "a status change kept the stop");
   setStatus(S, "planning");

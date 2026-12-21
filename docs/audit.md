@@ -57,7 +57,7 @@ Scope: `plugins/dev/core/`, `plugins/dev/bin/`, harness adapters (`hooks/`, `pi/
 
 Group `core/` and `bin/` inspection into four subsystems:
 
-- **Gate and Guard:** `gate-check.ts`, `record-guard.ts`, `guard-*.ts`, `serial-check.ts`, `bin/hook.ts`, `bin/agy-hook.ts`, `bin/codex-hook.ts`.
+- **Gate and Guard:** `adapter.ts`, `gate-check.ts`, `record-guard.ts`, `guard-*.ts`, `serial-check.ts`, `bin/hook.ts`, `bin/agy-hook.ts`, `bin/codex-hook.ts`.
 - **Plan and Stack:** `stack.ts`, `plan-lib.ts`, `doc.ts`, `stack-doc.ts`, `stack-view.ts`, `id-report.ts`, `patch.ts`.
 - **Check, Worktree, and Publish:** `check.ts`, `worktree.ts`, `publish.ts`, `proof.ts`, `test-path.ts`, `handoff-path.ts`.
 - **Shared Infrastructure and CLI entry points:** `bytes.ts`, `cli.ts`, `config-path.ts`, `hook-input.ts`, `skill-read.ts`, `stack-command.ts`, `sys.ts`, `utils.ts`, `bin/dev-*.ts`, `bin/handoff-path.ts`.

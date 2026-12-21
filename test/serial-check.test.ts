@@ -183,6 +183,8 @@ const CASES: [want: "deny" | "pass", command: string][] = [
   ["pass", "jest --help"],
   ["pass", "npx vitest --version"],
   ["pass", "vitest --help"],
+  ["pass", "npx jest --listTests"],
+  ["pass", "npx jest --showConfig"],
 ];
 
 test("each runner needs its serial flag", () => {

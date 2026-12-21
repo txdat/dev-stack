@@ -4,7 +4,7 @@
 
 import * as fs from "node:fs";
 import { byteCompare, rowsOf, stripNewlines } from "./bytes.ts";
-import { type GateCtx, type HookInput, str } from "./hook-input.ts";
+import { type GateCtx, type HookInput, member, str } from "./hook-input.ts";
 import { PlanLib, statusRank, withLogLock } from "./plan-lib.ts";
 import {
   basename,
@@ -170,6 +170,9 @@ const storeDir = (parent: string): string | undefined => {
  * older than a day, left by calls that never finished, go, as do store entries no snapshot linked
  * or unlinked for a day.
  */
+/** A command naming dev-stack or dev-check, which write stack logs. */
+const DEV_CLI = /dev-(?:stack|check)\b/;
+
 export const snapshotPlans = (input: HookInput, ctx: GateCtx): void => {
   const scope = snapScope(input, ctx);
   if (scope === undefined) return;
@@ -202,6 +205,10 @@ export const snapshotPlans = (input: HookInput, ctx: GateCtx): void => {
     return;
   }
   fs.writeFileSync(P(`${snap}/.scope`), P(`${scope}\n`));
+  // A command that names a dev CLI may log an approval itself, so the check after it never takes a
+  // logged approval as the user's.
+  if (DEV_CLI.test(str(member(input["tool_input"], "command")) ?? ""))
+    fs.writeFileSync(P(`${snap}/.cli`), "");
   fs.mkdirSync(P(`${snap}/files`));
   // Each stack is copied under its log's lock, which dev-stack holds across a log line and the
   // header it explains, so no snapshot holds one without the other.
@@ -368,7 +375,8 @@ const dropAdded = (
  *
  * The plans are judged by the stack log as it stands after the call, so a change another process
  * made during the call and logged through dev-stack, such as the user's reopen with the revision,
- * review, and approval after it, or another session's approval and Status edits, is kept. A lost
+ * review, and approval after it, or another session's approval and Status edits, is kept, and so is
+ * the user's approval that dev-stack.js next or check logged while a command naming no dev CLI ran. A lost
  * log line is put back without dropping the lines added meanwhile. A resume or reopen line gained
  * during the call is kept and reported for the user to confirm: the user may have run it from
  * outside the call, and the check cannot tell it from one the command forged. A command still
@@ -488,6 +496,11 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
       msgs.push(
         `${now}: it lost a line only dev-stack.js or dev-check.js writes. ${restoreLines(old, now)}`,
       );
+    // A log the command created and left empty, such as by a refused write, holds nothing to keep.
+    if (!isFile(old) && isFile(now) && stat(now)?.size === 0)
+      try {
+        fs.rmSync(P(now), { force: true });
+      } catch {}
   }
 
   // Restores plan rel from its snapshot copy, or sets a plan new to the command to planning; a plan
@@ -513,7 +526,25 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
   const logCount = (plan: string, re: RegExp): number =>
     lib.logLines(plan).filter((l) => re.test(l)).length;
   const AUTO = /^approve auto-approved at /;
+  const USER_APPROVAL = /^approve approved at /;
   const REOPENED = /^reopened$/;
+  const ranCli = isFile(`${snap}/.cli`);
+  // The user's own approval, made while a command that names no dev CLI ran and logged by
+  // dev-stack.js next or check from outside it, at the plan's current spec.
+  const userApproved = (old: string, now: string): boolean => {
+    if (ranCli || lib.fieldOr(now, "Status") !== "approved") return false;
+    const lines = lib.logLines(now).filter((l) => USER_APPROVAL.test(l));
+    return (
+      lines.length > logCount(old, USER_APPROVAL) &&
+      lines[lines.length - 1] === `approve approved at ${lib.planHash(now) ?? ""}` &&
+      lib.reviewState(now) === "ready"
+    );
+  };
+  const keepApproval = (now: string): void => {
+    notes.push(
+      `${now}: it was approved while the command ran, and dev-stack.js logged the approval; the check kept it as the user's. When the user did not approve it, the user restores the plan and its log from before the command.`,
+    );
+  };
 
   for (const rel of all) {
     if (!/(^|\/)pr[1-9][0-9]*\.spec\.md$/.test(rel)) continue;
@@ -561,9 +592,10 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
       else if (os === "published") why = "it is published and changed";
       else if (ns === "published" && !(os === "reviewed" && lib.passedAtTip(old)))
         why = `its Status was set to published from '${os}'; it becomes published only from reviewed with a logged review-code pass at its Tip, set by dev-publish.js`;
-      else if (ns === "approved" && os !== "approved")
-        why = "its Status was set to approved, which only the user sets";
-      else if (ns === "auto-approved" && os !== "auto-approved")
+      else if (ns === "approved" && os !== "approved") {
+        if (userApproved(old, now)) keepApproval(now);
+        else why = "its Status was set to approved, which only the user sets";
+      } else if (ns === "auto-approved" && os !== "auto-approved")
         why = "its Status was set to auto-approved, which only dev-stack.js approve sets";
       else if (lib.spec(now) !== ob || lib.fieldOr(now, "Spec") !== oSpec)
         why = `it is '${os}' and its spec changed; after approval only its Status and Tip lines change`;
@@ -589,8 +621,10 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
         autos.length > logCount(old, AUTO) &&
         autos[autos.length - 1] === `approve auto-approved at ${lib.planHash(now) ?? ""}` &&
         lib.approvalKind(now) === "auto-approved";
-      if (ns === "approved") why = "its Status was set to approved, which only the user sets";
-      else if (approvedHere) why = "";
+      if (ns === "approved") {
+        if (userApproved(old, now)) keepApproval(now);
+        else why = "its Status was set to approved, which only the user sets";
+      } else if (approvedHere) why = "";
       else if (ns !== "auto-approved")
         why = `its Status went from '${os || "none"}' to '${ns}', skipping approval`;
       else
@@ -598,6 +632,26 @@ const postCheck = (snap: string, ctx: GateCtx, msgs: string[], notes: string[]):
           "its Status was set to auto-approved, which only dev-stack.js approve sets, on a ready plan whose review still holds";
     }
     if (why !== "") undo(rel, why);
+  }
+
+  // A plan restored after a move leaves the copy the move made: a plan new to the command holding
+  // the bytes of a plan restored above is that copy, and goes.
+  for (const rel of all) {
+    const now = `${base}/${rel}`;
+    if (!/(^|\/)pr[1-9][0-9]*\.spec\.md$/.test(rel) || isFile(`${files}/${rel}`) || !isFile(now))
+      continue;
+    const from = undone.find((u) => isFile(`${files}/${u}`) && sameBytes(`${files}/${u}`, now));
+    if (from === undefined) continue;
+    try {
+      fs.rmSync(P(now), { force: true });
+      msgs.push(
+        `${now}: the copy the command made of ${base}/${from}, restored above, was removed.`,
+      );
+    } catch (e) {
+      msgs.push(
+        `${now}: a copy of ${base}/${from}, restored above; could not remove it (${errMsg(e)}); tell the user.`,
+      );
+    }
   }
 
   // A plan auto-approved during the command over a parent undone above to below approved is undone

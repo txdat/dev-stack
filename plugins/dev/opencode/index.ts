@@ -363,7 +363,7 @@ const register = async (ctx: OpenCodeContext): Promise<void> => {
 };
 
 /** A user's `@dev-<skill>` mention, which OpenCode resolves into a skill attachment after hooks. */
-const MENTION_RE = /(^|[\s(])@(dev[-:][a-z0-9-]+)/gi;
+const MENTION_RE = /(^|[ \t\n\v\f\r(])@(dev[-:][a-z0-9-]+)/gi;
 
 /** The OpenCode plugin. `setup` registers the rules, skills, commands, and hooks. */
 export const setup = async (ctx: OpenCodeContext): Promise<(() => Promise<void>) | void> => {
