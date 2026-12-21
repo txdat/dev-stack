@@ -35,7 +35,7 @@ const DEV_CLIS = new Set(
 const isDevCli = (path: string): boolean => DEV_CLIS.has(basename(path));
 
 /** One command segment's words, quotes and escapes removed, and its redirection targets. */
-export type Segment = { words: string[]; redirects: string[] };
+type Segment = { words: string[]; redirects: string[] };
 
 /**
  * Splits a shell command into segments at `;`, `&`, `|`, newlines, parentheses, braces, backticks,

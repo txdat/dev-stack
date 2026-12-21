@@ -10,7 +10,7 @@ export type { Env } from "./sys.ts";
 
 export type Ctx = { argv: readonly string[]; env: Env; cwd: string };
 
-export type Out = {
+type Out = {
   code: number;
   stdout: string;
   stderr: string;

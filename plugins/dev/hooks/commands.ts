@@ -35,6 +35,9 @@ export const GATED_PHASES: readonly string[] = [
   "create-pr",
 ];
 
+/** The directory families the record guard judges: plans, runbooks, architecture documents. */
+export const GUARDED_PATH = /(^|\/)docs\/(plans|runbook|architecture)(\/|$)/i;
+
 /**
  * Whether a Skill call's input could name a gated phase: it holds a phase's name, in any case and
  * with `_` for `-`. A call that cannot is passed without running the gate.

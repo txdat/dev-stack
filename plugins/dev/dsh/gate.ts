@@ -20,7 +20,7 @@ export {
 } from "../core/adapter.ts";
 
 /** The DSH tool names the gate reads: the phase loader, and the three guarded mutators. */
-export type GatedTool = "skill" | "bash" | "write" | "edit";
+type GatedTool = "skill" | "bash" | "write" | "edit";
 
 /** Where a check runs: the session's directory and this process's environment, as bytes. */
 export const gateCtx = (cwd: string): GateCtx => ({ cwd: b(cwd), env: byteEnv(process.env) });

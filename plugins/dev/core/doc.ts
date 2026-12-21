@@ -34,7 +34,7 @@ export const runbookOfLog = (path: string): string | undefined =>
     ? `${path.slice(0, -"log".length)}runbook.md`
     : undefined;
 
-export type Doc = {
+type Doc = {
   /** Header values; "" when missing. */
   status: string;
   spec: string;

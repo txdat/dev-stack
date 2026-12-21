@@ -133,7 +133,7 @@ export const skillReadBlock = (
 };
 
 /** What a shell command reads of the plugin's skills: a skill, or nothing. */
-export type ShellRead = { slug: string } | undefined;
+type ShellRead = { slug: string } | undefined;
 
 /** Where a shell command runs: its directory, the plugin's install roots, and the user's home. */
 export type ShellReadAt = { cwd: string; roots: readonly string[]; home: string };

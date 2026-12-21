@@ -415,7 +415,7 @@ const artifacts = (cwd: string, env: Env, argv: readonly string[], o: Output): O
 };
 
 /** "<id> TAB <command>" per PC declared under ## Implementation Steps, outside fences. */
-export const planPcs = (text: string): [string, string][] => {
+const planPcs = (text: string): [string, string][] => {
   const out: [string, string][] = [];
   let fenced = false;
   let sec: string | undefined;

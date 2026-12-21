@@ -35,6 +35,7 @@ import {
   namesPlan,
   type PhaseEntry,
   plansIn,
+  readInstallSkills,
 } from "../core/adapter.ts";
 import { b, utf8 } from "../core/bytes.ts";
 import { byteEnv } from "../core/cli.ts";
@@ -74,29 +75,11 @@ const realpath = (p: string): string => {
 const SKILLS = realpath(path.join(ROOT, "skills"));
 
 /** This install's skills, each with the description its SKILL.md gives, for the /dev:<name> commands. */
-const skills = (): { slug: string; description: string }[] => {
-  let names: string[];
-  try {
-    names = fs.readdirSync(SKILLS).sort();
-  } catch {
-    return [];
-  }
-  const found: { slug: string; description: string }[] = [];
-  for (const slug of names) {
-    let text: string;
-    try {
-      text = fs.readFileSync(path.join(SKILLS, slug, "SKILL.md"), "utf8");
-    } catch {
-      continue;
-    }
-    const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? "";
-    const said = (/^description:[ \t]*(.*)$/m.exec(front)?.[1] ?? "")
-      .trim()
-      .replace(/^"(.*)"$/, "$1");
-    found.push({ slug, description: said === "" ? `Run the dev skill ${slug}` : said });
-  }
-  return found;
-};
+const skills = (): { slug: string; description: string }[] =>
+  readInstallSkills(ROOT).map(({ slug, fields }) => {
+    const said = fields.get("description") ?? "";
+    return { slug, description: said === "" ? `Run the dev skill ${slug}` : said };
+  });
 
 /** The rules, read from this install. */
 const rules = (): string =>

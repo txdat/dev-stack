@@ -60,7 +60,7 @@ const spawnReason = (e: NodeJS.ErrnoException): string =>
   e.code === undefined || e.message.includes(e.code) ? e.message : `${e.code}: ${e.message}`;
 
 /** How long a timed-out process group has after SIGTERM before SIGKILL. */
-export const KILL_GRACE_MS = 5_000;
+const KILL_GRACE_MS = 5_000;
 
 // Runs "$@" as its own process group (job control), and a watcher that, at the deadline, marks the
 // timeout, sends the group SIGTERM, then SIGKILL after the grace. A child's own children die with

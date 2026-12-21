@@ -14,6 +14,7 @@
 // architecture documents), and guard-simulate.ts (an edit's result).
 
 import * as path from "node:path";
+import { GUARDED_PATH } from "../hooks/commands.ts";
 import { docKind, runbookOfLog } from "./doc.ts";
 import { docGuard, runbookLogGuard } from "./guard-doc.ts";
 import { LOG_BLOCK, shellGuard } from "./guard-shell.ts";
@@ -116,14 +117,13 @@ const editGuard = (tool: string, input: HookInput, ctx: GateCtx): void => {
  * Whether a plan at `old`, whose Status is `status`, may become published: reviewed, with a logged
  * review-code pass at its Tip, as create-pr's gate requires before dev-publish.js sets it.
  */
-export const publishable = (lib: PlanLib, old: string, status: string): boolean =>
+const publishable = (lib: PlanLib, old: string, status: string): boolean =>
   status === "reviewed" && lib.passedAtTip(old);
 
-export const PUBLISH_BLOCK = (plan: string, status: string): string =>
+const PUBLISH_BLOCK = (plan: string, status: string): string =>
   `Plan ${plan} is '${status || "new"}'; it becomes published only from reviewed with a logged review-code pass at its Tip, set by dev-publish.js under create-pr (rules/plan.md#sequence).`;
 
-/** The directory families the record guard judges: plans, runbooks, architecture documents. */
-export const GUARDED_PATH = /(^|\/)docs\/(plans|runbook|architecture)(\/|$)/i;
+export { GUARDED_PATH };
 
 /** Before a shell or edit call: throws Block when the call breaks the record. */
 export const recordGuard = (tool: string, input: HookInput, ctx: GateCtx): void => {

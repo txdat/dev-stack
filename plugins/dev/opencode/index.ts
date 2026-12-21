@@ -12,12 +12,17 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { gatePhaseLoad, type PhaseEntry } from "../core/adapter.ts";
+import {
+  createRulesLoader,
+  gatePhaseLoad,
+  type PhaseEntry,
+  readInstallSkills,
+} from "../core/adapter.ts";
 import { utf8 } from "../core/bytes.ts";
 import { skillSlug } from "../core/gate-check.ts";
 import { patchBlock } from "../core/patch.ts";
 import { stackCommand } from "../core/stack-command.ts";
-import { COMMANDS, RULE_FILES, RULES_MARK, rulesText } from "../hooks/commands.ts";
+import { COMMANDS, RULES_MARK } from "../hooks/commands.ts";
 import type {
   CommandInvocation,
   OpenCodeContext,
@@ -38,7 +43,6 @@ import {
   serialDeny,
   toolCall,
 } from "./gate.ts";
-import { readSkills } from "./skills.ts";
 
 /** The plugin's install root: `dist/dev` in the built plugin, `plugins/dev` from the sources. */
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -78,39 +82,8 @@ const objectOf = (v: unknown): Record<string, unknown> =>
 
 const stringOf = (v: unknown): string => (typeof v === "string" ? v : "");
 
-/** The delegation rule this adapter alone injects. */
-const DELEGATION_RULE = "delegation-opencode.md";
-
-/** The rules, read once; a failed read is retried on the next request. */
-let rulesCache: string | undefined;
-
-/** The delegation rule, read from this install. */
-const delegationRule = (): string | { error: string } => {
-  try {
-    return fs.readFileSync(path.join(ROOT, "rules", DELEGATION_RULE), "utf8");
-  } catch (e) {
-    return { error: e instanceof Error ? e.message : String(e) };
-  }
-};
-
-const rules = (): string => {
-  if (rulesCache !== undefined) return rulesCache;
-  const contents = RULE_FILES.map((name) => {
-    try {
-      return fs.readFileSync(path.join(ROOT, "rules", name), "utf8");
-    } catch (e) {
-      return { error: e instanceof Error ? e.message : String(e) };
-    }
-  });
-  const text = rulesText(ROOT, contents, "the read tool");
-  const delegation = delegationRule();
-  const full =
-    typeof delegation === "string"
-      ? `${text}\n\n${delegation}`
-      : `${text}\n\n${ROOT}/rules/${DELEGATION_RULE} could not be read (${delegation.error}); read it with the read tool.`;
-  if (!full.includes("could not be read (")) rulesCache = full;
-  return full;
-};
+/** The rules and OpenCode delegation rule, read once; a failed read is retried on the next request. */
+const rules = createRulesLoader(ROOT, "delegation-opencode.md", "the read tool");
 
 /** The session's directory, or this plugin instance's when the session cannot be read. */
 const cwdOf = async (ctx: OpenCodeContext, sessionID: string): Promise<string> => {
@@ -267,7 +240,20 @@ const afterTool = async (ctx: OpenCodeContext, event: ToolHookAfter): Promise<vo
 
 /** Registers every skill, every /dev-<skill>, and the /dev-stack-* commands. */
 const register = async (ctx: OpenCodeContext): Promise<void> => {
-  const skills = readSkills(ROOT, SKILL_PREFIX);
+  const skills = readInstallSkills(ROOT).map(({ slug, file, fields, body }) => {
+    const id = `${SKILL_PREFIX}${slug}`;
+    const desc = fields.get("description") ?? "";
+    return {
+      slug,
+      info: {
+        id,
+        name: id,
+        description: desc === "" ? `Run the dev skill ${slug}` : desc,
+        path: file,
+        content: body,
+      },
+    };
+  });
   await ctx.skill.transform((editor) => {
     for (const { info } of skills) editor.add(info);
   });

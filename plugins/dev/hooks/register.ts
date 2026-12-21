@@ -5,7 +5,15 @@
 // bin/dev-stack-command.ts runs a command. commands.ts holds what the Pi extension shares.
 
 import type { EngineInterface as Engine, Register } from "claude-code";
-import { COMMANDS, mayNamePhase, NODE, RULE_FILES, rulesText, usage } from "./commands.ts";
+import {
+  COMMANDS,
+  GUARDED_PATH,
+  mayNamePhase,
+  NODE,
+  RULE_FILES,
+  rulesText,
+  usage,
+} from "./commands.ts";
 
 /** hook.ts's verdict: a refusal, a post-check report, or a pass; `error` when it could not run. */
 type Verdict = { deny: string } | { report: string } | { error: string } | Record<string, never>;
@@ -106,6 +114,15 @@ export const register: Register = (on) => {
     };
     // Only a gated phase needs the gate; any other skill runs without starting node.
     if (tool === "Skill" && !mayNamePhase(args)) return next(e);
+    // Only guarded document families need the record guard; ordinary file edits skip node.
+    if (tool !== "Skill" && tool !== "Bash") {
+      const filePath = (args as { file_path?: unknown }).file_path;
+      if (typeof filePath === "string") {
+        const p = filePath.replace(/\\/g, "/");
+        const full = p.startsWith("/") || p.startsWith("~/") ? p : `${await $.session.cwd()}/${p}`;
+        if (!GUARDED_PATH.test(full)) return next(e);
+      }
+    }
     const pre = await hook($, {
       hook_event_name: "PreToolUse",
       tool_name: tool,
@@ -149,7 +166,7 @@ export const register: Register = (on) => {
   // A typed /dev:<phase> loads its skill without the Skill tool, so the gate decides on the prompt.
   on("prompt.submit", async ($, e, next) => {
     const prompt = e.command ? `/${e.command.name} ${e.command.args}` : e.text;
-    if (!/^[ \t\n\v\f\r]*\//.test(prompt)) return next(e);
+    if (!/^[ \t\n\v\f\r]*\//.test(prompt) || !mayNamePhase(prompt)) return next(e);
     const v = await hook($, { hook_event_name: "UserPromptSubmit", prompt });
     if ("deny" in v) return { drop: v.deny };
     if ("error" in v) warn($, prompt.trim().split(/[ \t\n\v\f\r]/)[0] ?? "the prompt", v.error);

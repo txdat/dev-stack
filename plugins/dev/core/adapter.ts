@@ -3,7 +3,9 @@
 // the fail-closed handling of a gate error, and a phase's entry or continuation. Each adapter maps
 // only its own tool names and arguments; none restates the gate's policy.
 
-import { GATED_PHASES } from "../hooks/commands.ts";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { GATED_PHASES, RULE_FILES, rulesText } from "../hooks/commands.ts";
 import { b } from "./bytes.ts";
 import { type GateResult, gateCheck, gateContinue, isPhaseCall, skillSlug } from "./gate-check.ts";
 import type { GateCtx, HookInput } from "./hook-input.ts";
@@ -112,4 +114,84 @@ export const gatePhaseLoad = (
   if (v !== undefined && "block" in v) return { block: v.block };
   if (v !== undefined && "postBlock" in v) return { block: v.postBlock };
   return { entry: { skill: phase, plans: continued } };
+};
+
+/**
+ * Returns a cached loader for the shared rules (RULE_FILES) plus one harness delegation rule.
+ * A failed read is retried on the next call until every file loads cleanly.
+ */
+export const createRulesLoader = (
+  root: string,
+  delegationRule: string,
+  readTool: string,
+): (() => string) => {
+  let cache: string | undefined;
+  const readRule = (name: string): string | { error: string } => {
+    try {
+      return fs.readFileSync(path.join(root, "rules", name), "utf8");
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : String(e) };
+    }
+  };
+  return () => {
+    if (cache !== undefined) return cache;
+    const text = rulesText(root, RULE_FILES.map(readRule), readTool);
+    const delegation = readRule(delegationRule);
+    const full =
+      typeof delegation === "string"
+        ? `${text}\n\n${delegation}`
+        : `${text}\n\n${root}/rules/${delegationRule} could not be read (${delegation.error}); read it with ${readTool}.`;
+    if (!full.includes("could not be read (")) cache = full;
+    return full;
+  };
+};
+
+const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*\r?\n?/;
+
+/** One installed skill's slug, SKILL.md path, frontmatter fields, and trimmed body. */
+type ParsedSkill = {
+  readonly slug: string;
+  readonly file: string;
+  readonly fields: Map<string, string>;
+  readonly body: string;
+};
+
+/**
+ * Reads every `skills/<slug>/SKILL.md` under `root`, sorted by slug. Directories without a
+ * readable SKILL.md are skipped; a failed `readdir` returns an empty list.
+ */
+export const readInstallSkills = (root: string): ParsedSkill[] => {
+  const dir = path.join(root, "skills");
+  let slugs: string[];
+  try {
+    slugs = fs.readdirSync(dir).sort();
+  } catch {
+    return [];
+  }
+  const found: ParsedSkill[] = [];
+  for (const slug of slugs) {
+    const file = path.join(dir, slug, "SKILL.md");
+    let text: string;
+    try {
+      text = fs.readFileSync(file, "utf8");
+    } catch {
+      continue;
+    }
+    const match = FRONTMATTER.exec(text);
+    const fields = new Map<string, string>();
+    if (match !== null) {
+      for (const line of (match[1] ?? "").split(/\r?\n/)) {
+        const field = /^([A-Za-z][A-Za-z0-9_-]*):[ \t]*(.*)$/.exec(line);
+        if (field === null) continue;
+        const value = (field[2] ?? "").trim();
+        fields.set(
+          field[1] as string,
+          value.startsWith('"') && value.endsWith('"') ? value.slice(1, -1) : value,
+        );
+      }
+    }
+    const body = match === null ? text : text.slice(match[0].length);
+    found.push({ slug, file, fields, body: body.trimStart() });
+  }
+  return found;
 };
