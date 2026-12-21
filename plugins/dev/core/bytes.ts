@@ -9,9 +9,6 @@ export const b = (text: string): string => Buffer.from(text, "utf8").toString("l
 /** A byte string as UTF-8 text (invalid sequences become U+FFFD). */
 export const utf8 = (bytes: string): string => Buffer.from(bytes, "latin1").toString("utf8");
 
-/** POSIX [[:space:]] in the C locale. */
-export const SPACE = " \t\n\v\f\r";
-
 /** ASCII-only lowercase, as tolower() in the C locale. */
 export const asciiLower = (s: string): string => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
 

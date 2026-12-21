@@ -13,6 +13,9 @@ const optionTokens = (args: readonly string[]): string[] => {
   return end < 0 ? [...args] : args.slice(0, end);
 };
 
+/** Runner options that print information and run no test. */
+const INFO_ONLY = ["--version", "--help", "--listTests", "--showConfig", "--list"];
+
 /** A command that runs a runner must pass its serial flag or an equivalent form. */
 const SERIAL_FLAG: readonly (readonly [
   runner: string,
@@ -210,7 +213,7 @@ const heredocSubs = (body: string): string[] => {
  * shell, which run as commands. Unquoted heredocs keep their `$(...)` and backtick expansions.
  * Tracks quotes and `$(...)` so a heredoc inside `"$(cat <<'EOF'` counts.
  */
-export const stripHeredocs = (src: string, feeds: RegExp = FEEDS_SHELL): string => {
+export const stripHeredocs = (src: string): string => {
   if (!src.includes("<<")) return src;
   const stack: ("cmd" | "sub" | "dq" | "sq")[] = ["cmd"];
   const pending: { delim: string; dash: boolean; keep: boolean; quoted: boolean }[] = [];
@@ -274,7 +277,7 @@ export const stripHeredocs = (src: string, feeds: RegExp = FEEDS_SHELL): string 
       pending.push({
         delim: unquote(rawDelim),
         dash,
-        keep: feeds.test(line) || feeds.test(unquotedLine),
+        keep: FEEDS_SHELL.test(line) || FEEDS_SHELL.test(unquotedLine),
         quoted: /['"\\]/.test(rawDelim),
       });
       out += src.slice(i, j);
@@ -588,7 +591,8 @@ const checkCommand = (source: string, depth = 0): string | undefined => {
       }
       const args = tokens.slice(i + 1).map(unquote);
       const opts = optionTokens(args);
-      if (opts.includes("--version") || opts.includes("--help")) break;
+      // These print and exit without running a test.
+      if (INFO_ONLY.some((o) => opts.includes(o))) break;
       for (const [runner, flag, serial] of SERIAL_FLAG) {
         if (matchesRunner(tok, runner) && !serial(args))
           return `This command names ${runner} without ${flag}. Run tests serially (rules/CODING.md#tests): add ${flag}, after -- for npm (npm test -- ${flag}).`;

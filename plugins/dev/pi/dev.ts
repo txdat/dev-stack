@@ -35,6 +35,7 @@ import {
   namesPlan,
   type PhaseEntry,
   plansIn,
+  readInstallSkills,
 } from "../core/adapter.ts";
 import { b, utf8 } from "../core/bytes.ts";
 import { byteEnv } from "../core/cli.ts";
@@ -74,29 +75,11 @@ const realpath = (p: string): string => {
 const SKILLS = realpath(path.join(ROOT, "skills"));
 
 /** This install's skills, each with the description its SKILL.md gives, for the /dev:<name> commands. */
-const skills = (): { slug: string; description: string }[] => {
-  let names: string[];
-  try {
-    names = fs.readdirSync(SKILLS).sort();
-  } catch {
-    return [];
-  }
-  const found: { slug: string; description: string }[] = [];
-  for (const slug of names) {
-    let text: string;
-    try {
-      text = fs.readFileSync(path.join(SKILLS, slug, "SKILL.md"), "utf8");
-    } catch {
-      continue;
-    }
-    const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? "";
-    const said = (/^description:[ \t]*(.*)$/m.exec(front)?.[1] ?? "")
-      .trim()
-      .replace(/^"(.*)"$/, "$1");
-    found.push({ slug, description: said === "" ? `Run the dev skill ${slug}` : said });
-  }
-  return found;
-};
+const skills = (): { slug: string; description: string }[] =>
+  readInstallSkills(ROOT).map(({ slug, fields }) => {
+    const said = fields.get("description") ?? "";
+    return { slug, description: said === "" ? `Run the dev skill ${slug}` : said };
+  });
 
 /** The rules, read from this install. */
 const rules = (): string =>
@@ -372,14 +355,14 @@ export default function devExtension(pi: ExtensionAPI) {
   // registered command below, such as one typed with leading whitespace, is rewritten to Pi's
   // `/skill:<name>` for this plugin's own skills; Pi skill names cannot hold a colon.
   pi.on("input", async (event, ctx) => {
-    const alias = /^(\s*)\/dev:([a-z0-9-]+)(?=\s|$)/i.exec(event.text);
+    const alias = /^([ \t\n\v\f\r]*)\/dev:([a-z0-9-]+)(?=[ \t\n\v\f\r]|$)/i.exec(event.text);
     const name = alias?.[2]?.toLowerCase();
     const text =
       alias !== null && name !== undefined && fs.existsSync(path.join(SKILLS, name, "SKILL.md"))
         ? `${alias[1]}/skill:${name}${event.text.slice(alias[0].length)}`
         : event.text;
     // Another package's skill of the same name as a phase is not this plugin's, so not gated.
-    const typed = /^\s*\/skill:([a-z0-9-]+)/i.exec(text)?.[1]?.toLowerCase();
+    const typed = /^[ \t\n\v\f\r]*\/skill:([a-z0-9-]+)/i.exec(text)?.[1]?.toLowerCase();
     if (typed === undefined || !fs.existsSync(path.join(SKILLS, typed, "SKILL.md"))) return;
     const v = check({ hook_event_name: "UserPromptSubmit", prompt: text }, ctx.cwd);
     if (v !== undefined && "block" in v) {

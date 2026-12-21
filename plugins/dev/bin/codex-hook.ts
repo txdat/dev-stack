@@ -24,7 +24,7 @@ import { type GateCtx, type HookInput, type Json, member } from "../core/hook-in
 import { patchBlock } from "../core/patch.ts";
 import { planMentions } from "../core/plan-lib.ts";
 import { serialCheck } from "../core/serial-check.ts";
-import { shellSkillRead, skillReadBlock, unresolvedReadBlock } from "../core/skill-read.ts";
+import { shellSkillRead, skillReadBlock } from "../core/skill-read.ts";
 import { stackCommand } from "../core/stack-command.ts";
 import { COMMANDS, RULE_FILES, rulesText } from "../hooks/commands.ts";
 
@@ -158,15 +158,10 @@ const promptText = (prompt: string): string => {
 
 /**
  * The Skill call a shell command that reads this plugin's SKILL.md stands for, its text the
- * model's latest message when that names a plan, else the user's latest prompt; a refusal for a
- * command that reaches a gated phase's skill in a form shellSkillRead cannot resolve; undefined for
+ * model's latest message when that names a plan, else the user's latest prompt; undefined for
  * any other command. Codex reads files only through its shell, so such a read loads the skill.
  */
-const skillRead = (
-  input: HookInput,
-  command: string,
-  cwd: string,
-): { call: HookInput } | { refuse: string } | undefined => {
+const skillRead = (input: HookInput, command: string, cwd: string): HookInput | undefined => {
   const workdir = text(member(input["tool_input"], "workdir"));
   const read = shellSkillRead(command, {
     cwd: path.resolve(cwd, workdir),
@@ -174,16 +169,13 @@ const skillRead = (
     home: process.env["HOME"] ?? "",
   });
   if (read === undefined) return undefined;
-  if ("unresolved" in read) return { refuse: unresolvedReadBlock(read.unresolved, pluginRoot()) };
   const { assistant, user } = latestMessages(text(input["transcript_path"]));
   const said = planMentions(b(assistant)).length > 0 ? assistant : promptText(user);
   return {
-    call: {
-      hook_event_name: "PreToolUse",
-      tool_name: "Skill",
-      tool_use_id: text(input["tool_use_id"]),
-      tool_input: { skill: `dev:${read.slug}`, arguments: said },
-    },
+    hook_event_name: "PreToolUse",
+    tool_name: "Skill",
+    tool_use_id: text(input["tool_use_id"]),
+    tool_input: { skill: `dev:${read.slug}`, arguments: said },
   };
 };
 
@@ -248,9 +240,8 @@ const preTool = (input: HookInput, ctx: GateCtx, cwd: string): void => {
   let reason: string | undefined;
   try {
     const read = skillRead(input, text(member(input["tool_input"], "command")), cwd);
-    if (read !== undefined && "refuse" in read) reason = read.refuse;
-    else if (read !== undefined) {
-      const block = skillReadBlock(read.call, ctx, true);
+    if (read !== undefined) {
+      const block = skillReadBlock(read, ctx, true);
       if (block !== undefined) reason = utf8(block);
     }
   } catch (e) {

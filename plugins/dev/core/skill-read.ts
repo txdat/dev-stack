@@ -6,11 +6,10 @@
 // plan: then a read naming no plan passes while some plan can run the phase. A blocked read gets a
 // hint when some plan can run the phase.
 //
-// A shell read is resolved by shellSkillRead: `cd` targets, simple variable assignments, the
-// plugin-root variables, and globs are followed, so `cd <skill dir> && cat SKILL.md` or
-// `cat <skill dir>/SKILL.m?` resolve to the skill they read. A command that reaches a gated phase's
-// skill directory in a form it cannot resolve, such as a command substitution, is reported as
-// unresolved, which the adapter refuses rather than passing.
+// A shell read is resolved by shellSkillRead: `cd` targets, simple variable assignments, and the
+// plugin-root variables are followed, so `cd <skill dir> && cat SKILL.md` resolves to the skill it
+// reads. A form it cannot resolve, such as a glob or a command substitution, passes: the gate
+// catches mistakes, not evasion (../rules/plan-gate.md).
 
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -41,24 +40,28 @@ const PHASE_ENTRY_STATUSES: Record<string, readonly string[]> = {
   "create-pr": ["reviewed"],
 };
 
+/** How many runnable plans a blocked phase load lists. */
+const LISTED = 3;
+
 /**
- * Whether any plan in the main root's `docs/plans/` passes `gateIndexed` for `skill`. A
- * `Status: ready` plan counts for `review-feature` only when its review is stale (not current
- * `ready`), so a plan awaiting the user's approval does not permanently unlock the gate.
+ * Up to `LISTED` plans in the main root's `docs/plans/` that pass `gateIndexed` for `skill`, as
+ * absolute paths. A `Status: ready` plan counts for `review-feature` only when its review is stale
+ * (not current `ready`), so a plan awaiting the user's approval does not permanently unlock the gate.
  */
-const hasRunnablePlan = (skill: string, ctx: GateCtx): boolean => {
+const runnablePlans = (skill: string, ctx: GateCtx): string[] => {
+  const found: string[] = [];
   const lower = asciiLower(skill);
   const slug = lower.startsWith("dev:") ? lower.slice(4) : lower;
   const allowedStatuses = PHASE_ENTRY_STATUSES[slug];
-  if (!allowedStatuses) return false;
+  if (!allowedStatuses) return found;
   const root = tryMainRoot(ctx.cwd, ctx.env);
-  if (!root) return false;
+  if (!root) return found;
   const plansDir = path.join(root, "docs", "plans");
   let stacks: fs.Dirent[];
   try {
     stacks = fs.readdirSync(P(plansDir), { withFileTypes: true, encoding: "latin1" });
   } catch {
-    return false;
+    return found;
   }
   const lib = new PlanLib(root, ctx);
   const indexed = new Set<string>();
@@ -83,10 +86,28 @@ const hasRunnablePlan = (skill: string, ctx: GateCtx): boolean => {
       }
       if (slug === "review-feature" && status === "ready" && lib.reviewState(planPath) === "ready")
         continue;
-      if (gateIndexed(slug, planPath, lib) === undefined) return true;
+      if (gateIndexed(slug, planPath, lib) === undefined) found.push(planPath);
+      if (found.length === LISTED) return found;
     }
   }
-  return false;
+  return found;
+};
+
+/**
+ * The hint a blocked load of gated phase `slug` gets on a harness that loads it by name or by
+ * reading its SKILL.md: the message that loads it must name the plan, and the plans that can run
+ * it now. "" when none can.
+ */
+export const phaseLoadHint = (slug: string, ctx: GateCtx): string => {
+  let plans: string[];
+  // The hint only adds to a refusal; a failure to list plans never replaces it.
+  try {
+    plans = runnablePlans(slug, ctx);
+  } catch {
+    return "";
+  }
+  if (plans.length === 0) return "";
+  return ` To run ${slug}, load its skill in a message that says \`Starting ${slug} on <plan path>\` and names no other plan (rules/plan.md#sequence). Plans that can run it now: ${plans.join(", ")}.`;
 };
 
 /**
@@ -105,22 +126,17 @@ export const skillReadBlock = (
   const args = str(member(mapped["tool_input"], "arguments")) ?? "";
   const lower = asciiLower(skill);
   const slug = lower.startsWith("dev:") ? lower.slice(4) : lower;
-  const runnable = isPhaseCall(mapped) && hasRunnablePlan(skill, ctx);
-  if (!issuer && runnable && (isOrchestratorInput(args) || planMentions(args).length === 0))
+  const hint = isPhaseCall(mapped) ? phaseLoadHint(slug, ctx) : "";
+  if (!issuer && hint !== "" && (isOrchestratorInput(args) || planMentions(args).length === 0))
     return undefined;
-  const hint = runnable
-    ? ` To run ${slug} on a runnable plan, read its SKILL.md in a message that says \`Starting ${slug} on <plan path>\` and names no other plan (rules/plan.md#sequence).`
-    : "";
   return verdict.block + hint;
 };
 
-/** What a shell command reads of the plugin's skills: a skill, an unresolved gated read, or nothing. */
-export type ShellRead = { slug: string } | { unresolved: string } | undefined;
+/** What a shell command reads of the plugin's skills: a skill, or nothing. */
+type ShellRead = { slug: string } | undefined;
 
 /** Where a shell command runs: its directory, the plugin's install roots, and the user's home. */
 export type ShellReadAt = { cwd: string; roots: readonly string[]; home: string };
-
-const GLOB = /[*?[]/;
 
 const realOr = (p: string): string => {
   try {
@@ -138,18 +154,6 @@ const insideRoot = (target: string, roots: readonly string[]): string => {
         const rel = path.relative(r, t);
         if (rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel)) return t;
       }
-  return "";
-};
-
-/** The gated phase whose skill directory holds `target` (a path inside a root); "" for none. */
-const gatedDir = (target: string, roots: readonly string[]): string => {
-  for (const root of roots)
-    for (const r of new Set([path.resolve(root), realOr(root)])) {
-      const rel = path.relative(r, target).replace(/\\/g, "/");
-      const m = /^skills\/([^/]+)(?:\/|$)/i.exec(rel);
-      const slug = asciiLower(m?.[1] ?? "");
-      if (GATED_PHASES.includes(slug)) return slug;
-    }
   return "";
 };
 
@@ -294,91 +298,20 @@ const expandWord = (word: string, vars: Map<string, string>, at: ShellReadAt): s
       return vars.get(name) ?? m;
     });
 
-/** Whether `base` is an ancestor directory of one of `roots` (so a glob under `base` can reach it). */
-const ancestorOfRoot = (base: string, roots: readonly string[]): boolean => {
-  for (const root of roots)
-    for (const r of new Set([path.resolve(root), realOr(root)]))
-      for (const bDir of new Set([base, realOr(base)])) {
-        const rel = path.relative(bDir, r);
-        if (rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel)) return true;
-      }
-  return false;
-};
-
-/** Whether a glob pattern `word` under `cwd` could match a `skills/` path inside one of `roots`. */
-const globCouldReachRoot = (word: string, cwd: string, roots: readonly string[]): boolean => {
-  if (!/skills|skill/i.test(word)) return false;
-  const resolved = path.resolve(cwd, word).replace(/\\/g, "/");
-  const idx = resolved.search(GLOB);
-  const fixedPrefix = idx === -1 ? resolved : resolved.slice(0, idx);
-  for (const root of roots)
-    for (const r of new Set([path.resolve(root), realOr(root)])) {
-      const rNorm = r.replace(/\\/g, "/");
-      if (rNorm.startsWith(fixedPrefix) || fixedPrefix.startsWith(`${rNorm}/`)) return true;
-    }
-  return false;
-};
-
-/** The paths a glob word matches, when its fixed prefix lies inside, at, or above a plugin root. */
-const globAt = (
-  word: string,
-  cwd: string,
-  roots: readonly string[],
-): { paths: string[]; couldReach: boolean } => {
-  const fixed = word.slice(0, word.search(GLOB));
-  const base = path.resolve(cwd, fixed.slice(0, fixed.lastIndexOf("/") + 1) || ".");
-  const inRoot =
-    insideRoot(base, roots) !== "" ||
-    roots.some((r) => path.resolve(r) === base || realOr(r) === realOr(base));
-  const ancestor = !inRoot && /skills|skill/i.test(word) && ancestorOfRoot(base, roots);
-  if (!inRoot && !ancestor) return { paths: [], couldReach: false };
-  let paths: string[] = [];
-  try {
-    paths = fs.globSync(word, { cwd }).map((m) => path.resolve(cwd, m));
-  } catch {
-    paths = [];
-  }
-  return {
-    paths,
-    couldReach: ancestor && paths.length === 0 && globCouldReachRoot(word, cwd, roots),
-  };
-};
-
-/** Whether a command's text names the plugin's skills in a way only a shell could resolve. */
-const namesGatedSkill = (cleanCommand: string, roots: readonly string[]): boolean => {
-  const text = unquoteWord(cleanCommand);
-  const plugin =
-    /\$\{?!?(?:DEV_LIB|PLUGIN_ROOT)\b/.test(text) ||
-    /\b(?:DEV_LIB|PLUGIN_ROOT)\b/.test(text) ||
-    roots.some((r) => text.includes(path.resolve(r)) || text.includes(realOr(r)));
-  if (!plugin) return false;
-  if (/(?:\/|\}|`|\\)SKILL(?:\.md|[*?[{$`(]|$)/i.test(text) || /\bSKILL\.md\b/i.test(text))
-    return true;
-  for (const m of text.matchAll(/skills\/([^ \t\r\n/]*)/gi)) {
-    const part = m[1] ?? "";
-    if (GATED_PHASES.includes(asciiLower(part)) || /[*?[{$`(]/.test(part)) return true;
-  }
-  return false;
-};
-
 /**
- * The plugin skill a shell command reads, following `cd`, simple assignments, the plugin-root
- * variables, and globs: a gated phase's skill first, else any other skill. A command that reaches a
- * gated phase's skill directory, or names the plugin's skills, in a form this cannot resolve is
- * `unresolved` with the phase when known. A skill file outside the plugin, such as this
- * repository's sources, is no skill read.
+ * The plugin skill a shell command reads, following `cd`, simple assignments, and the plugin-root
+ * variables: a gated phase's skill first, else any other skill. A skill file outside the plugin,
+ * such as this repository's sources, is no skill read.
  */
 export const shellSkillRead = (command: string, at: ShellReadAt): ShellRead => {
-  const clean = stripShellComments(command);
   const vars = new Map<string, string>();
   let cwd = at.cwd;
   let gated = "";
   let other = "";
-  let touched = "";
-  let unresolvedGlob = false;
-  for (const segment of splitShellSegments(clean)) {
-    const rawWords = splitShellWords(segment);
-    const words = rawWords.map((w) => expandWord(unquoteWord(w), vars, at)).filter((w) => w !== "");
+  for (const segment of splitShellSegments(stripShellComments(command))) {
+    const words = splitShellWords(segment)
+      .map((w) => expandWord(unquoteWord(w), vars, at))
+      .filter((w) => w !== "");
     let k = 0;
     for (; k < words.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[k] ?? ""); k++) {
       const w = words[k] ?? "";
@@ -388,43 +321,17 @@ export const shellSkillRead = (command: string, at: ShellReadAt): ShellRead => {
     if (words[k] === "cd" || words[k] === "pushd") {
       const dir = words.slice(k + 1).find((w) => !w.startsWith("-"));
       cwd = path.resolve(cwd, dir ?? at.home);
-      const inside = insideRoot(cwd, at.roots);
-      if (inside !== "") touched ||= gatedDir(inside, at.roots);
       continue;
     }
     for (const word of words.slice(k)) {
       if (word.startsWith("-") && !word.includes("/")) continue;
-      if (GLOB.test(word)) {
-        const res = globAt(word, cwd, at.roots);
-        if (res.couldReach) unresolvedGlob = true;
-        for (const p of res.paths) {
-          const inside = insideRoot(p, at.roots);
-          if (inside === "") continue;
-          const slug = skillFromPath(inside);
-          if (slug === "") touched ||= gatedDir(inside, at.roots);
-          else if (GATED_PHASES.includes(asciiLower(slug))) gated ||= slug;
-          else other ||= slug;
-        }
-        continue;
-      }
-      const p = path.resolve(cwd, word);
-      const inside = insideRoot(p, at.roots);
+      const inside = insideRoot(path.resolve(cwd, word), at.roots);
       if (inside === "") continue;
       const slug = skillFromPath(inside);
-      if (slug === "") touched ||= gatedDir(inside, at.roots);
-      else if (GATED_PHASES.includes(asciiLower(slug))) gated ||= slug;
-      else other ||= slug;
+      if (GATED_PHASES.includes(asciiLower(slug))) gated ||= slug;
+      else if (slug !== "") other ||= slug;
     }
   }
   if (gated !== "") return { slug: gated };
-  if (touched !== "") return { unresolved: touched };
-  if (other !== "") return { slug: other };
-  if (unresolvedGlob) return { unresolved: "" };
-  return namesGatedSkill(clean, at.roots) ? { unresolved: "" } : undefined;
-};
-
-/** The refusal of a shell command that reaches a gated phase's skill in a form the gate cannot read. */
-export const unresolvedReadBlock = (phase: string, root: string): string => {
-  const slug = phase === "" ? "<phase>" : phase;
-  return `This command reaches the dev plugin's ${phase === "" ? "skills" : `${phase} skill`} in a form the phase gate cannot resolve, so it blocks. To load a phase's skill, read ${root}/skills/${slug}/SKILL.md by that literal path, alone, in a message that says \`Starting ${slug} on <plan path>\` (rules/plan.md#sequence).`;
+  return other !== "" ? { slug: other } : undefined;
 };

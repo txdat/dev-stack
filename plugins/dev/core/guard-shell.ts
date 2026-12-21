@@ -1,56 +1,22 @@
 // The record guard on a shell command before it runs (record-guard.ts): resume and reopen are the
-// user's, and only dev-stack and dev-check write the stack log, both matched as text. Heredoc bodies
-// are data, not commands. Besides the patterns below, each command segment is read as shell words,
-// quotes and escapes removed, so `re''sume`, a runner such as `timeout 60` or `xargs`, a keyword
-// such as `then`, or a log path written relative to an earlier `cd` cannot hide a write.
+// user's, and only dev-stack and dev-check write the stack log. Each command segment is read as
+// shell words, quotes and escapes removed, so a runner such as `timeout 60` or `xargs`, a keyword
+// such as `then`, a `bash -c` string, or a log path written relative to an earlier `cd` is read as
+// the command it runs. Heredoc bodies are data unless a shell runs them. It catches mistakes and
+// shortcuts, not evasion (../rules/plan-gate.md): a write it misses is undone by the check after
+// the call (guard-snapshot.ts).
 
-import * as fs from "node:fs";
-import { fileURLToPath } from "node:url";
-import { b, stripNewlines } from "./bytes.ts";
 import { gitGuard } from "./guard-git.ts";
 import { snapshotPlans } from "./guard-snapshot.ts";
 import { Block, block, type GateCtx, type HookInput, member, str } from "./hook-input.ts";
 import { stripHeredocs } from "./serial-check.ts";
-import { basename, dirname, P, realpathM } from "./sys.ts";
+import { basename } from "./sys.ts";
 
 export const LOG_BLOCK =
   "The stack log is written only by dev-stack.js (review, code-review, approve, next, check, stop, fix-failed, renumber, drop, and autopilot's claim, release, and auto-reopen) and dev-check.js red (a proof rerun); next and check also record manual approvals. Resume and reopen are the user's. Read it, never write it (rules/plan-gate.md).";
 
 // ── shell commands, before they run ──────────────────────────────────
 
-const SP = "[ \\t\\n\\v\\f\\r]";
-const NSP = "[^ \\t\\n\\v\\f\\r]";
-
-// dev-stack resume or reopen in command position: at the start, after a separator or newline, or
-// after a runner such as bash, env, or bun run, and its single-token options, such as
-// --config=x but not --config x; also dev-stack-command dev-stack-resume or -reopen, the same
-// writes as the Claude Code module runs them. Either extension matches: the sources are .ts, the
-// built plugin .js. A mention inside an argument, such as a grep pattern or a message, passes.
-const FLAG_ARG = "(?:--require|-r|--import|--env-file|--cwd|-C|-u|-g|--rcfile|--init-file)";
-const USER_RE = new RegExp(
-  `(^|[;&|({]|\\n)${SP}*((?:bash|sh|zsh|dash|ksh)${SP}+(?:-${NSP}*${SP}+)*['"]?|(?:exec|env|command|sudo|time|nohup|node|bun|run|-${NSP}*)${SP}+|${FLAG_ARG}${SP}+${NSP}+${SP}+|[A-Za-z_][A-Za-z0-9_]*=${NSP}*${SP}+)*['"]?[^ \\t\\n\\v\\f\\r;&|'"]*(dev-stack(\\.(sh|ts|js))?['"]?${SP}+|dev-stack-command\\.(ts|js)['"]?${SP}+['"]?dev-stack-)['"]?(resume|reopen)['"]?([^A-Za-z0-9_-]|$)`,
-);
-
-// A stack log path under a repository's docs/plans (a worktree's log/ directory is not one): under
-// plans/, or relative from a word's start (cd'd into docs/plans or a stack directory's parent);
-// never followed by "/", as a log/ directory is.
-const SLASH = "/+(?:\\./+)*";
-const LOG_PATH = `plans${SLASH}[0-9]+_[a-z0-9-]+${SLASH}log`;
-const REL_PATH = `((\\.\\./)*|\\./)?([^/ \\t\\n\\v\\f\\r'"]+${SLASH})?[0-9]+_[a-z0-9-]+${SLASH}log`;
-const END = "([^A-Za-z0-9_./-]|$)";
-const LOG_RE = new RegExp(`${LOG_PATH}${END}|(^|[ \\t\\n\\v\\f\\r'"=<>])${REL_PATH}${END}`);
-const REDIR_RE = new RegExp(
-  `[0-9]*(>>?\\|?|>&|&>>?)${SP}*['"]?([^ \\t\\n\\v\\f\\r'"]*${LOG_PATH}|${REL_PATH})${END}`,
-);
-const WRITE_RE = new RegExp(
-  `(^|[^A-Za-z0-9_-])(tee|rm|mv|cp|truncate|dd|install|ln|perl|python3?(?:\\.[0-9]+)?|ruby|node|bun)(${SP}|$)|sed${SP}+(-[A-Za-z]+${SP}+)*-[A-Za-z]*i|sed${SP}+[^;&|\\n]*--in-place`,
-);
-
-/** `node <path>` in command position, the path's quote, and the path. */
-const NODE_RE = new RegExp(
-  `(^|[;&|(\\n])${SP}*node${SP}+(['"]?)([^ \\t\\n\\v\\f\\r;&|'"]*)\\2(?=[ \\t\\n\\v\\f\\r;&|)]|$)`,
-  "g",
-);
 // The CLIs carry this module's own extension: .ts run from the sources, .js in the built plugin.
 const EXT = import.meta.url.slice(import.meta.url.lastIndexOf("."));
 const DEV_CLIS = new Set(
@@ -65,35 +31,11 @@ const DEV_CLIS = new Set(
   ].map((n) => `${n}${EXT}`),
 );
 
-/**
- * Whether `path`, as a shell command names it from `cwd`, is one of this plugin's own dev CLIs: a
- * known name in the bin/ directory this module ships beside. A copy elsewhere, or a path the shell
- * would expand, is any other script.
- */
-const isDevCli = (path: string, ctx: GateCtx): boolean => {
-  const devLib = ctx.env["DEV_LIB"] ?? "";
-  const expanded =
-    devLib !== "" && /^\$(?:DEV_LIB|\{DEV_LIB\})\//.test(path)
-      ? path.replace(/^\$(?:DEV_LIB|\{DEV_LIB\})/, devLib)
-      : path;
-  if (!DEV_CLIS.has(basename(expanded)) || /[$`*?[\\]/.test(expanded)) return false;
-  const home = ctx.env["HOME"] ?? "";
-  const named =
-    expanded.startsWith("~/") && home !== "" ? `${home}/${expanded.slice(2)}` : expanded;
-  if (named.startsWith("~")) return false;
-  const real = (p: string): string => {
-    try {
-      return fs.realpathSync(P(p), { encoding: "latin1" });
-    } catch {
-      return "";
-    }
-  };
-  const bin = real(b(fileURLToPath(new URL("../bin", import.meta.url))));
-  return bin !== "" && real(realpathM(dirname(named), ctx.cwd)) === bin;
-};
+/** Whether `path` names one of this plugin's dev CLIs, by its file name. */
+const isDevCli = (path: string): boolean => DEV_CLIS.has(basename(path));
 
 /** One command segment's words, quotes and escapes removed, and its redirection targets. */
-export type Segment = { words: string[]; redirects: string[] };
+type Segment = { words: string[]; redirects: string[] };
 
 /**
  * Splits a shell command into segments at `;`, `&`, `|`, newlines, parentheses, braces, backticks,
@@ -141,7 +83,11 @@ export const segments = (cmd: string): Segment[] => {
       else if (c === "`" || (c === "$" && cmd[i + 1] === "(")) {
         if (c === "$") i++;
         endSeg();
-      } else word += c;
+      } else {
+        // After a substitution opens, the rest of the quote is a word of the next segment.
+        word += c;
+        inWord = true;
+      }
       continue;
     }
     if (c === "'" || c === '"') {
@@ -167,7 +113,12 @@ export const segments = (cmd: string): Segment[] => {
       i++;
       while (cmd[i + 1] === ">") i++;
       redirect = true;
-    } else if (/[;&|\n(){}`]/.test(c) || (c === "$" && cmd[i + 1] === "(")) {
+    } else if (
+      /[;&|\n()`]/.test(c) ||
+      (c === "$" && cmd[i + 1] === "(") ||
+      // A brace groups commands only as a word of its own; inside one, as in `@{u}`, it is text.
+      ((c === "{" || c === "}") && !inWord)
+    ) {
       if (c === "$") i++;
       endSeg();
     } else if (/[ \t\v\f\r]/.test(c)) endWord();
@@ -426,13 +377,13 @@ const WRITE_TOOLS =
  * The record-guard refusal a command's words earn, or "": a user verb, or a stack log written by
  * a redirection or a write tool, with relative paths read from the command's earlier `cd`.
  */
-const wordsBlock = (cmd: string, ctx: GateCtx, startDir = "", depth = 0): string => {
+const wordsBlock = (cmd: string, startDir = "", depth = 0): string => {
   if (depth > 4) return "";
   let dir = startDir;
   for (const seg of segments(cmd)) {
     const inner = shellInnerCmd(seg.words);
     if (inner !== undefined) {
-      const sub = wordsBlock(inner, ctx, dir, depth + 1);
+      const sub = wordsBlock(inner, dir, depth + 1);
       if (sub !== "") return sub;
       continue;
     }
@@ -449,7 +400,7 @@ const wordsBlock = (cmd: string, ctx: GateCtx, startDir = "", depth = 0): string
     // A node or bun script that is not a dev CLI may write anything it names.
     const nodeCall = findNodeOrBun(seg.words);
     if (nodeCall !== undefined) {
-      if (!(nodeCall.script !== "" && isDevCli(nodeCall.script, ctx))) {
+      if (!(nodeCall.script !== "" && isDevCli(nodeCall.script))) {
         if (nodeCall.args.some((w) => isLogPath(w, dir))) return "log";
       }
       continue;
@@ -459,81 +410,19 @@ const wordsBlock = (cmd: string, ctx: GateCtx, startDir = "", depth = 0): string
     if (name === "sed" && !words.some((w) => /^-[A-Za-z]*i|^--in-place/.test(w))) continue;
     if ((name === "awk" || name === "gawk") && !words.some((w) => w === "inplace" || /^-i/.test(w)))
       continue;
-    if (words.slice(1).some((w) => isLogPath(w, dir))) return "log";
+    // cp, install, and ln write only their last operand; with -t, any operand names what they write.
+    const written =
+      (name === "cp" || name === "install" || name === "ln") &&
+      !words.some((w) => /^-[A-Za-z]*t|^--target-directory/.test(w))
+        ? words
+            .slice(1)
+            .filter((w) => !w.startsWith("-"))
+            .slice(-1)
+        : words.slice(1);
+    if (written.some((w) => isLogPath(w, dir))) return "log";
   }
   return "";
 };
-
-/** Replaces single- and double-quoted string contents with spaces so regexes skip literal text. */
-const blankQuoted = (src: string): string => {
-  let out = "";
-  let quote = "";
-  for (let i = 0; i < src.length; i++) {
-    const c = src[i] as string;
-    if (quote === "'") {
-      if (c === "'") quote = "";
-      out += " ";
-      continue;
-    }
-    if (c === "\\" && i + 1 < src.length) {
-      out += quote === '"' ? "  " : src.slice(i, i + 2);
-      i++;
-      continue;
-    }
-    if (quote === '"') {
-      if (c === '"') quote = "";
-      out += " ";
-      continue;
-    }
-    if (c === "'" || c === '"') {
-      quote = c;
-      out += " ";
-      continue;
-    }
-    out += c;
-  }
-  return out;
-};
-
-/** Splits a command into its top-level segments, outside quotes, for per-segment pattern checks. */
-const textSegments = (cmd: string): string[] => {
-  const out: string[] = [];
-  let cur = "";
-  let quote = "";
-  for (let i = 0; i < cmd.length; i++) {
-    const c = cmd[i] as string;
-    if (quote !== "") {
-      if (c === "\\" && quote === '"') {
-        cur += c + (cmd[++i] ?? "");
-        continue;
-      }
-      if (c === quote) quote = "";
-      cur += c;
-      continue;
-    }
-    if (c === "'" || c === '"') {
-      quote = c;
-      cur += c;
-    } else if (c === "\\") cur += c + (cmd[++i] ?? "");
-    else if (c === ";" || c === "\n" || (c === "|" && cmd[i + 1] !== "|" && cmd[i - 1] !== ">")) {
-      out.push(cur);
-      cur = "";
-    } else if ((c === "&" && cmd[i + 1] === "&") || (c === "|" && cmd[i + 1] === "|")) {
-      out.push(cur);
-      cur = "";
-      i++;
-    } else if (c === "&" && cmd[i - 1] !== ">" && cmd[i + 1] !== ">") {
-      out.push(cur);
-      cur = "";
-    } else cur += c;
-  }
-  out.push(cur);
-  return out;
-};
-
-/** A heredoc's line that runs its body: a shell, or an interpreter that can write a file. */
-const FEEDS_RUNTIME =
-  /(^|[ \t;|&(/])(?:bash|sh|zsh|dash|ksh|python3?(?:\.[0-9]+)?|node|bun|deno|perl|ruby|php|tee|dd|awk|gawk|sed)(?=[ \t;|&)]|$)/;
 
 const userBlock = (verb: string): never =>
   block(
@@ -542,37 +431,11 @@ const userBlock = (verb: string): never =>
 
 export const shellGuard = (input: HookInput, ctx: GateCtx): void => {
   const cmd = str(member(input["tool_input"], "command")) ?? "";
-  // A heredoc body is data unless a shell or an interpreter runs it. The user verbs are read
-  // without any body, so a commit message that names one passes; the log checks keep a body that a
-  // shell, python3, node, or perl runs, so a script that writes the log still blocks.
+  // A heredoc body is data unless a shell runs it, so a commit message that names a verb passes.
   const commands = stripHeredocs(cmd);
-  const scripts = stripHeredocs(cmd, FEEDS_RUNTIME);
-  const user = USER_RE.exec(commands);
-  if (user) userBlock(user[0].includes("reopen") ? "reopen" : "resume");
-  const verb = wordsBlock(commands, ctx);
-  if (verb !== "" && verb !== "log") userBlock(verb);
-  if (wordsBlock(scripts, ctx) === "log") block(LOG_BLOCK);
-  // Redirections to /dev/null or another descriptor write nothing.
-  const probe = stripNewlines(
-    scripts
-      .split("\n")
-      .map((l) =>
-        l.replace(new RegExp(`[0-9]*>>?${SP}*/dev/null`, "g"), "").replace(/[0-9]*>&[0-9-]/g, ""),
-      )
-      .join("\n"),
-  );
-  if (REDIR_RE.test(blankQuoted(probe))) block(LOG_BLOCK);
-  // The dev CLIs run under node write the log only through dev-stack or dev-check, so node in that
-  // position is no writing tool; node -e, other scripts, and bun in any form still are. A log path
-  // and a writing tool count only within one segment, so reading the log beside an unrelated rm
-  // passes.
-  // A heredoc's body feeds the command on its first line, so a command with one is judged whole.
-  for (const seg of probe.includes("<<") ? [probe] : textSegments(probe)) {
-    const tools = seg.replace(NODE_RE, (all, lead: string, _q, path: string) =>
-      isDevCli(path, ctx) ? lead : all,
-    );
-    if (LOG_RE.test(seg) && WRITE_RE.test(tools)) block(LOG_BLOCK);
-  }
+  const verb = wordsBlock(commands);
+  if (verb === "log") block(LOG_BLOCK);
+  if (verb !== "") userBlock(verb);
   // The protected-branch guard is best effort: its own failure never skips the snapshot, and it
   // reaches the caller after it, which passes the call with a warning.
   let failed: unknown;

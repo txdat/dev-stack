@@ -32,7 +32,6 @@ import {
   globNames,
   isDir,
   isFile,
-  isLink,
   P,
   readBytes,
   realpathM,
@@ -135,11 +134,11 @@ class Stack {
 
   // ── plans ────────────────────────────────────────────────────────────
 
-  /** A plan of this repository, a regular file. */
+  /** A plan of this repository. */
   requirePlan(arg: string): string {
     const plan = this.lib.canonicalPlan(arg);
     if (plan === undefined) fail(`Plan must be ${this.lib.planFormat}: ${arg}`);
-    if (!isFile(plan) || isLink(plan)) fail(`Plan not found: ${plan}`);
+    if (!isFile(plan)) fail(`Plan not found: ${plan}`);
     this.lib.indexStack(plan);
     return plan;
   }
@@ -285,15 +284,19 @@ class Stack {
       fail(
         `${plan} is '${this.lib.status(plan)}'; failed fixes count on a plan approved or later.`,
       );
-    this.requireOpen(plan);
-    const { count, limit } = this.lib.fixBudget(plan);
-    const k = count + 1;
-    this.logEvent(plan, `fix-failed (${k}/${limit}) ${failure}`);
-    this.o.out(`Failed fixes: ${k}/${limit} ${b("—")} ${failure}, recorded in ${stackLog(plan)}\n`);
-    if (k >= limit)
+    this.recordLocked(plan, () => {
+      this.requireOpen(plan);
+      const { count, limit } = this.lib.fixBudget(plan);
+      const k = count + 1;
+      this.logEvent(plan, `fix-failed (${k}/${limit}) ${failure}`, true);
       this.o.out(
-        `Stopped: Failed fixes: ${k}/${limit}; only the user grants more attempts, with dev-stack.js resume.\n`,
+        `Failed fixes: ${k}/${limit} ${b("—")} ${failure}, recorded in ${stackLog(plan)}\n`,
       );
+      if (k >= limit)
+        this.o.out(
+          `Stopped: Failed fixes: ${k}/${limit}; only the user grants more attempts, with dev-stack.js resume.\n`,
+        );
+    });
   }
 
   resume(plan: string): void {
@@ -310,6 +313,10 @@ class Stack {
     if (verdict !== "ready" && verdict !== "needs-changes") usage();
     if (this.rank(plan) !== 0)
       fail(`${plan} is '${this.lib.status(plan)}'; a verdict records only before approval.`);
+    this.recordLocked(plan, () => this.recordReview(plan, verdict));
+  }
+
+  private recordReview(plan: string, verdict: string): void {
     this.requireOpen(plan);
     const spec = this.lib.planHash(plan);
     if (spec === undefined)
@@ -321,15 +328,20 @@ class Stack {
     const key = this.keyOf(plan);
     const { round, limit } = this.lib.roundBudget(plan, "review");
     const k = round + 1;
-    this.logThenHeader(plan, `review ${verdict} (${k}/${limit}) at ${spec}`, [
-      ["Status", verdict],
-      ["Spec", hash],
-    ]);
+    this.logThenHeader(
+      plan,
+      `review ${verdict} (${k}/${limit}) at ${spec}`,
+      [
+        ["Status", verdict],
+        ["Spec", hash],
+      ],
+      true,
+    );
     this.o.out(
       `Status: ${verdict}, Spec: ${hash} recorded in ${plan}, review-feature round ${k}/${limit}\n`,
     );
     if (verdict === "needs-changes" && k >= limit) {
-      this.logEvent(plan, `stop review-feature round limit (${k}/${limit}) at ${key}`);
+      this.logEvent(plan, `stop review-feature round limit (${k}/${limit}) at ${key}`, true);
       this.o.out(
         `Stopped: review-feature round limit (${k}/${limit}); only the user grants more rounds, with dev-stack.js resume.\n`,
       );
@@ -347,16 +359,20 @@ class Stack {
       fail(
         `${plan} is '${this.lib.status(plan)}'; review-code verdicts record on an implemented plan.`,
       );
+    this.recordLocked(plan, () => this.recordCodeReview(plan, verdict));
+  }
+
+  private recordCodeReview(plan: string, verdict: string): void {
     this.requireOpen(plan);
     const key = this.keyOf(plan);
     const tip = this.lib.commitOf(`refs/heads/${this.lib.fieldOr(plan, "Branch")}`) ?? "-";
     if (verdict === "pass") this.requireRed(plan, tip);
     const { round, limit } = this.lib.roundBudget(plan, "code-review");
     const k = round + 1;
-    this.logEvent(plan, `code-review ${verdict} (${k}/${limit}) at ${tip}`);
+    this.logEvent(plan, `code-review ${verdict} (${k}/${limit}) at ${tip}`, true);
     this.o.out(`review-code ${verdict} recorded in ${stackLog(plan)}, round ${k}/${limit}\n`);
     if (verdict === "needs-changes" && k >= limit) {
-      this.logEvent(plan, `stop review-code round limit (${k}/${limit}) at ${key}`);
+      this.logEvent(plan, `stop review-code round limit (${k}/${limit}) at ${key}`, true);
       this.o.out(
         `Stopped: review-code round limit (${k}/${limit}); only the user grants more rounds, with dev-stack.js resume.\n`,
       );
@@ -722,9 +738,10 @@ class Stack {
     plan: string,
     event: string,
     pairs: readonly (readonly [string, string])[],
+    held = false,
   ): void {
     const log = stackLog(plan);
-    withLogLock(log, (locked) => {
+    const write = (locked: boolean): void => {
       const size = isFile(log) ? fs.statSync(P(log)).size : 0;
       this.logEvent(plan, event, true);
       if (pairs.length === 0) return;
@@ -739,6 +756,21 @@ class Stack {
         } catch {}
         throw e;
       }
+    };
+    if (held) write(true);
+    else withLogLock(log, write);
+  }
+
+  /**
+   * Runs fn holding plan's stack log lock, so a check of its stops and round counts and the lines
+   * that check allows land together; two sessions recording on one plan never count a round twice
+   * or record past a stop. A lock wait that runs out refuses and records nothing.
+   */
+  private recordLocked(plan: string, fn: () => void): void {
+    const log = stackLog(plan);
+    withLogLock(log, (locked) => {
+      if (!locked) fail(`Cannot take the lock of ${log}; nothing was recorded. Retry it.`);
+      fn();
     });
   }
 

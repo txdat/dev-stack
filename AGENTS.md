@@ -17,6 +17,7 @@ Every unit of prose in the prose set ([Changing rules](#changing-rules) step 2) 
 - **Easy to follow:** it reads in one pass, structured under [Length](#length).
 - **Loaded on demand:** a rule file the plugin injects on every harness is named in uppercase, such as `CORE.md`, and holds only what every session needs; `delegation-<harness>.md` is injected on its harness only. Every other rule lives in a file that a trigger in [CORE.md — Load on demand](plugins/dev/rules/CORE.md#load-on-demand), or a link from the step that needs it, loads.
 - **Never restated:** it links to the policy's owner under [Writing rules](#writing-rules) instead of repeating, summarizing, or paraphrasing it.
+- **Cache-stable:** a unit in a file the plugin injects holds no value that changes between the turns or sessions of one install, such as a date, a branch, or the working directory. The text an adapter injects then stays byte-identical, so the harness's prompt cache reuses it instead of billing it again.
 
 A reviewer under [Changing rules](#changing-rules) step 3 marks each unit that fails one of these as blocking.
 
@@ -107,6 +108,11 @@ A harness is supported when its adapter runs the gates, injects `rules/`, and lo
 ## Code
 
 All code is TypeScript; Node 24 runs the CLIs, the gate, the build, and the tests. Tests run the `.ts` sources under Node, and `test/dist.test.ts` checks a fresh build.
+
+Code must have the thinnest footprint and the fastest tool call:
+
+- **Thinnest footprint:** no runtime dependency, dead code, unused export, option nothing reads, pass-through wrapper, or second implementation of one concept.
+- **Fastest tool call:** an adapter passes each tool call it can rule out from the tool name and arguments before it starts a process or reads a file.
 
 `npm run build:claude` (`scripts/build.ts`) compiles `plugins/dev/` to JavaScript in `dist/dev/` and copies its rules, skills, agents, and manifests beside it. `npm run build:agy` (`scripts/build-agy.ts`) builds `dist/dev-agy/` for Antigravity, and `npm run build:codex` (`scripts/build-codex.ts`) builds `dist/dev-codex/` for Codex. `npm run build` runs all three.
 

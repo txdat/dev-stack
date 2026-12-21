@@ -255,8 +255,12 @@ test("a Skill call is gated on its skill and args; an Edit gets no post check", 
   expect(out.text ?? out.deny).toContain("Plan is not approved");
   expect(calls.hooks[0]?.input["tool_input"]).toEqual({ skill: "dev:execute-feature", args: PLAN });
   calls.hooks.length = 0;
-  await $.tool.call({ tool: "Edit", file_path: "/x", old_string: "a", new_string: "b" });
+  await $.tool.call({ tool: "Edit", file_path: PLAN, old_string: "a", new_string: "b" });
   expect(calls.hooks.map((h) => h.input["hook_event_name"])).toEqual(["PreToolUse"]);
+  calls.hooks.length = 0;
+  await $.tool.call({ tool: "Edit", file_path: "/x", old_string: "a", new_string: "b" });
+  await $.tool.call({ tool: "Write", file_path: "/repo/src/index.ts", content: "x" });
+  expect(calls.hooks.length).toBe(0);
 });
 
 test("a Skill call that cannot name a gated phase starts no hook", async ($, on) => {
@@ -348,8 +352,10 @@ test("a typed phase command is dropped when its gate blocks; other prompts never
     prompt: `/dev:review-feature ${PLAN}`,
   });
   await $.prompt.submit({ text: "hello", wait: false, origin });
+  await $.prompt.submit({ text: "/help", wait: false, origin });
+  await $.prompt.submit({ text: "/dev:explore foo", wait: false, origin });
   expect(calls.hooks.length).toBe(1);
-  expect(entered).toBe(1);
+  expect(entered).toBe(3);
 });
 
 // hook.ts's deny reason is a number, so the hook answers a shape the engine refuses: the hook fails

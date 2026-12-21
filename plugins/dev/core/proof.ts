@@ -6,9 +6,9 @@ export const UPDATE_SUBJECT = /^test\(update\):/;
 
 /**
  * Whether subjects, oldest first, prove test-first: at least one proof commit (subjects matching
- * re), each followed by at least one implementation commit, and nothing before the first proof. A
- * test(update) commit counts as neither. Returns "none" without a proof commit and "order" when the
- * proof is out of sequence.
+ * re), nothing before the first proof, and an implementation commit after the last proof. Proof
+ * commits may follow each other, such as one per TC. A test(update) commit counts as neither.
+ * Returns "none" without a proof commit and "order" when the proof is out of sequence.
  */
 export const proofOrder = (subjects: readonly string[], re: RegExp): "ok" | "none" | "order" => {
   let proofs = 0;
@@ -18,7 +18,6 @@ export const proofOrder = (subjects: readonly string[], re: RegExp): "ok" | "non
   for (const s of subjects) {
     if (UPDATE_SUBJECT.test(s)) continue;
     if (re.test(s)) {
-      if (waiting) bad = true;
       proofs++;
       waiting = true;
       seen = true;

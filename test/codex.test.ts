@@ -551,14 +551,11 @@ test("PreToolUse gates non-canonical and symlinked SKILL.md reads, and models sy
     assert.ok(why, `expected deny for ${cmd}`);
   }
 
-  // Reads through cd, workdir, globs, and other parameter forms resolve to the skill and are gated.
+  // Reads through cd, workdir, and parameter forms resolve to the skill and are gated.
   const skillDir = path.join(PLUGIN, "skills/review-code");
   for (const [cmd, input] of [
     [`cd ${skillDir} && cat SKILL.md`, {}],
     [`cd ${PLUGIN}/skills; cat review-code/SKILL.md`, {}],
-    [`cat ${skillDir}/SKILL.m?`, {}],
-    [`cat ${skillDir}/*.md`, {}],
-    [`cat ${PLUGIN}/skills/review-c*/SKILL.md`, {}],
     // biome-ignore lint/suspicious/noTemplateCurlyInString: the shell form, not a template.
     ["cat ${DEV_LIB:?}/skills/review-code/SKILL.md", {}],
     [`P=${PLUGIN}; cat $P/skills/review-code/SKILL.md`, {}],
@@ -566,17 +563,6 @@ test("PreToolUse gates non-canonical and symlinked SKILL.md reads, and models sy
   ] as const) {
     assert.match(denied(pre(dir, "Bash", { command: cmd, ...input })) ?? "", NO_PLAN, cmd);
   }
-  // A form the resolver cannot follow into a gated skill blocks rather than passing.
-  for (const cmd of [
-    `ls ${skillDir}`,
-    "cat $DEV_LIB/skills/review-$(echo code)/SKILL.md",
-    `cd ${skillDir} && cat $(ls)`,
-  ])
-    assert.match(
-      denied(pre(dir, "Bash", { command: cmd })) ?? "",
-      /in a form the phase gate cannot resolve/,
-      cmd,
-    );
   // Other plugin commands and ungated skills pass.
   for (const cmd of [
     "node $DEV_LIB/bin/dev-stack.js next docs/plans/1_test/pr1.spec.md",

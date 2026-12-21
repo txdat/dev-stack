@@ -15,7 +15,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { stackCommand } from "../core/stack-command.ts";
-import { COMMANDS, RULE_FILES, rulesText } from "../hooks/commands.ts";
+import { COMMANDS } from "../hooks/commands.ts";
 import type {
   DshContext,
   Message,
@@ -30,7 +30,12 @@ import { inject, messageText } from "./api.ts";
 
 export { inject };
 
-import { gatePhaseLoad, type PhaseEntry } from "../core/adapter.ts";
+import {
+  createRulesLoader,
+  gatePhaseLoad,
+  type PhaseEntry,
+  readInstallSkills,
+} from "../core/adapter.ts";
 import { utf8 } from "../core/bytes.ts";
 import {
   bashPostCall,
@@ -44,7 +49,6 @@ import {
   toolCall,
   typedPhase,
 } from "./gate.ts";
-import { readSkills } from "./skills.ts";
 
 /** The plugin's install root: `dist/dev` in the built plugin, `plugins/dev` from the sources. */
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -67,39 +71,8 @@ const note = (text: string): UserMessage => ({
 const promptText = (message: Message | undefined): string =>
   message?.source?.kind === NOTE_KIND ? "" : messageText(message);
 
-/** The delegation rule this adapter alone injects. */
-const DELEGATION_RULE = "delegation-dsh.md";
-
-/** The rules, read once; a failed read is retried on the next assembly. */
-let rulesCache: string | undefined;
-
-/** The delegation rule, read from this install. */
-const delegationRule = (): string | { error: string } => {
-  try {
-    return fs.readFileSync(path.join(ROOT, "rules", DELEGATION_RULE), "utf8");
-  } catch (e) {
-    return { error: e instanceof Error ? e.message : String(e) };
-  }
-};
-
-const rules = (): string => {
-  if (rulesCache !== undefined) return rulesCache;
-  const contents = RULE_FILES.map((name) => {
-    try {
-      return fs.readFileSync(path.join(ROOT, "rules", name), "utf8");
-    } catch (e) {
-      return { error: e instanceof Error ? e.message : String(e) };
-    }
-  });
-  const text = rulesText(ROOT, contents, "the read tool");
-  const delegation = delegationRule();
-  const full =
-    typeof delegation === "string"
-      ? `${text}\n\n${delegation}`
-      : `${text}\n\n${ROOT}/rules/${DELEGATION_RULE} could not be read (${delegation.error}); read it with the read tool.`;
-  if (!full.includes("could not be read (")) rulesCache = full;
-  return full;
-};
+/** The rules and DSH delegation rule, read once; a failed read is retried on the next assembly. */
+const rules = createRulesLoader(ROOT, "delegation-dsh.md", "the read tool");
 
 /**
  * What the latest user and assistant messages said, for the gate's plan resolution, and the latest
@@ -248,7 +221,17 @@ export function apply(ctx: DshContext): void {
     text: () => rules(),
   });
 
-  for (const { registration } of readSkills(ROOT, SKILL_PREFIX)) ctx.skills.register(registration);
+  for (const { slug, file, fields, body } of readInstallSkills(ROOT)) {
+    const whenToUse = fields.get("whenToUse");
+    ctx.skills.register({
+      name: `${SKILL_PREFIX}${slug}`,
+      description: fields.get("description") ?? `Run the dev skill ${slug}`,
+      content: body,
+      ...(whenToUse === undefined ? {} : { whenToUse }),
+      path: file,
+      resourceBase: { kind: "directory", path: path.dirname(file) },
+    });
+  }
 
   for (const command of COMMANDS) {
     ctx.commands.register({

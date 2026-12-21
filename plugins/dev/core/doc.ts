@@ -34,7 +34,7 @@ export const runbookOfLog = (path: string): string | undefined =>
     ? `${path.slice(0, -"log".length)}runbook.md`
     : undefined;
 
-export type Doc = {
+type Doc = {
   /** Header values; "" when missing. */
   status: string;
   spec: string;
@@ -133,10 +133,6 @@ export const docHashResult = (doc: Doc, cwd: string, env: Env): { hash: string; 
   if (r.code === 0) return { hash: stripNewlines(r.stdout), error: "" };
   return { hash: "", error: stripNewlines(r.stderr) || `git hash-object exited ${r.code}` };
 };
-
-/** git hash-object of a document's body; "" when git fails. */
-export const docHash = (doc: Doc, cwd: string, env: Env): string =>
-  docHashResult(doc, cwd, env).hash;
 
 /** The document's text with its Status and Spec values replaced, keeping each line's ending. */
 export const withHeader = (doc: Doc, status: string, spec: string): string => {

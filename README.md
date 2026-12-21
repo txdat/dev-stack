@@ -36,7 +36,7 @@ Each tier groups harnesses by how far they differ from Claude Code; the feature 
 | Gated at the skill read only | Antigravity | No gate on a typed skill, and a restored plan is reported at the end of the turn |
 | Subagents only with pi-swarm | Pi | Subagents need pi-swarm 0.3.9 or later, used under [`rules/delegation-pi.md`](plugins/dev/rules/delegation-pi.md); without it, no subagents: every review runs in the main session, under [delegation.md — Subagents](plugins/dev/rules/delegation.md#subagents) |
 
-[test/autopilot-e2e.test.ts](test/autopilot-e2e.test.ts) drives every harness's gate entry point, Claude Code's `bin/hook.ts` included, with simulated tool calls and prompts; only Claude Code's plugin module runs on its own engine (`npm run test:engine`).
+[test/autopilot-e2e.test.ts](test/autopilot-e2e.test.ts) drives every harness's gate entry point, Claude Code's `bin/hook.js` included, with simulated tool calls and prompts; only Claude Code's plugin module runs on its own engine (`npm run test:engine`).
 
 Compared with Claude Code. ✅ same as Claude Code, ⚠️ supported with a difference, ❌ not supported.
 

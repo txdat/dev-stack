@@ -331,7 +331,7 @@ const sequence = (cwd: string, env: Env, argv: readonly string[], o: Output): Ou
   if (order === "none") block(`found no ${what} commit in ${range}`);
   if (order === "order")
     block(
-      `proof is out of sequence in ${range}: each proof commit needs at least one implementation commit after it, and nothing may come before the first`,
+      `proof is out of sequence in ${range}: the last proof commit needs at least one implementation commit after it, and nothing may come before the first`,
     );
   if (type === "refactor") {
     const first = commits.find((c) => re.test(c.subject));
@@ -415,7 +415,7 @@ const artifacts = (cwd: string, env: Env, argv: readonly string[], o: Output): O
 };
 
 /** "<id> TAB <command>" per PC declared under ## Implementation Steps, outside fences. */
-export const planPcs = (text: string): [string, string][] => {
+const planPcs = (text: string): [string, string][] => {
   const out: [string, string][] = [];
   let fenced = false;
   let sec: string | undefined;
@@ -518,7 +518,7 @@ const red = (cwd: string, env: Env, argv: readonly string[], o: Output): Out2 =>
   const lib = new PlanLib(mainRoot(cwd, env, o), { cwd, env });
   const plan = lib.canonicalPlan(planArg);
   if (plan === undefined) block(`plan not found: ${planArg}`);
-  if (!isFile(plan) || isLink(plan)) block(`plan not found: ${planArg}`);
+  if (!isFile(plan)) block(`plan not found: ${planArg}`);
   const declared = lib.tcs(plan);
   const unknown = proved.filter((id) => !declared.includes(id));
   if (unknown.length > 0) block(`${plan} declares no ${unknown.join(", ")} under ## Test Cases`);

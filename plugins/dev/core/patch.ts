@@ -11,10 +11,10 @@ import { GUARDED_PATH, snapshotPlans } from "./record-guard.ts";
 import { readBytes, realpathM } from "./sys.ts";
 
 /** One file a patch call writes, as the Write call that leaves the same text. */
-export type PatchWrite = { file: string; content: string };
+type PatchWrite = { file: string; content: string };
 
 /** What a patch call does: the files it writes, and those it deletes or moves away. */
-export type PatchOps = { writes: PatchWrite[]; removes: string[] };
+type PatchOps = { writes: PatchWrite[]; removes: string[] };
 
 /**
  * The files `patch` (the `*** Begin Patch` format) adds, updates, or moves to, each with its

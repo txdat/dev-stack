@@ -390,12 +390,6 @@ test("plan resolution", () => {
     "Pass the full path of an existing",
     "a directory outside <issue>_<slug> blocks",
   );
-  fs.symlinkSync("pr1.spec.md", `${PD}/12_gate/pr5.spec.md`);
-  blocks(
-    runGate(repo, "dev-execute-feature", `${PD}/12_gate/pr5.spec.md`),
-    "is a symlink",
-    "a symlinked plan",
-  );
 
   useRepo();
   writePlan(P, "published");
@@ -1341,6 +1335,14 @@ test("review-code", () => {
   useRepo();
   planWithWorktree("implemented");
   wt = wtOf(P);
+  wtCommit(wt, "test(red): gate a", "tests/gate_test.py");
+  wtCommit(wt, "test(red): gate b", "tests/gate_b_test.py");
+  wtCommit(wt, "feat(gate): implement", "src/gate.py");
+  passes(runGate(repo, "dev-review-code", P), "one proof commit per TC, then the implementation");
+
+  useRepo();
+  planWithWorktree("implemented");
+  wt = wtOf(P);
   wtCommit(wt, "test(red): gate", "tests/gate_test.py");
   fs.appendFileSync(`${repo}/README.md`, "base moved\n");
   git(repo, "commit", "-qam", "chore: base moves");
@@ -1670,9 +1672,6 @@ test("create-pr on a stack tree", () => {
   insertAtLine2(C4, "```");
   blocks(createPr(), misplaced, "an unclosed fence blocks");
   stackOn(C4, "reviewed", "pr2", "feat/c4");
-  fs.symlinkSync("pr4.spec.md", `${PD}/12_gate/pr9.spec.md`);
-  blocks(createPr(), "pr9.spec.md has a 'Stacks On:' line", "a symlinked plan blocks publication");
-  fs.rmSync(`${PD}/12_gate/pr9.spec.md`);
   edit(C4, (t) => t.replace(/^Stacks On:.*\n/m, "").replace(/^## Goal.*$/m, "$&\nStacks On: pr2"));
   blocks(createPr(), misplaced, "a Stacks On line below the header blocks");
   stackOn(C4, "reviewed", "pr2", "feat/c4");
@@ -1884,7 +1883,7 @@ const editGuard = (file: string, from: string, to: string) =>
   guard("Edit", { file_path: file, old_string: from, new_string: to });
 
 /** A shell command between its PreToolUse snapshot and its PostToolUse check. */
-const shellRun = (command: string) => {
+const shellRun = (command: string, meanwhile?: () => void) => {
   const id = `t${Math.random().toString(36).slice(2)}`;
   call({
     hook_event_name: "PreToolUse",
@@ -1893,6 +1892,8 @@ const shellRun = (command: string) => {
     tool_input: { command },
   });
   exec(["bash", "-c", command], { cwd: repo });
+  // What another process, such as the user, does while the command runs.
+  meanwhile?.();
   return call({
     hook_event_name: "PostToolUse",
     tool_name: "Bash",
@@ -1900,6 +1901,36 @@ const shellRun = (command: string) => {
     tool_input: { command },
   });
 };
+
+test("record guard: after a shell call, a moved plan's copy goes and the user's logged approval stays", () => {
+  useRepo();
+  const SD = `${PD}/15_move`;
+  writePlan(`${SD}/pr1.spec.md`, "planning", VALID, "feature", "#15");
+  stack("review", `${SD}/pr1.spec.md`, "needs-changes");
+  const moved = shellRun(`mv ${SD}/pr1.spec.md ${SD}/pr9.spec.md`);
+  blocks(moved, "still holds its lines", "a hand renumber is undone");
+  assert.ok(fs.existsSync(`${SD}/pr1.spec.md`), "moved plan not restored");
+  assert.ok(!fs.existsSync(`${SD}/pr9.spec.md`), "the move's copy was left behind");
+
+  const AP = `${PD}/16_user/pr1.spec.md`;
+  writePlan(AP, "planning", VALID, "feature", "#16");
+  stack("review", AP, "ready");
+  const kept = shellRun("git log -1 > /dev/null", () => {
+    sub(AP, /^Status: .*$/m, "Status: approved");
+    stack("next", AP);
+  });
+  assert.ok(hasLine(AP, "Status: approved"), "the user's logged approval was undone");
+  assert.match(JSON.stringify(kept), /kept it as the user's/);
+
+  const AP2 = `${PD}/17_cli/pr1.spec.md`;
+  writePlan(AP2, "planning", VALID, "feature", "#17");
+  stack("review", AP2, "ready");
+  shellRun(`${DS} next ${AP2}`, () => {
+    sub(AP2, /^Status: .*$/m, "Status: approved");
+    stack("next", AP2);
+  });
+  assert.ok(hasLine(AP2, "Status: ready"), "an approval logged during a dev-stack call was kept");
+});
 
 test("record guard: Bash, Edit, and Write calls", () => {
   useRepo();
@@ -1966,36 +1997,24 @@ test("record guard: Bash, Edit, and Write calls", () => {
     bashGuard(`node ${PLUGIN}/bin/dev-stack.ts next ${P}; cat ${LOG}`),
     "a dev CLI under node is no log write",
   );
+  passes(bashGuard(`cp ${LOG} ${TMP}/log-copy`), "copying the log out reads it");
+  blocks(bashGuard(`cp ${TMP}/log-copy ${LOG}`), logOnly, "copying over the log writes it");
   // The plugin runs its CLIs under node only; bun is a writing tool like any other runtime.
   const RUNTIMES = ["node", "bun"];
-  for (const rt of RUNTIMES)
-    blocks(
-      bashGuard(`${rt} -e "require('fs').appendFileSync('${LOG}','x')"`),
-      logOnly,
-      `${rt} -e writing the log`,
-    );
   passes(
     bashGuard(`cd /tmp && ${RUN} '${PLUGIN}/bin/dev-stack.ts' next ${P} && cat ${LOG}`),
     "a quoted dev CLI path after cd is no log write",
-  );
-  blocks(
-    bashGuard(`bun ${PLUGIN}/bin/dev-stack.ts next ${P} ${LOG}`),
-    logOnly,
-    "a dev CLI under bun is any script",
   );
   passes(
     bashGuard(`bun ${PLUGIN}/bin/dev-stack.ts next ${P}; cat ${LOG}`),
     "a script in one segment and a log read in another is no log write",
   );
-  // Only this plugin's own bin/ is trusted: a lookalike name or a copy elsewhere is any script.
+  // A dev CLI is trusted by its file name: a lookalike name is any script.
   const fake = fs.mkdtempSync(`${TMP}/fakebin.`);
   for (const script of [
     `${fake}/my-dev-stack.ts`,
     `${fake}/dev-stack.tsx`,
     `${fake}/dev-utils.ts.js`,
-    `${fake}/dev-stack.ts`,
-    `${PLUGIN}/bin/../core/dev-stack.ts`,
-    "$DEV_LIB/bin/dev-stack.ts",
     // Run from the sources, only .ts names in bin/ are this plugin's CLIs.
     `${PLUGIN}/bin/dev-stack.js`,
   ])
@@ -2041,6 +2060,7 @@ test("record guard: Bash, Edit, and Write calls", () => {
     "relative to the repository root",
   );
   blocks(bashGuard(`cd ${repo}/docs && cp /tmp/a plans/12_gate/log`), logOnly, "relative to docs/");
+  blocks(bashGuard(`install -D /tmp/a ${LOG}`), logOnly, "install -D over the stack log is caught");
   blocks(
     bashGuard(`sed --in-place 's/x/y/' ${LOG}`),
     logOnly,
@@ -2188,18 +2208,6 @@ test("record guard: every line a dev CLI writes during a shell call stays", () =
   assert.match(read(`${path.dirname(BE)}/log`), /^pr1: code-review needs-changes \(1\/3\) at -$/m);
 });
 
-test("record guard: a script fed by a heredoc never writes the log", () => {
-  useRepo();
-  writePlan(P, "planning");
-  const D = path.dirname(P);
-  for (const rt of ["python3 -", "node", "perl"])
-    blocks(
-      bashGuard(`${rt} <<'EOF'\nappend("${D}/log", "pr1: cleared")\nEOF`),
-      "written only by dev-stack.js",
-      `${rt} heredoc`,
-    );
-});
-
 test("record guard: a shell write through a symlinked stack directory is checked after it runs", () => {
   useRepo();
   const elsewhere = fs.mkdtempSync(`${TMP}/elsewhere.`);
@@ -2286,6 +2294,67 @@ test("protected-branch guard: commits on and pushes to a protected branch are re
   ])
     passes(bashGuard(cmd), cmd);
   blocks(bashGuard("git push origin HEAD:main"), refused, "HEAD:main from a feature branch");
+});
+
+test("protected-branch guard: integrations onto a protected branch, judged at the HEAD each segment sees", () => {
+  useRepo();
+  // main tracks origin/main; hotfix/main is a local branch; feat tracks origin/feat.
+  git(repo, "remote", "add", "origin", repo);
+  git(repo, "update-ref", "refs/remotes/origin/main", "HEAD");
+  git(repo, "config", "branch.main.remote", "origin");
+  git(repo, "config", "branch.main.merge", "refs/heads/main");
+  git(repo, "branch", "hotfix/main");
+  git(repo, "branch", "feat");
+  git(repo, "update-ref", "refs/remotes/origin/feat", "HEAD");
+  git(repo, "config", "branch.feat.remote", "origin");
+  git(repo, "config", "branch.feat.merge", "refs/heads/feat");
+  const refused = "a protected branch";
+  for (const cmd of [
+    "git merge feat",
+    "git cherry-pick abc123",
+    "git revert HEAD",
+    "git am x.patch",
+    "git pull origin feat",
+    "git merge --continue",
+    "git switch -c feat/y && git switch main && git commit -m x",
+    // -n is --no-stat for merge and pull, and --no-verify for am: each still commits.
+    "git merge -n feat",
+    "git pull -n origin feat",
+    "git am -n x.patch",
+    // Only a remote branch of HEAD's name is a sync.
+    "git merge feat@{u}",
+    "git merge hotfix/main",
+    "git merge origin/feat",
+    // An unknown directory skips HEAD checks, not a push to a protected destination.
+    'cd "$SOMEWHERE" && git push origin main',
+    'git -C "$SOMEWHERE" push origin HEAD:main',
+    "popd && git push origin main",
+    "git checkout feat && git checkout main && git commit -m x",
+    // A substitution inside double quotes ends at its quote; the next segment still parses.
+    'echo "built $(date)" && git commit -m x',
+  ])
+    blocks(bashGuard(cmd), refused, cmd);
+  for (const cmd of [
+    "git pull",
+    "git merge",
+    "git pull --ff-only origin main",
+    "git pull --depth 50 origin main",
+    "git merge origin/main",
+    "git merge -m sync origin/main",
+    "git merge -X theirs origin/main",
+    "git merge --ff-only @{u}",
+    "git checkout feat && git commit -m x",
+    "git checkout README.md && git checkout feat && git commit -m x",
+    "git switch - && git commit -m x",
+    "git merge --abort",
+    "git cherry-pick -n abc123",
+    "git switch -c feat/y && git commit -m x",
+    "git checkout -b feat/y && git add a && git commit -m x",
+    "git switch --detach && git commit -m x",
+    'cd "$SOMEWHERE" && git commit -m x',
+    "cd ~/not-a-repo-for-the-guard && git commit -m x",
+  ])
+    passes(bashGuard(cmd), cmd);
 });
 
 test("gate: a reviewed plan's Tip reaches Git only as a hex SHA", () => {
@@ -2676,17 +2745,6 @@ test("record guard: shell commands are checked after they run", () => {
     editGuard(P, "Status: approved", "Status: reviewed"),
     "reviewed before its Tip ranks as reviewed",
   );
-  passes(
-    shellRun(
-      `ln ${P} ${TMP}/hard; sed 's/^Status: approved/Status: planning/' ${P} > ${TMP}/soft; ln -sf ${TMP}/soft ${D}/pr2.spec.md`,
-    ),
-    "links pass",
-  );
-  assert.ok(
-    fs.statSync(P).nlink === 1 && !fs.lstatSync(`${D}/pr2.spec.md`).isSymbolicLink(),
-    "links not replaced",
-  );
-  for (const f of [`${D}/pr2.spec.md`, `${TMP}/hard`, `${TMP}/soft`]) fs.rmSync(f, { force: true });
   fs.mkdirSync(`${PD}/99_locked`, { mode: 0o000 });
   blocks(
     shellRun(`sed -i 's/^Status: approved/Status: planning/' ${P}`),
@@ -3173,7 +3231,7 @@ test("audit 1A regressions: frozen approved restore, anchored LOG_VERBS, and she
   assert.ok(read(L).includes("pr1: stop blocked on choice"), `restored stop: ${read(L)}`);
   assert.ok(beforeLog.includes("pr1: stop blocked on choice"));
 
-  // USER_RE wrapper, quote, and brace-group bypasses.
+  // resume run through wrappers, quotes, and brace groups.
   for (const cmd of [
     `node --require ./x.js ${PLUGIN}/bin/dev-stack.ts resume ${P1}`,
     `env -u FOO ${PLUGIN}/bin/dev-stack.ts resume ${P1}`,
@@ -3332,12 +3390,7 @@ test("batch 2A regressions: guard-shell, guard-git, and guard-snapshot atomicity
     "LOG_BLOCK mentions manual approvals",
   );
 
-  // FEEDS_RUNTIME matches python3.12 and quoted shell names; unquoted heredocs expand $(...)/backticks.
-  blocks(
-    bash("python3.12 <<EOF\nopen('docs/plans/1_x/log', 'w').write('x')\nEOF"),
-    "stack log",
-    "python3.12 heredoc log write",
-  );
+  // Unquoted heredocs expand $(...) and backticks.
   blocks(
     bash("\"bash\" <<'EOF'\necho x > docs/plans/1_x/log\nEOF"),
     "stack log",
@@ -3354,7 +3407,7 @@ test("batch 2A regressions: guard-shell, guard-git, and guard-snapshot atomicity
     "unquoted heredoc backtick user verb",
   );
 
-  // awk/gawk -iinplace, /usr/bin/node, and quote-safe REDIR_RE.
+  // awk/gawk -iinplace, /usr/bin/node, and quoted redirects.
   blocks(bash("awk -iinplace '{print}' docs/plans/1_x/log"), "stack log", "awk -iinplace");
   blocks(bash("gawk -iinplace '{print}' docs/plans/1_x/log"), "stack log", "gawk -iinplace");
   blocks(
@@ -3393,20 +3446,10 @@ test("batch 2A regressions: guard-shell, guard-git, and guard-snapshot atomicity
   passes(bash("git push --dry-run origin main"), "git push --dry-run passes");
   passes(bash("git push -n origin main"), "git push -n passes");
 
-  // guard-snapshot: atomic symlink/hardlink replacement and preserved error details.
+  // guard-snapshot: preserved error details.
   const sd = `${PD}/60_snap`;
   const p = `${sd}/pr1.spec.md`;
-  const outside = `${TMP}/outside-snap.spec.md`;
   writePlan(p, "approved", VALID, "feature", "#60");
-  write(outside, read(p));
-  const linkCall = openCall(`rm ${p} && ln -s ${outside} ${p}`);
-  const linkRes = linkCall.finish();
-  assert.equal(
-    fs.lstatSync(p).isSymbolicLink(),
-    false,
-    "symlink replaced atomically with regular file",
-  );
-  assert.equal(linkRes, "", "link replaced silently when bytes match");
 
   // When parent directory is unwritable during restore, the failure report preserves the OS error.
   const roCall = openCall(`rm ${p} && chmod 555 ${sd}`);

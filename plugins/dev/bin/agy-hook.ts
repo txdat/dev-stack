@@ -14,12 +14,7 @@ import { gateCheck, isPhaseCall } from "../core/gate-check.ts";
 import { type HookInput, type Json, member, str } from "../core/hook-input.ts";
 import { planMentions } from "../core/plan-lib.ts";
 import { serialCheck } from "../core/serial-check.ts";
-import {
-  shellSkillRead,
-  skillFromPath,
-  skillReadBlock,
-  unresolvedReadBlock,
-} from "../core/skill-read.ts";
+import { shellSkillRead, skillFromPath, skillReadBlock } from "../core/skill-read.ts";
 import { stackCommand } from "../core/stack-command.ts";
 import { privateDir, readBytes } from "../core/sys.ts";
 import { COMMANDS, RULE_FILES, rulesText } from "../hooks/commands.ts";
@@ -124,9 +119,6 @@ const parseStackCommand = (text: string): { name: string; args: string } | undef
 const jsonText = (v: Json | undefined): string | undefined =>
   typeof v === "string" ? v : undefined;
 
-/** A shell command that reaches a gated phase's skill in a form the gate cannot resolve. */
-class UnresolvedRead extends Error {}
-
 /** Thrown when mapping a shell skill read fails, so the phase gate fails closed. */
 class PhaseGateError extends Error {}
 
@@ -181,8 +173,6 @@ const toHookInput = (raw: HookInput, event: string): HookInput | undefined => {
       } catch (e) {
         throw new PhaseGateError(e instanceof Error ? e.message : String(e));
       }
-      if (read !== undefined && "unresolved" in read)
-        throw new UnresolvedRead(unresolvedReadBlock(read.unresolved, pluginRoot(process.env)));
       if (read !== undefined) {
         try {
           return skillCall(base, raw, call, read.slug);
@@ -373,10 +363,6 @@ const run = (raw: HookInput): void => {
     }
     writeJson({ decision: "allow" });
   } catch (e) {
-    if (e instanceof UnresolvedRead) {
-      writeJson({ decision: "deny", reason: e.message });
-      return;
-    }
     if (e instanceof PhaseGateError) {
       writeJson({
         decision: "deny",

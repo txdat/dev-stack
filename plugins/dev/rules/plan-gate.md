@@ -15,7 +15,7 @@ The plugin's [gate](../core/gate-check.js) refuses an agent's call that:
 - changes a frozen plan's spec or a published plan, or moves or deletes a plan the stack log names
 - sets `published` on a plan that is not `reviewed` with a logged review-code pass at its `Tip:`
 - runs `dev-stack.js resume` or `reopen`, or writes to the stack log other than by running dev-stack.js or dev-check.js
-- commits while the checkout is on a protected branch, or pushes to one ([GIT.md — Branches](GIT.md#branches))
+- commits, merges, pulls, cherry-picks, reverts, or runs `git am` while the checkout is on a protected branch, or pushes to one ([GIT.md — Branches](GIT.md#branches)); a merge or pull from a remote branch named like the checked-out branch passes
 
 It refuses an edit tool's call before it lands. Before a shell call, it snapshots the current repository's plans. After the call, it restores any plan or stack log changed in a way the list above refuses, judged by the stack log as it then stands. A lost log line other than a claim row goes back without dropping lines added meanwhile, and an added line in no shape dev-stack.js or dev-check.js writes is removed.
 
@@ -25,13 +25,10 @@ The gate catches mistakes and shortcuts, not an agent set on evading it:
 - A claim names no instance, so two autopilot runs on one stack share it, and the first `release` ends it for both. No check tells that a claim's holder is gone.
 - A lost claim row triggers no restore, since `release` removes it; when another lost log line triggers a restore in the same call, the claim row comes back with the rest.
 - A background job that changes plans after its call returns goes unchecked.
-- A change the user makes to the same repository's plans while a shell call runs is kept when the stack log records it, such as a `reopen` and the approval after it. Any other such change is restored, so the user makes it again.
+- A change the user makes to the same repository's plans while a shell call runs is kept when the stack log records it, such as a `reopen`. An approval that `next` or `check` logs is kept, and reported for the user to confirm, only when the call names neither dev-stack.js nor dev-check.js. Any other such change is restored, so the user makes it again.
 - It cannot tell the user's `resume` or `reopen` from a log line a shell command forged. A `resume` or `reopen` line written while a shell call runs stays, so the same call may revise and re-approve the plan; the call's report tells the main agent to tell the user.
-- A shell command whose stack-log write is only text is refused too, such as a log path in a heredoc fed to `python3`.
-- A heredoc fed to a command that neither runs nor writes it, such as `git commit`, is data.
+- A heredoc body is data unless a shell runs it. A stack-log write in one, such as a script fed to `python3`, is not refused before the call; the check after the call judges it as any other shell write.
 - It cannot tell whether autopilot runs `auto-reopen`, which needs no claim; [plan-stops.md](plan-stops.md) owns `auto-reopen`'s refusals.
-- The protected-branch check reads the command's words. It misses Git run through an alias, a variable, a script, or a hook. It knows Base only when Base's name is itself protected.
+- The protected-branch check reads the command's words. It misses Git run through an alias, a variable, `eval`, a script, or a hook. It knows Base only when Base's name is itself protected. After a `cd` or branch switch it cannot resolve, it checks only pushes that name a protected branch in that command.
 - It reads no prose, so it cannot enforce the unit rule in [plan-stacks.md](plan-stacks.md); review does.
 - It checks `Branch:` uniqueness only between a child and its direct parent, so it misses siblings, non-parent ancestors, and other stacks ([worktree.md — Commands](worktree.md#commands)).
-
-Edit a file that holds a stack-log write as text with an edit tool, never a shell command.

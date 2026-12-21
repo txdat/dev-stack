@@ -31,7 +31,7 @@ const objectOf = (v: unknown): Record<string, unknown> =>
   v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 
 /** The OpenCode tools the record guard reads, with their input shape. */
-export type GuardedTool = "shell" | "write" | "edit";
+type GuardedTool = "shell" | "write" | "edit";
 
 /**
  * The hook call for one guarded OpenCode tool. `shell` matches Bash, `write` matches Write, and
