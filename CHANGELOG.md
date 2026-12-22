@@ -4,6 +4,10 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ## [Unreleased]
 
+### Changed
+
+- **Pi delegation requires pi-swarm 0.4.6 or later:** the floor rises from 0.3.9, so the `swarm_wait` delivery fixes (no repeated delivered posts, a capped wait advances past omitted posts) and the authorization hardening are covered, and Pi 1.10.0 or later comes with it through pi-swarm 0.4.0. `delegation-pi.md` no longer says `add` turns the board tools on, since they are active from the start since pi-swarm 0.4.1.
+
 ## [1.4.0] - 2026-12-21
 
 ### Changed

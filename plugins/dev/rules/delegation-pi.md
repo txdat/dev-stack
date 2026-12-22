@@ -2,7 +2,7 @@
 
 Use `swarm` for same-harness delegation on Pi: it is this harness's subagent mechanism. This rule authorizes `swarm` without `/swarm` for each delegation the dev skills and rules call for. The no-subagent fallback in [delegation.md — Subagents](delegation.md#subagents) applies only when `swarm` is unavailable or the user asks not to use it.
 
-Pi delegation requires pi-swarm 0.3.9 or later, whose waiting guidance matches [Workers](#workers) and whose `model` takes a `:<level>` suffix.
+Pi delegation requires pi-swarm 0.4.6 or later, whose waiting guidance matches [Workers](#workers) and whose `model` takes a `:<level>` suffix.
 
 ## Models
 
@@ -24,7 +24,7 @@ Pi delegation requires pi-swarm 0.3.9 or later, whose waiting guidance matches [
 
 ## Workers
 
-- Spawn each delegated role with `swarm(action="add", name=<role-or-step>, model=<model>, workspace="inherit", brief=<...>)`. Omit `fork` so every worker starts without conversation history, as [review.md — Reviewer](review.md#reviewer) requires of a reviewer. The `add` starts the swarm and turns the board tools on.
+- Spawn each delegated role with `swarm(action="add", name=<role-or-step>, model=<model>, workspace="inherit", brief=<...>)`. Omit `fork` so every worker starts without conversation history, as [review.md — Reviewer](review.md#reviewer) requires of a reviewer. The `add` starts the swarm.
 - Use `workspace: "inherit"` for all workers, since `dev-worktree.js` isolates each plan or direct-edit branch in its own worktree under `~/wt/`. An `executor` works in the worktree path the main agent passes.
 - A `plan-reviewer` or `code-reviewer` worker may start the child subagents [review.md — Reviewer](review.md#reviewer) allows with `swarm`.
 - The `brief` carries the [delegation.md — Handoff](delegation.md#handoff); the gate reads the plan the latest message names, and the `brief` is that message. Keep reviewer briefs and board posts free of author discussion, because board messages are public.
