@@ -1,14 +1,14 @@
 {
   "name": "typescript-lsp",
-  "description": "TypeScript/JavaScript language server",
-  "version": "1.0.0",
+  "description": "TypeScript/JavaScript language server (TypeScript 7)",
+  "version": "1.1.0",
   "author": {
     "name": "txdat"
   },
   "lspServers": {
-    "vtsls": {
-      "command": "vtsls",
-      "args": ["--stdio"],
+    "typescript": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/bin/tsc-lsp.ts"],
       "extensionToLanguage": {
         ".ts": "typescript",
         ".tsx": "typescriptreact",

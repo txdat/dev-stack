@@ -10,7 +10,7 @@
     {
       "name": "typescript-lsp",
       "source": "./plugins/typescript-lsp",
-      "description": "TypeScript/JavaScript language server (vtsls)"
+      "description": "TypeScript/JavaScript language server (TypeScript 7, needs `tsc` 7 on PATH)"
     }
   ]
 }
