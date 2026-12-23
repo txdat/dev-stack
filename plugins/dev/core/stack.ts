@@ -775,7 +775,7 @@ class Stack {
   }
 
   /**
-   * Claims root's stack (../skills/run-stack/SKILL.md): the record approve requires, so an agent
+   * Claims root's stack (../skills/run-stack/plan-backed.md): the record approve requires, so an agent
    * outside autopilot that reaches wait-user cannot approve by mistake. The read and the append
    * hold the log's lock together, so a lock wait that runs out refuses and changes nothing; a
    * claim already recorded changes nothing. No check decides a claim's holder is gone.

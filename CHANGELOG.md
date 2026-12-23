@@ -4,6 +4,17 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-23
+
+### Changed
+
+- **`run-stack` keeps each lane in its own file:** the plan-backed lane moved from `SKILL.md` to `run-stack/plan-backed.md`, beside `direct-edit.md`, so a run loads only the lanes its units use. `SKILL.md` keeps what both share: the paths, the lane choice, and who decides.
+
+### Fixed
+
+- **`autopilot`:** Deliver no longer passes `run-stack` a unit it just stopped, such as when the fetch of its Base failed, and skips `run-stack` when no unit remains.
+- **`run-stack` direct-edit lane:** a rerun without a handoff recreates a missing worktree before it resumes the edit, fetches Base before it compares the branch with it, and takes up a branch that is only on `origin` with its commits.
+
 ## [1.4.1] - 2026-12-23
 
 ### Added
