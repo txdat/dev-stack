@@ -693,6 +693,7 @@ test("the stack log: review rounds, approvals, and code-review rounds", () => {
   assert.equal(rowOf(L1), "stopped|review-code round limit (3/3)");
   ok("resume", L1);
   assert.ok(ok("code-review", L1, "pass", tipOf(L1)).includes("round 4/6"));
+  setStatus(L1, "implemented");
   assert.ok(
     ok("code-review", L1, "needs-changes").includes("round 1/3"),
     "a pass did not end the review-code phase",
@@ -725,8 +726,21 @@ test("code-review pass needs a red record for every TC in range", () => {
   fails("no red pass record for TC-2", "code-review", P, "pass", tipOf(P));
   assert.ok(!/^pr1: code-review /m.test(read(log)), "a refused pass logged a verdict");
   red(tip, "TC-2");
+  // A stack directory that takes appends to its log but no new file, as the header's rename needs.
+  const unlogged = read(log);
+  fs.chmodSync(D, 0o555);
+  try {
+    fails("", "code-review", P, "pass", tipOf(P));
+    assert.equal(read(log), unlogged, "a pass whose header write failed stayed in the log");
+    assert.equal(fieldOf(P, "Status"), "implemented");
+  } finally {
+    fs.chmodSync(D, 0o755);
+  }
   ok("code-review", P, "pass", tipOf(P));
   assert.match(read(log), new RegExp(`^pr1: code-review pass \\(1/3\\) at ${tip}$`, "m"));
+  assert.equal(fieldOf(P, "Status"), "reviewed");
+  assert.equal(fieldOf(P, "Tip"), tip);
+  setStatus(P, "implemented");
   // A pass covers only the commit the review read, never one that landed after it.
   const later = git(REPO, "commit-tree", tree, "-p", tip, "-m", "fix: after the review");
   git(REPO, "branch", "-f", "feat/redreview", later);
@@ -738,6 +752,8 @@ test("code-review pass needs a red record for every TC in range", () => {
   fails("Usage", "code-review", P, "needs-changes", later);
   assert.equal(read(log), logged, "a refused pass logged a verdict");
   ok("code-review", P, "pass", later.slice(0, 7));
+  assert.equal(fieldOf(P, "Tip"), later, "a short reviewed SHA was written to Tip");
+  setStatus(P, "implemented");
   git(REPO, "branch", "-f", "feat/redreview", tip);
   // A Branch rebuilt after the review needs a re-review first, not a red rerun.
   git(REPO, "branch", "-f", "feat/redreview", outside);

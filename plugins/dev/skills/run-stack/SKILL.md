@@ -14,7 +14,7 @@ Deliver one or more units of work and stop where the user decides. Pass each uni
 
 An unknown or repeated option, a repeated path, or a path of neither form is reported before any unit starts, and nothing starts.
 
-Take the units in the order given. Units are independent, so when one stops, record its stop and go on to the next.
+Take the units in the order given, one at a time: start a unit only after the lane of the one before it ends. Units are independent, so when one stops, record its stop and go on to the next.
 
 The user invoking or asking for run-stack authorizes each unit's pushes and pull requests, draft unless the user asks for ready.
 

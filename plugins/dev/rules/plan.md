@@ -26,7 +26,7 @@ design-feature → review-feature → user sets `Status: approved` (or run-stack
 | `approved` | the user only, from `ready` |
 | `auto-approved` | `dev-stack.js approve`, from `ready`, on a stack that `dev-stack.js autopilot` claimed ([plan-gate.md](plan-gate.md)); gates treat it as `approved` |
 | `implemented` | execute-feature, or the main agent after any change to a `reviewed` plan's Branch, such as a merge forward ([plan-stacks.md — Merge forward](plan-stacks.md#merge-forward)) |
-| `reviewed` | the main agent, after a review-code pass that `dev-stack.js code-review` logged at the Branch tip, with `Tip:` set to that tip |
+| `reviewed` | `dev-stack.js code-review <plan> pass <reviewed SHA>`, from `implemented`, which logs the pass and sets `Tip:` to the Branch tip |
 | `published` | create-pr's `dev-publish.js publish` |
 
 A gate blocks each phase until its entry status holds, and blocks every gated phase on a stopped plan ([plan-stops.md](plan-stops.md)) or a frozen one ([plan-changes.md](plan-changes.md)). The create-pr gate also blocks a `reviewed` plan whose last logged review-code verdict is not a pass at its `Tip:`. No phase resumes or edits a published plan.
@@ -36,6 +36,8 @@ Without a Skill tool, read a gated phase's skill (review-feature, execute-featur
 ## Artifact
 
 One plan delivers one PR. Plans live in the main working tree (`node $DEV_LIB/bin/dev-utils.js main-root`), never a linked worktree, at `docs/plans/<issue>_<slug>/pr<N>.spec.md`, named under [artifact.md — Naming and language](artifact.md#naming-and-language). One directory holds one stack; a parent's number is below its children's. A direct-edit unit's directory holds an `edit.md` instead ([edit.md](edit.md)).
+
+Any Measurement script a plan's AC runs stays beside the plan in that directory and loads the code under test from the working directory.
 
 Plans are never committed: the code, its tests, and the PR carry what ships ([plan-verification.md — Rationale](plan-verification.md#rationale)). Git must ignore `docs/plans/` through the global excludes file or `.git/info/exclude`, never a committed `.gitignore`; the gates and `dev-stack.js check` block when Git does not ignore it. Never run `git clean -x`; it deletes plans.
 
