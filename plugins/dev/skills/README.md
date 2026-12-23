@@ -1,6 +1,6 @@
 # Delivery flow
 
-Diagram of the flow from a request to PRs, run by the user skill by skill or by [autopilot](autopilot/SKILL.md) in one line. [fix-bug](fix-bug/SKILL.md), [design-feature](design-feature/SKILL.md), [run-stack](run-stack/SKILL.md), and its [direct-edit.md](run-stack/direct-edit.md) own the rules of their steps.
+Diagram of the flow from a request to PRs, run by the user skill by skill or by [autopilot](autopilot/SKILL.md) in one line. [fix-bug](fix-bug/SKILL.md), [design-feature](design-feature/SKILL.md), [run-stack](run-stack/SKILL.md), and its lane files [plan-backed.md](run-stack/plan-backed.md) and [direct-edit.md](run-stack/direct-edit.md) own the rules of their steps.
 
 ```mermaid
 flowchart TD

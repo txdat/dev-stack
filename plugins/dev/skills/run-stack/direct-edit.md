@@ -1,8 +1,8 @@
 # Direct edit
 
-How [run-stack](SKILL.md) delivers one unit from its `edit.md` ([edit.md](../../rules/edit.md)). This session is the main agent, and runs no `dev-stack.js` command on the unit.
+How [run-stack](SKILL.md) delivers one unit from its `edit.md` ([edit.md](../../rules/edit.md)). The main agent runs no `dev-stack.js` command on the unit.
 
-A question here goes to the user with options and a recommendation; under `--auto-approve`, [autopilot — Decisions](../autopilot/decisions.md) decides it unless it stops. The main agent records each choice in the `edit.md`'s Decisions.
+The main agent records each choice a question settles in the `edit.md`'s Decisions.
 
 When the user's request is not in this session, the `edit.md`'s Requirement stands for it.
 
@@ -86,7 +86,7 @@ Then run [review-change](../review-change/SKILL.md) on the branch in a reviewer 
 - A finding a new commit cannot fix, such as one about a refactor's baseline test, is fixed by a rebuild.
 - Before returning, the chunk reruns each finding's evidence and the local checks and affected tests at its final tip, which must pass.
 
-For a finding the chunk returns with options, the main agent gets the decision as the top of this file says and returns the finding to the chunk with it. It returns a check failure the chunk reports or the main agent's checks find, or a proof commit's test command and names or a `config` check its report lacks, to the chunk as a fix attempt.
+For a finding the chunk returns with options, the main agent gets the decision under [run-stack — Questions](SKILL.md#questions) and returns the finding to the chunk with it. It returns a check failure the chunk reports or the main agent's checks find, or a proof commit's test command and names or a `config` check its report lacks, to the chunk as a fix attempt.
 
 Then send the diff of the repair to the same reviewer for a re-review, and repeat until `PASS`. The main agent counts rounds under [review.md — Rounds](../../rules/review.md#rounds), and a `NEEDS CHANGES` at the round limit stops the unit. Notes are reported, not applied.
 
