@@ -99,6 +99,15 @@ test("a broken directory goes to stderr, the others print, and the exit code is 
   assert.equal(r.err.trim().split("\n").length, 3, r.all);
 });
 
+test("a direct-edit unit's directory is skipped, while one with plans still prints", () => {
+  writePlan(`${PLANS}/21_stack/pr1.spec.md`, "published");
+  write(`${PLANS}/21_edit/edit.md`, "# Edit\nType: fix\n");
+  assert.equal(ok("tree", "21"), `21_stack\npr1 ${PUBLISHED}\n`);
+  // Both files in one directory break rules/edit.md, but never hide the plans.
+  write(`${PLANS}/21_stack/edit.md`, "# Edit\nType: fix\n");
+  assert.equal(ok("tree", "21"), `21_stack\npr1 ${PUBLISHED}\n`);
+});
+
 test("a directory whose real path leaves docs/plans is not a stack, as next refuses it", () => {
   const outside = tmp("dev-tree-outside");
   writePlan(`${outside}/15_out/pr1.spec.md`, "published");

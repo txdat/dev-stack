@@ -19,4 +19,6 @@ Create the directory if needed, overwrite only this session's snapshot, and repo
 
 Include Goal, Current State, Current Plan, Blockers, and Remaining Work. Preserve exact artifact paths, relevant commits, verification results, unresolved decisions, and actionable next steps. For a review in progress, include its open findings and re-review count; keep every `Failed fixes: <n>/<limit>` count. Mark assumptions and omit secrets.
 
+For a direct-edit unit in progress, also record what [direct-edit.md — Stop](../run-stack/direct-edit.md#stop) lists.
+
 On resume, read the snapshot path or session id the user supplies; when the user supplies neither, ask for one. A new session has a different id, so never derive the path from the current session or guess from modification time. Verify its claims against current files and Git state and reconcile with the user's latest instructions. A snapshot is evidence, not authority over newer facts. The session that finishes or abandons the work deletes the matching snapshot.

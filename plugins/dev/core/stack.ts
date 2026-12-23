@@ -1016,7 +1016,8 @@ class Stack {
    * order, writing nothing: next logs an approval the user set by hand, so tree computes it instead.
    * A broken directory goes to stderr as "<dir>: <reason>", the other stacks still print, and false
    * comes back for an exit code of 1. A directory counts only while its real path stays under
-   * docs/plans, as canonicalPlan requires, so a link out of the repository is not a stack.
+   * docs/plans, as canonicalPlan requires, so a link out of the repository is not a stack. A
+   * direct-edit unit's directory, an edit.md without plans, is no stack either (../rules/edit.md).
    */
   tree(issue: string): boolean {
     const plans = this.lib.repoPlans;
@@ -1026,7 +1027,8 @@ class Stack {
         (p) =>
           new RegExp(`^${issue}_[a-z0-9-]+$`).test(name(p)) &&
           isDir(p) &&
-          realpathM(p, "/").startsWith(`${plans}/`),
+          realpathM(p, "/").startsWith(`${plans}/`) &&
+          !(isFile(`${p}/edit.md`) && globNames(p, "pr", ".spec.md").length === 0),
       )
       .sort(versionCompare);
     let ok = true;

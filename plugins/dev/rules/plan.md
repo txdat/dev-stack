@@ -4,7 +4,7 @@ The shared contract for application plans. Phase skills say how to do each phase
 
 Read only the files a step needs:
 
-- [scope.md](scope.md): when the workflow applies, and units of work.
+- [scope.md](scope.md): when the workflow applies, units of work, and each unit's route.
 - [plan-schema.md](plan-schema.md): the plan's header, sections, IDs, and fields.
 - [plan-spec.md](plan-spec.md): writing ACs, TCs, steps, and PCs, and which decisions belong to the user.
 - [plan-changes.md](plan-changes.md): what may change after approval, and the decision a spec that cannot be followed needs.
@@ -35,7 +35,7 @@ Without a Skill tool, read a gated phase's skill (review-feature, execute-featur
 
 ## Artifact
 
-One plan delivers one PR. Plans live in the main working tree (`node $DEV_LIB/bin/dev-utils.js main-root`), never a linked worktree, at `docs/plans/<issue>_<slug>/pr<N>.spec.md`, named under [artifact.md — Naming and language](artifact.md#naming-and-language). One directory holds one stack; a parent's number is below its children's.
+One plan delivers one PR. Plans live in the main working tree (`node $DEV_LIB/bin/dev-utils.js main-root`), never a linked worktree, at `docs/plans/<issue>_<slug>/pr<N>.spec.md`, named under [artifact.md — Naming and language](artifact.md#naming-and-language). One directory holds one stack; a parent's number is below its children's. A direct-edit unit's directory holds an `edit.md` instead ([edit.md](edit.md)).
 
 Plans are never committed: the code, its tests, and the PR carry what ships ([plan-verification.md — Rationale](plan-verification.md#rationale)). Git must ignore `docs/plans/` through the global excludes file or `.git/info/exclude`, never a committed `.gitignore`; the gates and `dev-stack.js check` block when Git does not ignore it. Never run `git clean -x`; it deletes plans.
 
