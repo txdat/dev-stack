@@ -4,6 +4,12 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ## [Unreleased]
 
+### Changed
+
+- **`dev-worktree.js create` links dependencies itself,** so no skill runs `link-deps` after it. When linking fails, it removes the worktree and any branch it made, so a rerun starts clean. `link-deps` stays for other paths and reused worktrees.
+- **`dev-stack.js code-review <plan> pass` takes the reviewed SHA** and refuses when it is not the Branch tip, so a pass never covers a commit the review did not read. `needs-changes` is unchanged.
+- **Subagent returns open with fixed lines** (`Verdict:`, `Stopped:`, `Tip:`, `Commits:`, `Check:`, `Failed fix:`), under the new Return section of `delegation.md`. Prompts give files by path and never paste them. `run-stack`'s code repair handoff is now a table.
+
 ## [1.4.2] - 2026-12-23
 
 ### Changed

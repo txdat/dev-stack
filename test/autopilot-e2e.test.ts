@@ -447,7 +447,12 @@ const deliver = async (dir: string, plan: string, branch: string, h: Harness): P
     "review-code enters on an implemented plan with its proof",
     h.skill("review-code", plan, wt),
   );
-  await runs("review-code records its pass", h, `${RUN} ${STACK} code-review ${plan} pass`, dir);
+  await runs(
+    "review-code records its pass",
+    h,
+    `${RUN} ${STACK} code-review ${plan} pass ${git(wt, "rev-parse", "HEAD")}`,
+    dir,
+  );
   await refused(
     "create-pr waits for the reviewed status",
     h.skill("create-pr", plan, wt),

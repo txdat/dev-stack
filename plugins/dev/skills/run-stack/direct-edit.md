@@ -40,7 +40,7 @@ To resume Build, start a direct-edit chunk in the unit's worktree. Tell it that 
 
 ## Worktree
 
-Whatever branch the checkout is on, create the unit's worktree and link its dependencies under [worktree.md](../../rules/worktree.md), on the `edit.md`'s `Branch:`. Reuse the unit's worktree when it exists.
+Whatever branch the checkout is on, create the unit's worktree under [worktree.md](../../rules/worktree.md), on the `edit.md`'s `Branch:`. Reuse the unit's worktree when it exists.
 
 The run never commits to the checkout's branch or carries its uncommitted changes; a user who wants the change on that branch names it as Base.
 

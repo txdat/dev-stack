@@ -32,7 +32,8 @@ const USAGE = [
   "       dev-worktree.js scratch-remove <scratch>",
   "       dev-worktree.js scratch-name <plan> <round> [fix|v|v<k>|f<k>]",
   "create makes <repo>-<slug> under $AI_WORKTREES_ROOT, or $HOME/wt, on <branch> from <parent>,",
-  "or on <branch> as it is when it exists, and prints the new path.",
+  "or on <branch> as it is when it exists, links dependencies as link-deps does by default, and prints the new path.",
+  "When linking fails, it removes the worktree, and <branch> if it made it.",
   "link-deps defaults to node_modules vendor .venv venv Pods at the root and beside each tracked manifest",
   "(package.json, composer.json, Gemfile, pyproject.toml, requirements.txt, Pipfile, Podfile).",
   "A dependency is a path of directory names inside the worktree. Existing local content is preserved.",
@@ -191,7 +192,26 @@ export const devWorktree: Command = (ctx) => {
           !exists(`${worktree}/${d}`) &&
           !isLink(`${worktree}/${d}`)
         )
-          fs.symlinkSync(P(`${MAIN}/${d}`), P(`${worktree}/${d}`));
+          try {
+            fs.symlinkSync(P(`${MAIN}/${d}`), P(`${worktree}/${d}`));
+          } catch (e) {
+            fail(`Cannot link ${d}: ${e instanceof Error ? b(e.message) : String(e)}`);
+          }
+    };
+
+    /** Runs fill on the worktree just added at dest; when it throws, removes dest so a rerun can add it. */
+    const orRemove = (dest: string, subcommand: string, fill: () => void): void => {
+      try {
+        fill();
+      } catch (e) {
+        const removed = git(["-C", MAIN, "worktree", "remove", "--force", dest], { env });
+        o.err(
+          removed.code === 0
+            ? `Removed ${dest}.\n`
+            : `Could not remove ${dest}: ${stripNewlines(removed.stderr) || `exit ${removed.code}`}; remove it with dev-worktree.js ${subcommand}.\n`,
+        );
+        throw e;
+      }
     };
 
     const depLinks = (worktree: string): string[] => {
@@ -268,9 +288,10 @@ export const devWorktree: Command = (ctx) => {
         // A plan whose worktree went missing gets it back on its existing branch; prune drops the
         // registration a deleted directory leaves behind.
         sh(o, ["git", "-C", MAIN, "worktree", "prune"], { env });
-        if (
-          git(["show-ref", "--verify", "-q", `refs/heads/${branch}`], { cwd: MAIN, env }).code === 0
-        )
+        const reattach =
+          git(["show-ref", "--verify", "-q", `refs/heads/${branch}`], { cwd: MAIN, env }).code ===
+          0;
+        if (reattach)
           sh(o, ["git", "-C", MAIN, "worktree", "add", "--end-of-options", dest, branch], {
             env,
             stdout: "err",
@@ -284,6 +305,15 @@ export const devWorktree: Command = (ctx) => {
               stdout: "err",
             },
           );
+        try {
+          orRemove(dest, "remove", () => linkDeps(dest, []));
+        } catch (e) {
+          // A later create would reattach a new branch left behind at this parent. Git refuses to
+          // delete it while a worktree that could not be removed still has it checked out.
+          if (!reattach && git(["branch", "-D", branch], { cwd: MAIN, env }).code !== 0)
+            o.err(`Branch ${branch} is left; delete it once the worktree is removed.\n`);
+          throw e;
+        }
         o.out(`${dest}\n`);
         return o.done();
       }
@@ -443,7 +473,7 @@ export const devWorktree: Command = (ctx) => {
           env,
           stdout: "err",
         });
-        try {
+        orRemove(dest, "scratch-remove", () => {
           const gitDir = stripNewlines(
             sh(o, ["git", "-C", dest, "rev-parse", "--absolute-git-dir"], { env, stdout: "keep" })
               .stdout,
@@ -464,15 +494,7 @@ export const devWorktree: Command = (ctx) => {
             if (applied.code !== 0) fail(`Patch does not apply at ${ref}: ${patch}.`);
           }
           linkDeps(dest, []);
-        } catch (e) {
-          const removed = git(["-C", MAIN, "worktree", "remove", "--force", dest], { env });
-          o.err(
-            removed.code === 0
-              ? `Removed ${dest}.\n`
-              : `Could not remove ${dest}: ${stripNewlines(removed.stderr) || `exit ${removed.code}`}; remove it with dev-worktree.js scratch-remove.\n`,
-          );
-          throw e;
-        }
+        });
         o.out(`${dest}\n`);
         return o.done();
       }

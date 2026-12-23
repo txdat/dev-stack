@@ -2,7 +2,8 @@
 // early is the plan worktree the scratch cases must leave alone.
 
 import assert from "node:assert/strict";
-import * as fs from "node:fs";
+import fsDefault, * as fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import * as path from "node:path";
 import { test } from "node:test";
 import { devUtils } from "../plugins/dev/core/utils.ts";
@@ -154,6 +155,35 @@ test("dependency isolation preserves shared and existing local content", () => {
   assert.equal(read(`${worktree}/not-a-directory`), "file sentinel\n");
 });
 
+test("create links dependencies, and a failed link leaves nothing behind", () => {
+  const linked = out(wt(["create", "autolink", "feature/autolink", "main"]));
+  assert.equal(linked, `${WT}/main repo-autolink`);
+  assert.equal(fs.readlinkSync(`${linked}/node_modules`), `${REPO}/node_modules`);
+  git(REPO, "branch", "feature/existing", "main");
+
+  const real = fsDefault.symlinkSync;
+  fsDefault.symlinkSync = (() => {
+    throw new Error("disk full");
+  }) as typeof fs.symlinkSync;
+  syncBuiltinESMExports();
+  try {
+    for (const name of ["linkfail", "existing"]) {
+      const r = wt(["create", name, `feature/${name}`, "main"]);
+      rejects(r, "a failed link");
+      assert.ok(r.all.includes("Cannot link node_modules: disk full"), r.all);
+      assert.equal(r.out, "", "a failed create printed a path");
+      assert.ok(!exists(`${WT}/main repo-${name}`), name);
+    }
+  } finally {
+    fsDefault.symlinkSync = real;
+    syncBuiltinESMExports();
+  }
+  assert.ok(!hasBranch("feature/linkfail"), "the new branch stayed");
+  assert.ok(hasBranch("feature/existing"), "a branch create did not make was deleted");
+  assert.equal(read(`${REPO}/node_modules/keep.txt`), "shared sentinel\n");
+  out(wt(["create", "linkfail", "feature/linkfail", "main"]));
+});
+
 test("remove deletes clean worktrees and only branches origin already holds", () => {
   git(ROOT, "init", "--bare", "-q", `${ROOT}/origin.git`);
   git(REPO, "remote", "add", "origin", `${ROOT}/origin.git`);
@@ -289,7 +319,8 @@ test("a monorepo's dependencies link beside each tracked manifest", () => {
     "é p/vendor/a.txt",
   ])
     write(`${mono}/${f}`, "{}\n");
-  git(mono, "add", ".");
+  // By name: the linked vendor directory is not ignored here.
+  git(mono, "add", "api", "web", "docs", "é p", "é q");
   git(mono, "commit", "-qm", "projects");
   for (const d of [
     "api/node_modules",

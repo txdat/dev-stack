@@ -48,7 +48,7 @@ Approval authorizes the pushes, the draft PRs, the listed merges and retargets, 
 
 ## 4. Build
 
-Create the worktree with `node $DEV_LIB/bin/dev-worktree.js create <issue>_<slug>-split <first unit's first slice branch> M`, taking `<issue>_<slug>` from the plan directory, else `0_pr<number>`. Link dependencies with `link-deps` under [worktree.md](../../rules/worktree.md). Branch each later slice from the slice before it in its unit, and each other unit's first slice from `M`, with `git switch -c`. Keep this run's patches and PR bodies in `<dir>`, the task's temporary directory.
+Create the worktree with `node $DEV_LIB/bin/dev-worktree.js create <issue>_<slug>-split <first unit's first slice branch> M`, taking `<issue>_<slug>` from the plan directory, else `0_pr<number>`. Branch each later slice from the slice before it in its unit, and each other unit's first slice from `M`, with `git switch -c`. Keep this run's patches and PR bodies in `<dir>`, the task's temporary directory.
 
 Build each slice path by path:
 

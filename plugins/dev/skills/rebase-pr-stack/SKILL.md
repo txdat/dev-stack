@@ -75,7 +75,7 @@ Approval authorizes the listed force-pushes, retargets, and branch deletions; an
 
 ## 5. Rebuild
 
-Back up each open branch with `git branch backup/<branch> <its headRefOid>`. When `backup/<branch>` exists, reuse it if it points at that `headRefOid`, else stop. Create the worktree with `node $DEV_LIB/bin/dev-worktree.js create 0_pr<bottom open PR>-rebase rebuild/<bottom branch> origin/<trunk>`. Link dependencies with `link-deps` under [worktree.md](../../rules/worktree.md).
+Back up each open branch with `git branch backup/<branch> <its headRefOid>`. When `backup/<branch>` exists, reuse it if it points at that `headRefOid`, else stop. Create the worktree with `node $DEV_LIB/bin/dev-worktree.js create 0_pr<bottom open PR>-rebase rebuild/<bottom branch> origin/<trunk>`.
 
 For each open PR bottom to top, in the worktree:
 

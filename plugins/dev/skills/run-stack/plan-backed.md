@@ -21,14 +21,10 @@ Under `--auto-approve`:
      - Under `--auto-approve`, also give it the main agent's choices, labeled as autopilot's, and the statement that it decides for the user under [autopilot — Decisions](../autopilot/decisions.md).
      - Record a question the planner returns as the plan's stop under [plan-stops.md](../../rules/plan-stops.md).
      - For a reshape the planner returns, run its `renumber` or `drop`, resume the planner, then rerun `next`.
-   - **execute-feature:** this session first creates the plan's worktree and links its dependencies (`dev-worktree.js link-deps`) under [worktree.md](../../rules/worktree.md) when it has none. A subagent, [executor](../../agents/executor.md) where installed, then invokes `execute-feature <plan>` in that worktree, with its Branch commits delegated. Log each failed fix-and-verify attempt it returns under [plan-review-rounds.md](../../rules/plan-review-rounds.md), and record any [plan-changes.md](../../rules/plan-changes.md) stop it returns with `dev-stack.js stop <plan> "<reason>"` under [plan-stops.md](../../rules/plan-stops.md).
+   - **execute-feature:** this session first creates the plan's worktree under [worktree.md](../../rules/worktree.md) when it has none. A subagent, [executor](../../agents/executor.md) where installed, then invokes `execute-feature <plan>` in that worktree, with its Branch commits delegated. Log each failed fix-and-verify attempt it returns under [plan-review-rounds.md](../../rules/plan-review-rounds.md), and record any [plan-changes.md](../../rules/plan-changes.md) stop it returns with `dev-stack.js stop <plan> "<reason>"` under [plan-stops.md](../../rules/plan-stops.md).
    - **review-code:** the plan's review-code reviewer under [review.md](../../rules/review.md). Finalize each round under [review-code.md — Finalize](../review-code/SKILL.md#finalize), which records the verdict.
      - On a pass, end the round. Otherwise follow [plan-review-scratch.md](../../rules/plan-review-scratch.md) for the round's scratches, then repair in the plan's worktree, verify the repair under plan-review-scratch.md, and re-review.
-     - Code repairs go to an executor chunk; a repair to the plan's tests stays here:
-       - Its inputs are each blocking finding with any repro, the worktree's absolute path, the Branch, the round, and that verification. Its exclusive files are the files the repairs touch, each as its absolute path under the worktree.
-       - Branch commits and the verification's `-fix` scratch are delegated.
-       - Off-limits are the plan and its tests, pushes, merges, creating or removing any other worktree, and, in the main root, any edit, command, or Git operation.
-       - It returns the files changed, commit SHAs, each check with its result, each finding's rerun result, and anything unresolved. Log each failed fix-and-verify attempt it returns under [plan-review-rounds.md](../../rules/plan-review-rounds.md).
+     - Code repairs go to an executor chunk under [Code repair](#code-repair); a repair to the plan's tests stays here. Log each failed fix-and-verify attempt it returns under [plan-review-rounds.md](../../rules/plan-review-rounds.md).
    - **merge-forward:** after a fix to a plan's Branch, and on each plan `next` names `merge-forward`, merge forward here under [plan-stacks.md — Merge forward](../../rules/plan-stacks.md#merge-forward).
    - **create-pr:** `next` names it on the root once every plan is `reviewed`. Invoke `create-pr <root>` here, and follow [create-pr.md](../create-pr/SKILL.md) through its last step.
 
@@ -38,6 +34,14 @@ Under `--auto-approve`:
    - Under "for the user", list each approval to give, and each decision on a plan that is not stopped, with options and a recommendation.
    - Also list there each stopped plan with its reason, any decision it awaits with options and a recommendation, any round such as `3/3`, and its open blocking findings. Give how it continues under [Continue after a stop](#continue-after-a-stop), with the exact command and full plan path.
    - After create-pr, also list each PR's URL, draft or ready, and, under "for the user", each branch and worktree it kept with its reason, and, under `--auto-approve`, each auto-approved plan.
+
+## Code repair
+
+The repair chunk's prompt follows [delegation.md — Handoff](../../rules/delegation.md#handoff) with this row:
+
+| Agent, job | Inputs | Delegated | Off-limits | Returns |
+|---|---|---|---|---|
+| [executor](../../agents/executor.md), Chunk | each blocking finding with any repro; the worktree's absolute path, the Branch, and the round; the verification in [plan-review-scratch.md](../../rules/plan-review-scratch.md); exclusive files: the files the repairs touch, each as its absolute path under the worktree | Branch commits; the verification's `-fix` scratch | the plan and its tests, pushes, merges, creating or removing any other worktree; in the main root, any edit, command, or Git operation | files changed, commit SHAs, each check with its result, each finding's rerun result, each failed fix-and-verify attempt with its failure, anything unresolved |
 
 ## Continue after a stop
 
