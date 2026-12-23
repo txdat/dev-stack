@@ -4,6 +4,8 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ## [Unreleased]
 
+## [1.4.3] - 2026-12-23
+
 ### Changed
 
 - **`dev-worktree.js create` links dependencies itself,** so no skill runs `link-deps` after it. When linking fails, it removes the worktree and any branch it made, so a rerun starts clean. `link-deps` stays for other paths and reused worktrees.
