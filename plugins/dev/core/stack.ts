@@ -1139,7 +1139,8 @@ export const devStack: Command = (ctx) => {
         s.approve(s.requireLive(arg));
         break;
       case "code-review": {
-        s.codeReview(s.requireLive(arg), third ?? usage(), fourth);
+        const v = third ?? usage();
+        s.codeReview(s.requireLive(arg), v, fourth);
         break;
       }
       case "stop": {

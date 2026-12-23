@@ -19,7 +19,7 @@ A subagent starts without the conversation, so its prompt carries the whole hand
 - its inputs, exclusive files, verification, delegated commits, off-limits actions, and expected return, which opens with the lines in [Return](#return);
 - any `Failed fixes: <n>/<limit>`, and that others share the codebase.
 
-Give each agent, skill, or rule file the subagent reads by its path, never its pasted text. Write the job's own inputs, limits, and the [Return](#return) lines it owes in the prompt.
+Give each agent, skill, or rule file the subagent reads by its path, never its pasted text. Write the job's own inputs, off-limits actions, and the [Return](#return) lines it owes in the prompt.
 
 Supply a missing input before the subagent starts, never a guess; one no source has goes to the user.
 
@@ -44,9 +44,9 @@ Failed fix: <failure>|none
 
 When a line the job owes is missing, the agent that started the subagent asks it for the line through the harness's message or resume tool. Where the harness has no such tool, that agent never infers the value from the prose:
 
-- For `Tip:` or `Commits:`, it reads Git.
+- For `Tip:` on a committing job, or for `Commits:`, it reads Git.
 - For `Check:`, it reruns the check.
-- For `Verdict:`, it runs the review again.
+- For `Verdict:`, or for `Tip:` on a review job, it runs the review again.
 - For `Stopped:` or `Failed fix:`, it tells the user the value is unknown.
 
 ## Models

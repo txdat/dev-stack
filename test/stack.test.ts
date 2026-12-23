@@ -733,6 +733,7 @@ test("code-review pass needs a red record for every TC in range", () => {
   const logged = read(log);
   fails(`The review read ${tip}, but the tip`, "code-review", P, "pass", tip);
   fails("Usage", "code-review", P, "pass");
+  fails("Usage", "code-review", `${REPO}/docs/plans/99_missing/pr1.spec.md`);
   fails("Usage", "code-review", P, "pass", "feat/redreview");
   fails("Usage", "code-review", P, "needs-changes", later);
   assert.equal(read(log), logged, "a refused pass logged a verdict");
