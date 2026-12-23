@@ -25,7 +25,7 @@ For an item that carries a [fix-bug — Proposal](../fix-bug/SKILL.md#proposal),
 When an outcome is speed or resource use, measure it at Base before choosing a design:
 
 1. Run the measurement in `node $DEV_LIB/bin/dev-worktree.js scratch measure-<slug> origin/<Base>` (local Base without one), then run `scratch-remove` on it.
-2. Record it as [edit.md — Schema](../../rules/edit.md#schema)'s Measurement, or in a plan as an AC with the same command, Base value, and target.
+2. Record it as [edit.md — Schema](../../rules/edit.md#schema)'s Measurement, or in a plan as an AC with the same command, Base value, and target, keeping any script beside the plan under [plan.md — Artifact](../../rules/plan.md#artifact).
 3. When it cannot run, does not show the cost the requirement names, or no design meets the target, ask the user with the evidence.
 
 Then frame the work as one graph:

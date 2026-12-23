@@ -37,7 +37,7 @@ Route: contained|exempt|user
 - `Route:` is `contained` for row 5 of the Route table, `exempt` for row 3, and `user` when the user chose the route.
 - Edit Points and Test Files give paths from the repository root. Omit Test Files for `config` and `docs`, Evidence without a Proposal, and Decisions when there are none.
 - When another unit delivers an outcome of the issue, the Requirement's out-of-scope part names the outcome and that unit.
-- Measurement is required when an outcome is speed or resource use, such as documents read per call; omit it otherwise.
+- Include Measurement when an outcome is speed or resource use, such as documents read per call; omit it otherwise.
   - Its workload shows the cost the requirement names. Any script it needs stays beside the `edit.md` and loads the code under test from the working directory.
   - Target is the one the requirement states, unchanged. When it states none, Target is a value better than Base by more than repeated runs vary.
 - Each regression patch is `regression-<n>.patch`, numbered from 1, beside the `edit.md`.

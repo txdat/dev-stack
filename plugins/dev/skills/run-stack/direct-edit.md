@@ -57,7 +57,9 @@ A file the change creates must keep its tests under a test path ([test-path.js](
 
 While the branch is unpushed, the chunk may rebuild it from its merge-base with `origin/<Base>` when its history needs a change a new commit cannot make, such as a weak baseline test or a `sequence` failure on an existing commit. It recommits in its Type's order, and each rebuild counts as a fix attempt. After the push, [GIT.md — History](../../rules/GIT.md#history) applies.
 
-Before returning, with every change committed, the chunk reruns these at its final tip, and each must pass: any original reproduction, each Measurement against its Target, the project's local checks, and the affected tests. Except on `Type: docs`, it also runs the `sequence` check from [Checks](#checks) there. When `sequence --type config` blocks a file that is neither config nor docs, the chunk returns that block unfixed.
+Before returning, with every change committed, the chunk reruns these at its final tip, and each must pass: any original reproduction, each Measurement against its Target, the project's local checks, and the affected tests. Except on `Type: docs`, it also runs the `sequence` check from [Checks](#checks) there.
+
+When `sequence --type config` blocks a file that is neither config nor docs, the chunk returns that block unfixed.
 
 ## Checks
 

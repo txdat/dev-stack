@@ -15,10 +15,9 @@ Implement an `approved` or `auto-approved` plan test-first under [plan-verificat
 
 Only the main agent delegates chunks, using [executor](../../agents/executor.md) where installed; a subagent running this skill never starts further subagents. Whoever runs this skill owns the RED tests, their commit, and the plan; chunk workers never edit them. Give each chunk worker the DD invariants its files enforce.
 
-Keep this plan's IDs and other leftovers off the Branch:
+Keep leftovers off the Branch under [plan-verification.md — Rationale](../../rules/plan-verification.md#rationale):
 
 - Before the proof commit, check that no test name holds one of this plan's IDs.
-- Before setting `Status: implemented`, run `node $DEV_LIB/bin/dev-check.js artifacts <review base> HEAD` and remove each leftover it lists.
-- A committed test renamed for this goes in a `test(update)` commit. The per-TC report then gives both names: the one at its proof commit and the one at the Branch tip.
+- Before setting `Status: implemented`, run `node $DEV_LIB/bin/dev-check.js artifacts <review base> HEAD` and remove each leftover it lists, putting any test rename in a `test(update)` commit under [plan-verification.md](../../rules/plan-verification.md).
 
 When the plan passes its checks, set `Status: implemented` and give the per-TC report under [plan-verification.md](../../rules/plan-verification.md). Then hand off to [review-code.md](../review-code/SKILL.md).
