@@ -17,14 +17,21 @@ Each step below runs in a fresh subagent under [delegation.md — Handoff](../..
 
 ## Rerun
 
-Once, before the unit's first step in a run, the main agent reads the unit's state, from `gh pr list --head <Branch> --state all --json number,state,url` and then from Git. When `gh` fails, stop the unit with its error. The first row that matches decides:
+Once, before the unit's first step in a run, the main agent reads the unit's state:
+
+1. Run `gh pr list --head <Branch> --state all --json number,state,url`. When it fails, stop the unit with its error. When either of the first two rows below matches, skip steps 2 and 3.
+2. Run `git fetch origin +refs/heads/<Base>:refs/remotes/origin/<Base>`. When it fails, stop the unit: its PR needs Base on `origin`.
+3. When `git ls-remote --exit-code --heads origin <Branch>` finds the branch and no local one exists, run `git fetch origin refs/heads/<Branch>:refs/heads/<Branch>`. `dev-worktree.js create` reattaches only a local branch.
+4. Read the branch and its worktree from Git.
+
+The first row that matches decides:
 
 | State | Next |
 |---|---|
 | An open or merged PR | the unit is delivered; go to [Clean up](#clean-up) and report the PR |
 | Only closed, unmerged PRs, and no answer from the user to deliver the unit again | stop the unit and ask |
 | This session, or a handoff the user gives, records a later step that stopped | recreate a missing worktree under [Worktree](#worktree), then continue at that step; at Build, resume it as below |
-| Commits on the branch after its merge-base with `origin/<Base>`, or uncommitted changes in its worktree | ask the user as below; without a handoff, resume [Build](#build) |
+| Commits on the branch after its merge-base with `origin/<Base>`, or uncommitted changes in its worktree | ask the user as below; without a handoff, recreate a missing worktree under [Worktree](#worktree), then resume [Build](#build) as below |
 | Otherwise | start at [Worktree](#worktree) |
 
 For started work that no record covers, ask the user for the handoff's path, or to continue without it. Continuing without it grants fresh review rounds and fix attempts, since their counts are lost.
@@ -32,8 +39,6 @@ For started work that no record covers, ask the user for the handoff's path, or 
 To resume Build, start a direct-edit chunk in the unit's worktree. Tell it that the existing commits and uncommitted changes are the unit's own, and that it finishes and commits what Build still lacks. It returns everything the direct edit row lists, for the existing commits too. This is not a fix attempt.
 
 ## Worktree
-
-First run `git fetch origin +refs/heads/<Base>:refs/remotes/origin/<Base>`. When it fails, stop the unit: its PR needs Base on `origin`.
 
 Whatever branch the checkout is on, create the unit's worktree and link its dependencies under [worktree.md](../../rules/worktree.md), on the `edit.md`'s `Branch:`. Reuse the unit's worktree when it exists.
 

@@ -67,7 +67,7 @@ Run design-feature once with every remaining item, so it sees the needs between 
 
 For each Base a plan-backed unit names, run `git fetch origin +refs/heads/<Base>:refs/remotes/origin/<Base>`. When it fails, stop those units under [Decisions](decisions.md): a draft PR needs Base on `origin`.
 
-Then run [run-stack](../run-stack/SKILL.md) `<root plan or edit.md> ... --auto-approve` with every unit that has a file, in the order design-feature returned them.
+Then run [run-stack](../run-stack/SKILL.md) `<root plan or edit.md> ... --auto-approve` with every unit that has a file and that this run has not stopped, in the order design-feature returned them. When none remains, go to [Finish](#4-finish) without running it.
 
 Autopilot also handles these cases on a plan-backed unit:
 
