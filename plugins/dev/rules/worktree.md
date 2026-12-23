@@ -12,7 +12,9 @@
   - It deletes a clean worktree, then its local branch only when `origin` has the same tip and no plan names the branch as `Base:`. It prints `deleted <branch>` or `kept <branch>`.
   - When it lists ignored files, check them for unrelated work. When none is unrelated work, rerun it with `--ignored-checked`; otherwise keep the worktree and report it.
   - Report each `kept <branch>` with its reason and each refused worktree; never discard its changes.
-- `dev-worktree.js link-deps <worktree>` links installed dependencies from the main root, at the root and beside each tracked manifest, such as `api/node_modules` in a monorepo. Before any command that changes a linked dependency directory, run `dev-worktree.js isolate-dep <worktree> <path>`; installing through the symlink corrupts the main root.
+- `create` links installed dependencies from the main root, at the root and beside each tracked manifest, such as `api/node_modules` in a monorepo. When linking fails, it removes the worktree and any branch it made.
+- To link a dependency at any other path, run `dev-worktree.js link-deps <worktree> <path>`. For a reused worktree that lacks its links, run `dev-worktree.js link-deps <worktree>`.
+- Before any command that changes a linked dependency directory, run `dev-worktree.js isolate-dep <worktree> <path>`; installing through the symlink corrupts the main root.
 - Run code, tests, and branch Git operations in the worktree. Never stash, reset, or clean to get past unrelated changes in the worktree or the main root.
 
 ## Scratches

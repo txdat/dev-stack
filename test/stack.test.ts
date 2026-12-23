@@ -63,6 +63,11 @@ const replaceLine = (plan: string, re: RegExp, by: string) => edit(plan, (t) => 
 const fieldOf = (plan: string, key: string) =>
   new RegExp(`^${key}: (.*)$`, "m").exec(read(plan))?.[1];
 const hasLine = (file: string, line: string) => read(file).split("\n").includes(line);
+/** The tip of plan's Branch, or a SHA no commit has when the Branch does not exist. */
+const tipOf = (plan: string) => {
+  const r = lib().commitOf(b(`refs/heads/${fieldOf(plan, "Branch")}`));
+  return r ?? "0".repeat(40);
+};
 const head = (sha: string) => git(REPO, "rev-parse", sha);
 
 const st = (argv: string[], opts: { cwd?: string; env?: Env } = {}) =>
@@ -563,7 +568,7 @@ test("run stops", () => {
   git(WT, "commit", "-q", "--allow-empty", "-m", "fix: one more");
   assert.equal(reason(), "stopped|Failed fixes: 3/3 — TC-1 still fails");
   fails("is stopped: Failed fixes: 3/3", "fix-failed", S, "x");
-  fails("is stopped: Failed fixes: 3/3", "code-review", S, "pass");
+  fails("is stopped: Failed fixes: 3/3", "code-review", S, "pass", tipOf(S));
   ok("resume", S);
   assert.ok(!stopped(), "resume kept three failed fixes");
   assert.match(ok("fix-failed", S, "b"), /^Failed fixes: 4\/6 — b/);
@@ -578,7 +583,7 @@ test("run stops", () => {
   // The pass needs the config check's red record at a tip that holds the parent's.
   git(WT, "merge", "-q", "--no-edit", "feat/root");
   fs.appendFileSync(`${DIR}/log`, `pr3: red pass ${git(WT, "rev-parse", "HEAD")} TC-1 -- check\n`);
-  ok("code-review", S, "pass");
+  ok("code-review", S, "pass", tipOf(S));
   assert.match(ok("fix-failed", S, "after a pass"), /^Failed fixes: 1\/3 — after a pass/);
   setStatus(S, "planning");
   assert.ok(
@@ -669,7 +674,7 @@ test("the stack log: review rounds, approvals, and code-review rounds", () => {
   ok("autopilot", L1);
   ok("approve", L1);
   assert.ok(hasLine(`${L}/log`, `pr1: approve auto-approved at ${spec}`), read(`${L}/log`));
-  fails("review-code verdicts record on an implemented plan", "code-review", L1, "pass");
+  fails("review-code verdicts record on an implemented plan", "code-review", L1, "pass", tipOf(L1));
   setStatus(L1, "implemented");
   // The Branch and its proof commit; the red record names the commit that holds the test.
   git(REPO, "switch", "-q", "-c", "feat/l1", "main");
@@ -687,7 +692,7 @@ test("the stack log: review rounds, approvals, and code-review rounds", () => {
   );
   assert.equal(rowOf(L1), "stopped|review-code round limit (3/3)");
   ok("resume", L1);
-  assert.ok(ok("code-review", L1, "pass").includes("round 4/6"));
+  assert.ok(ok("code-review", L1, "pass", tipOf(L1)).includes("round 4/6"));
   assert.ok(
     ok("code-review", L1, "needs-changes").includes("round 1/3"),
     "a pass did not end the review-code phase",
@@ -713,38 +718,65 @@ test("code-review pass needs a red record for every TC in range", () => {
   const red = (sha: string, tcs: string) =>
     fs.appendFileSync(log, `pr1: red pass ${sha} ${tcs} -- node --test\n`);
 
-  fails("no red pass record for TC-1, TC-2", "code-review", P, "pass");
+  fails("no red pass record for TC-1, TC-2", "code-review", P, "pass", tipOf(P));
   red(outside, "TC-1,TC-2");
-  fails("no red pass record for TC-1, TC-2", "code-review", P, "pass");
+  fails("no red pass record for TC-1, TC-2", "code-review", P, "pass", tipOf(P));
   red(tip, "TC-1");
-  fails("no red pass record for TC-2", "code-review", P, "pass");
+  fails("no red pass record for TC-2", "code-review", P, "pass", tipOf(P));
   assert.ok(!/^pr1: code-review /m.test(read(log)), "a refused pass logged a verdict");
   red(tip, "TC-2");
-  ok("code-review", P, "pass");
+  ok("code-review", P, "pass", tipOf(P));
   assert.match(read(log), new RegExp(`^pr1: code-review pass \\(1/3\\) at ${tip}$`, "m"));
+  // A pass covers only the commit the review read, never one that landed after it.
+  const later = git(REPO, "commit-tree", tree, "-p", tip, "-m", "fix: after the review");
+  git(REPO, "branch", "-f", "feat/redreview", later);
+  const logged = read(log);
+  fails(`The review read ${tip}, but the tip`, "code-review", P, "pass", tip);
+  fails("Usage", "code-review", P, "pass");
+  fails("Usage", "code-review", P, "pass", "feat/redreview");
+  fails("Usage", "code-review", P, "needs-changes", later);
+  assert.equal(read(log), logged, "a refused pass logged a verdict");
+  ok("code-review", P, "pass", later.slice(0, 7));
+  git(REPO, "branch", "-f", "feat/redreview", tip);
+  // A Branch rebuilt after the review needs a re-review first, not a red rerun.
+  git(REPO, "branch", "-f", "feat/redreview", outside);
+  fails(`The review read ${tip}, but the tip`, "code-review", P, "pass", tip);
+  git(REPO, "branch", "-f", "feat/redreview", tip);
   // A record before the last reopen does not count.
   fs.appendFileSync(log, "pr1: reopened\n");
-  fails("no red pass record for TC-1, TC-2", "code-review", P, "pass");
+  fails("no red pass record for TC-1, TC-2", "code-review", P, "pass", tipOf(P));
   // A Type: config plan's TC checks need their red record too, at the tip they passed at.
   writePlan(P, "implemented", "feat/redreview");
   replaceLine(P, /^Type: .*$/m, "Type: config");
-  fails("rerun each TC's check with dev-check.js red <review base>", "code-review", P, "pass");
+  fails(
+    "rerun each TC's check with dev-check.js red <review base>",
+    "code-review",
+    P,
+    "pass",
+    tipOf(P),
+  );
   red(tip, "TC-1");
-  ok("code-review", P, "pass");
+  ok("code-review", P, "pass", tipOf(P));
 });
 
 test("code-review pass reads TC declarations the way the ID parser does", () => {
   const H = `${REPO}/docs/plans/12_redheading/pr1.spec.md`;
   writePlan(H, "implemented", "feat/redheading");
   edit(H, (t) => t.replace("TC-1 — scenario", "### TC-1 — scenario"));
-  fails("no red pass record for TC-1", "code-review", H, "pass");
+  fails("no red pass record for TC-1", "code-review", H, "pass", tipOf(H));
 });
 
 test("code-review pass reads a config plan's Type whatever its case", () => {
   const C = `${REPO}/docs/plans/12_redcase/pr1.spec.md`;
   writePlan(C, "implemented", "feat/redcase");
   replaceLine(C, /^Type: .*$/m, "Type: Config");
-  fails("rerun each TC's check with dev-check.js red <review base>", "code-review", C, "pass");
+  fails(
+    "rerun each TC's check with dev-check.js red <review base>",
+    "code-review",
+    C,
+    "pass",
+    tipOf(C),
+  );
 });
 
 test("a red record in the review range survives a merge forward", () => {
@@ -762,23 +794,23 @@ test("a red record in the review range survives a merge forward", () => {
   const log = `${D}/log`;
   const outside = git(REPO, "commit-tree", tree, "-p", "main", "-m", "other: outside");
   fs.appendFileSync(log, `pr1: red pass ${outside} TC-1 -- node --test\n`);
-  fails("no red pass record for TC-1", "code-review", P, "pass");
+  fails("no red pass record for TC-1", "code-review", P, "pass", tipOf(P));
   fs.appendFileSync(log, `pr1: red pass ${proof} TC-1 -- node --test\n`);
-  ok("code-review", P, "pass");
+  ok("code-review", P, "pass", tipOf(P));
 });
 
 test("code-review pass reads the Test Cases heading as the ID gate does", () => {
   const P = `${REPO}/docs/plans/12_redspace/pr1.spec.md`;
   writePlan(P, "implemented", "feat/redspace");
   edit(P, (t) => t.replace("## Test Cases", "##  Test Cases"));
-  fails("no red pass record for TC-1", "code-review", P, "pass");
+  fails("no red pass record for TC-1", "code-review", P, "pass", tipOf(P));
 });
 
 test("code-review pass refuses a plan that declares no TC", () => {
   const P = `${REPO}/docs/plans/12_rednone/pr1.spec.md`;
   writePlan(P, "implemented", "feat/rednone");
   edit(P, (t) => t.replace("## Test Cases", "## Notes"));
-  fails("declares no TC", "code-review", P, "pass");
+  fails("declares no TC", "code-review", P, "pass", tipOf(P));
 });
 
 test("reopen", () => {

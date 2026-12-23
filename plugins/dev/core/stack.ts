@@ -47,7 +47,7 @@ const USAGE = [
   "       dev-stack.js autopilot <root plan>",
   "       dev-stack.js release <root plan>",
   "       dev-stack.js approve <plan>",
-  "       dev-stack.js code-review <plan> pass|needs-changes",
+  "       dev-stack.js code-review <plan> pass <reviewed SHA>|needs-changes",
   "       dev-stack.js stop <plan> <reason>",
   "       dev-stack.js fix-failed <plan> <failure>",
   "       dev-stack.js resume <plan>",
@@ -76,7 +76,8 @@ const USAGE = [
   "stderr and the rest still print, with exit code 1.",
   "review sets Status to the review-feature verdict, ready or needs-changes,",
   "and Spec to its hash of the current spec, and logs the round <k>/<limit>;",
-  "code-review logs a review-code verdict the same way; a pass needs a dev-check.js red",
+  "code-review logs a review-code verdict the same way; a pass names the commit the review read,",
+  "in 7 or more hex digits, refuses when that is not the Branch tip, and needs a dev-check.js red",
   "record for each TC, at a commit between the review",
   "base and the Branch tip. A needs-changes verdict",
   "at or past the limit stops the plan. The limit starts at 3; resume at or past the limit sets it to the current round plus 3.",
@@ -349,24 +350,33 @@ class Stack {
   }
 
   /**
-   * Logs review-code's verdict on an implemented plan; a pass needs a red record for each TC, and a
-   * needs-changes verdict at or past the limit stops the plan until the user's resume or reopen.
+   * Logs review-code's verdict on an implemented plan. A pass needs the reviewed SHA to be the
+   * Branch tip, so it never covers a commit the review did not read, and a red record for each TC.
+   * A needs-changes verdict at or past the limit stops the plan until the user's resume or reopen.
    * Status and Tip stay with review-code (../skills/review-code/SKILL.md#finalize).
    */
-  codeReview(plan: string, verdict: string): void {
-    if (verdict !== "pass" && verdict !== "needs-changes") usage();
+  codeReview(plan: string, verdict: string, reviewed = ""): void {
+    if (verdict === "pass" ? !/^[0-9a-f]{7,64}$/.test(reviewed) : verdict !== "needs-changes")
+      usage();
     if (this.lib.status(plan) !== "implemented")
       fail(
         `${plan} is '${this.lib.status(plan)}'; review-code verdicts record on an implemented plan.`,
       );
-    this.recordLocked(plan, () => this.recordCodeReview(plan, verdict));
+    this.recordLocked(plan, () => this.recordCodeReview(plan, verdict, reviewed));
   }
 
-  private recordCodeReview(plan: string, verdict: string): void {
+  private recordCodeReview(plan: string, verdict: string, reviewed: string): void {
     this.requireOpen(plan);
     const key = this.keyOf(plan);
     const tip = this.lib.commitOf(`refs/heads/${this.lib.fieldOr(plan, "Branch")}`) ?? "-";
-    if (verdict === "pass") this.requireRed(plan, tip);
+    if (verdict === "pass") {
+      // Without a Branch ref, requireRed below refuses and says what does not resolve.
+      if (tip !== "-" && !tip.startsWith(reviewed))
+        fail(
+          `The review read ${reviewed}, but the tip of ${plan}'s Branch is ${tip}; re-review the diff between them before recording a pass (skills/review-code/SKILL.md#finalize).`,
+        );
+      this.requireRed(plan, tip);
+    }
     const { round, limit } = this.lib.roundBudget(plan, "code-review");
     const k = round + 1;
     this.logEvent(plan, `code-review ${verdict} (${k}/${limit}) at ${tip}`, true);
@@ -1053,7 +1063,7 @@ export const devStack: Command = (ctx) => {
   const o = new Output();
   return guard(o, () => {
     const argv = ctx.argv;
-    const [cmd, arg = "", third] = argv;
+    const [cmd, arg = "", third, fourth] = argv;
     if (cmd === "--help" || cmd === "-h") {
       o.out(`${USAGE}\n`);
       return o.done();
@@ -1067,6 +1077,7 @@ export const devStack: Command = (ctx) => {
           cmd === "stop" ||
           cmd === "fix-failed" ||
           (cmd === "next" && (third === "--tab" || third === "--tree" || third === "--md")))) ||
+      (n === 4 && cmd === "code-review" && third === "pass") ||
       (n >= 3 && cmd === "renumber");
     if (!ok && !(n === 3 && cmd === "doc-review")) usage();
     if (cmd === "doc-review") {
@@ -1128,8 +1139,7 @@ export const devStack: Command = (ctx) => {
         s.approve(s.requireLive(arg));
         break;
       case "code-review": {
-        const v = need3();
-        s.codeReview(s.requireLive(arg), v);
+        s.codeReview(s.requireLive(arg), third ?? usage(), fourth);
         break;
       }
       case "stop": {

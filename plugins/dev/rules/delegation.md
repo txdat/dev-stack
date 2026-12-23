@@ -16,14 +16,38 @@ A subagent starts without the conversation, so its prompt carries the whole hand
 
 - its agent file, `$DEV_LIB/agents/<role>.md`, where it has one, and the skill it runs, `$DEV_LIB/skills/<name>/SKILL.md`, where it runs one;
 - for a phase, its plan path under [plan.md — Artifact](plan.md#artifact);
-- its inputs, exclusive files, verification, delegated commits, off-limits actions, and expected return;
+- its inputs, exclusive files, verification, delegated commits, off-limits actions, and expected return, which opens with the lines in [Return](#return);
 - any `Failed fixes: <n>/<limit>`, and that others share the codebase.
+
+Give each agent, skill, or rule file the subagent reads by its path, never its pasted text. Write the job's own inputs, limits, and the [Return](#return) lines it owes in the prompt.
 
 Supply a missing input before the subagent starts, never a guess; one no source has goes to the user.
 
 The main agent integrates the result and verifies it, unless the skill that delegates the chunk assigns the verification to the chunk.
 
 Where a skill or a rule keeps a subagent across rounds, send each next round through the harness's message or resume tool instead of starting a new subagent.
+
+## Return
+
+A subagent's return opens with these lines, each only where its job produces the value, and gives the rest of the expected return below them:
+
+```text
+Verdict: <the review's verdict>
+Stopped: <reason>
+Tip: <full SHA of the commit reviewed, or the branch tip left>
+Commits: <SHA> ...
+Check: <command> — pass|fail|unrun
+Failed fix: <failure>|none
+```
+
+`Check:` and `Failed fix:` repeat, one line per check and per failed fix-and-verify attempt. A job that commits changes or makes fix-and-verify attempts gives `Failed fix: none` when no attempt failed.
+
+When a line the job owes is missing, the agent that started the subagent asks it for the line through the harness's message or resume tool. Where the harness has no such tool, that agent never infers the value from the prose:
+
+- For `Tip:` or `Commits:`, it reads Git.
+- For `Check:`, it reruns the check.
+- For `Verdict:`, it runs the review again.
+- For `Stopped:` or `Failed fix:`, it tells the user the value is unknown.
 
 ## Models
 

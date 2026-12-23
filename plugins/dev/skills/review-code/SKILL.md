@@ -36,6 +36,8 @@ Report the reviewed Branch tip SHA, your conclusion on each AC and the Goal, the
 
 ## Finalize
 
-Unless the request is review-only, the main agent finalizes each round. On `PASS`, it first runs the local checks, TC tests, and affected tests at the Branch tip; a failure makes the verdict `needs-changes`, with the failure as a blocking `ran` finding. It records the verdict with `node $DEV_LIB/bin/dev-stack.js code-review <plan> pass|needs-changes` before repairing or finalizing; [plan-review-rounds.md](../../rules/plan-review-rounds.md) owns the round limit.
+Unless the request is review-only, the main agent finalizes each round. On `PASS`, it first runs the local checks, TC tests, and affected tests at the Branch tip; a failure makes the verdict `needs-changes`, with the failure as a blocking `ran` finding. It records the verdict with `node $DEV_LIB/bin/dev-stack.js code-review <plan> pass <reviewed SHA>`, the SHA the report names, or `code-review <plan> needs-changes`, before repairing or finalizing. [plan-review-rounds.md](../../rules/plan-review-rounds.md) owns the round limit.
+
+A pass is refused when that SHA is not the Branch tip. Send the diff between them to the same reviewer for a re-review; never pass the new tip's SHA instead.
 
 After a logged pass, the main agent leaves the worktree on the Branch, sets `Status: reviewed` and `Tip: <tip SHA>` to the SHA the pass names, and hands off to [create-pr.md](../create-pr/SKILL.md). A later change to the Branch returns the plan to `implemented` for another review.

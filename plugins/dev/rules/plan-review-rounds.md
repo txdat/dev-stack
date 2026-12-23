@@ -2,7 +2,7 @@
 
 A verdict holds while the spec and the specs below it are unchanged: the spec hash ignores only the header's Status, Spec, and Tip lines, and [dev-stack.js](../bin/dev-stack.js) compares it with `Spec:`. The execute-feature, review-code, and create-pr gates require a current ready `Spec:`; create-pr requires one for every plan in the stack.
 
-The main agent records each review-feature verdict with `dev-stack.js review <plan> ready|needs-changes` and each review-code verdict with `code-review <plan> pass|needs-changes`; each prints the round as `<k>/<limit>`. The limit starts at 3. A needs-changes verdict at or past the limit is a held stop; the table in [plan-stops.md](plan-stops.md) owns how `resume`, `reopen`, and `auto-reopen` change the counts.
+The main agent records each review-feature verdict with `dev-stack.js review <plan> ready|needs-changes` and each review-code verdict with `code-review <plan> pass <reviewed SHA>` or `code-review <plan> needs-changes`; each prints the round as `<k>/<limit>`. The limit starts at 3. A needs-changes verdict at or past the limit is a held stop; the table in [plan-stops.md](plan-stops.md) owns how `resume`, `reopen`, and `auto-reopen` change the counts.
 
 A review-code pass ends its review phase, and the next one counts from 1 with limit 3. A ready verdict does not reset the count, so a plan ready at its limit, such as `3/3`, whose spec then changes is re-reviewed at `4/3`, where a needs-changes verdict stops it.
 
