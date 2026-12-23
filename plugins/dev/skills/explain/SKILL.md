@@ -2,7 +2,7 @@
 name: explain
 description: "Explain how a codebase mechanism works, for questions such as \"how does X work\", \"why does X do Y\", or \"walk me through X\", or for a diagram of how X flows."
 model: sonnet
-effort: medium
+effort: high
 ---
 
 # /explain — How It Works

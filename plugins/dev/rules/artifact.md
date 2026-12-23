@@ -4,7 +4,7 @@ What plans ([plan.md](plan.md)), runbooks and architecture documents ([documents
 
 ## Naming and language
 
-A plan's stack directory, a runbook's or QA checklist's directory, and an architecture document's file stem are named `<issue>_<slug>`: `<issue>` is the issue number or `0`, and `<slug>` lowercase words joined by hyphens.
+A plan's stack directory, a direct-edit unit's directory, a runbook's or QA checklist's directory, and an architecture document's file stem are named `<issue>_<slug>`: `<issue>` is the issue number or `0`, and `<slug>` lowercase words joined by hyphens.
 
 Write plan, document, QA checklist, QA run report, PR, and review prose in the linked issue's primary language, or English without one. Keep headings, field names, statuses, IDs, code, and paths as the artifact's owner writes them.
 

@@ -462,8 +462,12 @@ test("scripts/build-codex.ts builds a Codex plugin", () => {
   ]);
   for (const event of ["PreToolUse", "PostToolUse"])
     assert.equal(hooks.hooks[event][0].matcher, "Bash|apply_patch");
-  for (const name of fs.readdirSync(path.join(out, "skills")))
-    assert.doesNotMatch(read(path.join(out, "skills", name, "SKILL.md")), /^(?:model|effort):/m);
+  for (const entry of fs.readdirSync(path.join(out, "skills"), { withFileTypes: true }))
+    if (entry.isDirectory())
+      assert.doesNotMatch(
+        read(path.join(out, "skills", entry.name, "SKILL.md")),
+        /^(?:model|effort):/m,
+      );
   for (const name of fs.readdirSync(path.join(out, "agents")))
     assert.doesNotMatch(read(path.join(out, "agents", name)), /^(?:model|effort):/m);
   assert.ok(!fs.existsSync(path.join(out, "rules/delegation-agy.md")));

@@ -4,9 +4,26 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-23
+
+### Added
+
+- **`edit.md`, the work order of a direct-edit unit (`rules/edit.md`):** `design-feature` writes it at `docs/plans/<issue>_<slug>/edit.md`, with the requirement, edit points, decisions, and bug evidence. It has no ACs, TCs, or status, and no gate reads it.
+- **`skills/README.md`:** a diagram of the whole flow from a request to PRs, driven by the user or by autopilot. It replaces `skills/autopilot/README.md`.
+
 ### Changed
 
+- **`design-feature` splits and routes all work:** it records each need between changes, groups changes into units, and routes each unit to a direct edit or plan-backed delivery under the new table in `scope.md`. The brief shows units, needs, and routes, and the user can change a route the table does not fix. Before, it wrote plans for every unit.
+- **`run-stack` delivers both lanes:** it takes one or more paths, each a root plan or an `edit.md`, and a stopped unit no longer holds back the others. The direct-edit lane moved from autopilot to `run-stack/direct-edit.md`, and can resume an interrupted edit or send a unit back to `design-feature`.
+- **`autopilot` is one line:** triage, create-issue, `design-feature`, `run-stack`. It creates the issue before routing, so the route is in the report instead of the issue. `autopilot/plan-backed.md` is gone.
+- **`fix-bug` hands a requested fix to `design-feature`,** unless the user asks for the fix without it.
+- **`delegation.md` owns the missing-input rule:** a missing input is supplied before a subagent starts, never guessed.
+- **`explain` runs at high effort.**
 - **Pi delegation requires pi-swarm 0.4.6 or later:** the floor rises from 0.3.9, so the `swarm_wait` delivery fixes (no repeated delivered posts, a capped wait advances past omitted posts) and the authorization hardening are covered, and Pi 1.10.0 or later comes with it through pi-swarm 0.4.0. `delegation-pi.md` no longer says `add` turns the board tools on, since they are active from the start since pi-swarm 0.4.1.
+
+### Fixed
+
+- **`dev-stack.js tree`:** it skips a directory that holds an `edit.md` and no plans, instead of reporting a broken stack.
 
 ## [1.4.0] - 2026-12-21
 

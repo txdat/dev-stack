@@ -56,12 +56,14 @@ Where the plan comes from the message, enter a gated phase by asking the model t
 
 ## Skills
 
+[skills/README.md](plugins/dev/skills/README.md) diagrams the flow from a request to PRs.
+
 | Need | Skill |
 |---|---|
 | Gather facts about existing code | [explore](plugins/dev/skills/explore/SKILL.md) |
 | Explain how existing code works | [explain](plugins/dev/skills/explain/SKILL.md) |
 | Settle requirements and tradeoffs by interview before design, a bug fix, or a direct edit | [grill-me](plugins/dev/skills/grill-me/SKILL.md) |
-| Plan application work | [design-feature](plugins/dev/skills/design-feature/SKILL.md) |
+| Split work into units, route each to a direct edit or a stack of plans, and design it | [design-feature](plugins/dev/skills/design-feature/SKILL.md) |
 | Review a plan before approval | [review-feature](plugins/dev/skills/review-feature/SKILL.md) |
 | Implement an approved or auto-approved plan | [execute-feature](plugins/dev/skills/execute-feature/SKILL.md) |
 | Review implemented work | [review-code](plugins/dev/skills/review-code/SKILL.md) |
@@ -69,9 +71,9 @@ Where the plan comes from the message, enter a gated phase by asking the model t
 | Publish reviewed PRs | [create-pr](plugins/dev/skills/create-pr/SKILL.md) |
 | Split a PR into atomic PRs, on request only | [split-pr-atomic](plugins/dev/skills/split-pr-atomic/SKILL.md) |
 | Rebuild an open PR chain so one merge does not force rebases, on request only | [rebase-pr-stack](plugins/dev/skills/rebase-pr-stack/SKILL.md) |
-| Drive a stack through its phases | [run-stack](plugins/dev/skills/run-stack/SKILL.md) |
+| Deliver routed units, a stack of plans or an `edit.md`, to PRs | [run-stack](plugins/dev/skills/run-stack/SKILL.md) |
 | Run the whole flow from an issue, a requirement, or this session's grill-me brief, auto-approving | [autopilot](plugins/dev/skills/autopilot/SKILL.md) |
-| Diagnose a bug and route its fix | [fix-bug](plugins/dev/skills/fix-bug/SKILL.md) |
+| Diagnose a bug and hand its fix to design-feature | [fix-bug](plugins/dev/skills/fix-bug/SKILL.md) |
 | Design/review system boundaries | [design-system](plugins/dev/skills/design-system/SKILL.md), [review-system](plugins/dev/skills/review-system/SKILL.md) |
 | Design/review an infrastructure runbook | [design-infra](plugins/dev/skills/design-infra/SKILL.md), [review-infra](plugins/dev/skills/review-infra/SKILL.md) |
 | Write a manual QA checklist from an issue, a PR, or a plan | [create-qa-checklist](plugins/dev/skills/create-qa-checklist/SKILL.md) |
@@ -97,7 +99,7 @@ Where the plan comes from the message, enter a gated phase by asking the model t
 ```
 plugins/dev/          the plugin's sources; their build ships alone
   skills/, agents/    skills and subagents
-  rules/              CORE.md, CODING.md, GIT.md, scope.md, delegation.md, worktree.md, design-principles.md, plan.md and the plan-*.md files it lists, artifact.md, review.md, documents.md, diagrams.md, frontend-design.md, delegation-pi.md, delegation-agy.md, delegation-codex.md, delegation-opencode.md, delegation-dsh.md
+  rules/              CORE.md, CODING.md, GIT.md, scope.md, edit.md, delegation.md, worktree.md, design-principles.md, plan.md and the plan-*.md files it lists, artifact.md, review.md, documents.md, diagrams.md, frontend-design.md, delegation-pi.md, delegation-agy.md, delegation-codex.md, delegation-opencode.md, delegation-dsh.md
   core/               workflow logic: plans, stacks, gates
   bin/                CLIs over core; hook.ts, agy-hook.ts, and codex-hook.ts are the gates
   hooks/              Claude Code plugin module (no Node)

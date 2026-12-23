@@ -2,10 +2,10 @@
 
 ## Commands
 
-- Create any worktree only with `node $DEV_LIB/bin/dev-worktree.js create <name> <branch> <target>`. A plan's is `create <issue>_<slug>-pr<N> <Branch> <target>`, where target is the PR target: `origin/<Base>` (local Base without one), or the parent plan's Branch for a stacked plan. On an existing Branch it reattaches that Branch as it is, so a worktree that went missing is recreated the same way.
-- When a plan's `Branch:` is first set, or autopilot names a direct edit's branch, the name must be new, since `create` reattaches an existing branch with its commits:
+- Create any worktree only with `node $DEV_LIB/bin/dev-worktree.js create <name> <branch> <target>`. A plan's is `create <issue>_<slug>-pr<N> <Branch> <target>`, where target is the PR target: `origin/<Base>` (local Base without one), or the parent plan's Branch for a stacked plan. A direct-edit unit's is `create <issue>_<slug> <Branch> origin/<Base>`. On an existing Branch it reattaches that Branch as it is, so a worktree that went missing is recreated the same way.
+- When the `Branch:` of a plan or an `edit.md` is first set, the name must be new, since `create` reattaches an existing branch with its commits:
   - It must exist neither locally nor on `origin`, checked with `git ls-remote --exit-code --heads origin <branch>`.
-  - It must differ from every other plan's `Branch:` under `docs/plans`.
+  - It must differ from the `Branch:` of every other plan and `edit.md` under `docs/plans`.
   - When the convention's name is taken, pick another under the convention.
 - Remove any worktree `dev-worktree.js create` made, including a plan's, only with `node $DEV_LIB/bin/dev-worktree.js remove <worktree>`:
   - It refuses a locked worktree, a scratch, and one outside the worktrees root.

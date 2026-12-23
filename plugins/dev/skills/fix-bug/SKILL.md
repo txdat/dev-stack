@@ -1,17 +1,17 @@
 ---
 name: fix-bug
-description: "Diagnose a bug from evidence, propose fix options, and route a requested fix."
+description: "Diagnose a bug from evidence, propose fix options, and hand a requested fix to design-feature."
 model: opus
 effort: medium
 ---
 
-# /fix-bug — Diagnose, Propose, Route
+# /fix-bug — Diagnose, Propose, Hand Off
 
-Diagnose a bug from runtime evidence, propose a fix, and route it. Diagnosis makes no lasting change: it writes only in its scratch and under `/tmp`.
+Diagnose a bug from runtime evidence, propose a fix, and hand a requested fix to design-feature. Diagnosis makes no lasting change: it writes only in its scratch and under `/tmp`.
 
 Establish expected behavior, actual behavior, and any tracking issue. A fix the report proposes is a hypothesis under [design-principles.md — Understand](../../rules/design-principles.md#understand). For a comparison base without a plan, use `node $DEV_LIB/bin/dev-utils.js diagnostic-base`.
 
-When the task carries a grill-me brief, take it under [grill-me — Using the brief](../grill-me/SKILL.md#4-using-the-brief). Its Definitions and Outcomes state the expected behavior, and its Constraints and non-goals bound the fix options. The brief never replaces reproduction or diagnosis. Before the fix relies on a deferred question, handle it under grill-me — Using the brief. When that section asks the user, ask with [Route](#route)'s ask-first question when Route asks one. Without a fix request, name it in Route's decision needed.
+When the task carries a grill-me brief, take it under [grill-me — Using the brief](../grill-me/SKILL.md#4-using-the-brief). Its Definitions and Outcomes state the expected behavior, and its Constraints and non-goals bound the fix options. The brief never replaces reproduction or diagnosis. Before the fix relies on a deferred question, handle it under grill-me — Using the brief. When that section asks the user, ask with [Hand off](#hand-off)'s question when Hand off asks one. Without a fix request, name it in Hand off's decision needed.
 
 ## Reproduce
 
@@ -45,17 +45,19 @@ Rule out a cause only by citing the command, test, or log whose result contradic
   - Rank the fix options narrowest first under [design-principles.md — Keep it simple](../../rules/design-principles.md#keep-it-simple), then by blast radius, rollout risk, and effort; a wider option ranks first only when that section's rule keeps it.
   - An option that carries a cost, such as unbounded or repeated work on a production path, ranks below one without it.
 - **Regression test:** the reproduction as a test, with its level, its `scratch-diff` patch, and its failing output; below the reported surface it must still exercise the failure.
-- **Sibling defects:** other paths with the same faulty pattern. A sibling whose fix changes its own path's code is its own unit of work under [scope.md](../../rules/scope.md), never in the bug's plan or PR:
+- **Sibling defects:** other paths with the same faulty pattern. A sibling whose fix changes its own path's code is its own change, whose unit [scope.md — Units](../../rules/scope.md#units) decides:
   - When the request does not cover it, it is a follow-up.
-  - When the request covers it, the main agent delivers it as its own unit after the bug's.
+  - When the request covers it, pass it to design-feature as its own change.
   - A root-cause fix in shared code that the sibling path also calls already covers the sibling, which stays with the bug's change.
 - **Remediation:** data, state, or user impact the fix will not repair, such as a backfill or cache purge. Live operations go in a separate [design-infra.md](../design-infra/SKILL.md) runbook.
-- **Route:** direct edit when [scope.md](../../rules/scope.md) sends the change to the direct-edit path or calls it contained; plan-backed otherwise. Name the first option's edit points, each a file and symbol or, for a file or symbol the option creates, its path confirmed absent, and the Scope condition that decides the route.
+- **Edit points:** for the first option, each file and symbol it changes, or, for a file or symbol it creates, its path confirmed absent. State whether the option is contained under [scope.md — Route](../../rules/scope.md#route), with the reason.
 
 With ongoing impact, containment comes first; remediation follows whatever stops new damage.
 
-## Route
+## Hand off
 
-Without a fix request, end with the proposal and the decision needed. The user's request decides the route: a requested plan-backed fix starts [design-feature.md](../design-feature/SKILL.md) with `Type: fix`; any other fix is a direct edit under [CORE.md — Work](../../rules/CORE.md#work), using the option the user confirms. Ask first when the user named no option, or when the request leaves the route open and the proposal recommends plan-backed.
+Without a fix request, end with the proposal and the decision needed.
 
-A direct fix applies the regression test from its patch, shows it failing then passing, and reruns the original reproduction on the same surface; one it cannot reach is reported as unrun.
+A requested fix starts [design-feature](../design-feature/SKILL.md) with `Type: fix`, the Proposal, its regression patch, and the option the user confirms; design-feature routes it. Ask first when the user named no option.
+
+When the user asks for the fix without design-feature, make it here as a direct edit under [CORE.md — Work](../../rules/CORE.md#work). That fix applies the regression test from its patch, shows it failing then passing, and reruns the original reproduction on the same surface; one it cannot reach is reported as unrun.

@@ -60,8 +60,8 @@ Recommend the next step without starting it:
 - [design-system](../design-system/SKILL.md) when system boundaries change.
 - [design-infra](../design-infra/SKILL.md) for an infrastructure runbook.
 - [fix-bug](../fix-bug/SKILL.md) when the settled problem is a defect in existing behavior.
-- [design-feature](../design-feature/SKILL.md) for a feature, refactor, or fix whose cause is known.
-- A direct edit when [scope.md](../../rules/scope.md) puts the settled change on the direct-edit path.
+- [design-feature](../design-feature/SKILL.md) for a feature, refactor, or fix whose cause is known; it routes each unit of the work.
+- A direct edit when the settled change is only docs, declarative config, or this dev flow under [scope.md](../../rules/scope.md).
 - No change when the interview shows the request needs none; state why.
 
 When the recommended step is fix-bug, design-feature, or a direct edit, also offer [autopilot](../autopilot/SKILL.md#grill-me-brief) in this session.
@@ -72,5 +72,5 @@ A next step that takes a brief follows this section and links here for it:
 
 - Take the Definitions, Outcomes, Constraints and non-goals, each decision the user chose, and each entry in Technical choices marked `(chosen by the user)` as the user's answers. Never ask about them again, except under the false-premise item below; build on them as given.
 - Before relying on a deferred question, ask the user about it, whether or not [plan-spec.md — Decisions](../../rules/plan-spec.md#decisions) gives it to the user. When the task says you decide for the user, decide it under [autopilot — Decisions](../autopilot/decisions.md) instead.
-- Revise another entry in Technical choices only with its reason recorded in the DD, the design document, or the report.
+- Revise another entry in Technical choices only with its reason recorded in the DD, the `edit.md`, the design document, or the report.
 - When code or runtime evidence shows that an answer rests on a false premise, take that question back to the user with the evidence. When the task says you decide for the user, decide it under autopilot — Decisions instead. Never act against an answer without either step.

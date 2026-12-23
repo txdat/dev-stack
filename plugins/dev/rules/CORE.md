@@ -67,6 +67,7 @@ When a gate blocks a subagent, the subagent returns the gate's reason and stops.
 ## Load on demand
 
 - [scope.md](scope.md): before choosing between a direct edit and plan-backed delivery, or splitting work into units.
+- [edit.md](edit.md): before writing, reading, or changing a unit's `edit.md`.
 - [delegation.md](delegation.md): before delegating to a subagent, or running in this session a step a skill delegates.
 - [worktree.md](worktree.md): before creating, using, or removing a worktree or scratch with `dev-worktree.js`, or committing on a plan's Branch.
 - [plan.md](plan.md): for plan-backed development, or a gate failure that cites it, a `plan-*.md` file it lists, or no rules file.

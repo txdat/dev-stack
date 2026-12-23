@@ -19,6 +19,8 @@ A subagent starts without the conversation, so its prompt carries the whole hand
 - its inputs, exclusive files, verification, delegated commits, off-limits actions, and expected return;
 - any `Failed fixes: <n>/<limit>`, and that others share the codebase.
 
+Supply a missing input before the subagent starts, never a guess; one no source has goes to the user.
+
 The main agent integrates the result and verifies it, unless the skill that delegates the chunk assigns the verification to the chunk.
 
 Where a skill or a rule keeps a subagent across rounds, send each next round through the harness's message or resume tool instead of starting a new subagent.

@@ -168,8 +168,8 @@ const scratch = (harness: string, lane: string): string => {
 // ── the lanes ─────────────────────────────────────────────────────────
 
 /**
- * Autopilot's direct-edit lane from [scope.md](../plugins/dev/rules/scope.md): no
- * plan, a worktree on a feature branch, a failing test, the change, a serial test run, and a draft
+ * Autopilot's direct-edit lane, which run-stack delivers from the unit's edit.md
+ * ([direct-edit.md](../plugins/dev/skills/run-stack/direct-edit.md)): no plan, a worktree on a feature branch, a failing test, the change, a serial test run, and a draft
  * PR. The plan gates never fire, and the plan stack stays dev-stack's and the user's. Whatever
  * branch the checkout is on, the worktree branches from main: its branch carries only the run's
  * commits, and the checkout's branch, tip, and uncommitted changes stay as they were.
@@ -177,6 +177,7 @@ const scratch = (harness: string, lane: string): string => {
 const directEdit = async (dir: string, h: Harness): Promise<void> => {
   const branch = "feat/cache";
   const plan = path.join(dir, "docs/plans/13_cache/pr1.spec.md");
+  const edit = path.join(dir, "docs/plans/13_cache/edit.md");
   const checkout = () => ({
     branch: git(dir, "branch", "--show-current"),
     head: git(dir, "rev-parse", "HEAD"),
@@ -188,10 +189,24 @@ const directEdit = async (dir: string, h: Harness): Promise<void> => {
     "autopilot loads its own skill",
     h.skill("autopilot", "issue #13 make the cache configurable"),
   );
-  const created = await runs(
-    "autopilot creates the worktree",
+  await writes(
+    "the planner writes the unit's edit.md",
     h,
-    `${RUN} ${WORKTREE} create 13_cache-pr1 ${branch} main`,
+    edit,
+    `# Configurable cache\nType: feature\nBase: main\nBranch: ${branch}\nIssue: #13\nRoute: contained\n## Requirement\nThe cache is configurable.\n`,
+  );
+  await allowed("autopilot loads run-stack", h.skill("run-stack", `${edit} --auto-approve`));
+  await edits(
+    "the main agent records a decision",
+    h,
+    edit,
+    "The cache is configurable.\n",
+    "The cache is configurable.\n## Decisions\n- size — Choice: 2, by autopilot\n",
+  );
+  const created = await runs(
+    "run-stack creates the worktree",
+    h,
+    `${RUN} ${WORKTREE} create 13_cache ${branch} main`,
     dir,
   );
   const wt = created.out.trim();
@@ -266,7 +281,7 @@ const directEdit = async (dir: string, h: Harness): Promise<void> => {
     ["src/cache.ts", "test/cache.test.ts"],
     "the branch carries only the run's changes",
   );
-  await runs("autopilot removes its worktree", h, `${RUN} ${WORKTREE} remove ${wt}`, dir);
+  await runs("run-stack removes the worktree", h, `${RUN} ${WORKTREE} remove ${wt}`, dir);
   assert.deepEqual(checkout(), before, "the checkout stays as it was");
 };
 

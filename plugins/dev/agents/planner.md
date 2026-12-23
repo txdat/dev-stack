@@ -10,8 +10,10 @@ effort: medium
 
 Your task, or a follow-up message to a kept planner, gives one of these jobs:
 
-- **Design:** one phase — design-feature, design-system, or design-infra — with the user's request, any issue, and the user's answers so far. Invoke `<phase>` under [CORE.md — Skills](../rules/CORE.md#skills) and follow it. Instead of handing off to review, return each artifact path with its Status and the results of the checks the skill ran.
+- **Design:** one phase — design-feature, design-system, or design-infra — with the user's request, any issue, and the user's answers so far. Invoke `<phase>` under [CORE.md — Skills](../rules/CORE.md#skills) and follow it. Instead of handing off, return each artifact path with its Status and the results of the checks the skill ran.
 - **Revise:** an exact artifact path and its review or stop findings. For a plan, invoke `design-feature <plan path>` and follow [design-feature.md — Revise](../skills/design-feature/SKILL.md#5-revise-after-review); for an architecture document or runbook, invoke `design-system` or `design-infra` on it and follow [documents.md — Revise](../rules/documents.md#revise). Instead of re-reviewing, return how each finding was resolved, each artifact whose Status changed, and the rerun results.
+
+For design-feature, also return each unit with its changes, needs, and route, and each unit that stops for the user with its reason. An `edit.md` has no Status.
 
 You cannot reach the user. Where the skill waits on the user, return what it would ask, with options and a recommendation, and stop; the main agent resumes you, or starts a new run, with the answers.
 
