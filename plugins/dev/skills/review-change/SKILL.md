@@ -1,6 +1,6 @@
 ---
 name: review-change
-description: "Independently review a direct edit's change before its PR, or an open PR, for security, data integrity, correctness, cost, and project rules."
+description: "Independently review a direct edit's change before its PR, or an open PR, for security, data integrity, correctness, missed requirements, cost, and project rules."
 model: sonnet
 effort: high
 ---
@@ -35,11 +35,14 @@ Each pass, and each group, lists every changed file it was given as `reviewed`, 
 
 Before Verify, rerun each pass or group once on each file it left off its list, and add any findings to the candidates. List each file still left off as `unreviewed`.
 
-Also before Verify, the reviewer reads the whole changed-file list, the diff, the commit messages, and the author's intent once, never split into groups. It adds a candidate when the change holds more than one unit of work under [scope.md](../../rules/scope.md).
+Also before Verify, the reviewer reads the whole changed-file list, the diff, the commit messages, and the author's intent once, never split into groups. It adds a candidate for each of these:
+
+- The change holds more than one unit of work under [scope.md](../../rules/scope.md).
+- The change misses an outcome under [Blocking](#blocking)'s Requirement class. Check each outcome the requirement, the issue, and the user's request state for this change.
 
 Never report:
 
-- an issue that exists before the change, or code the change does not touch or affect;
+- an issue that exists before the change, or code the change does not touch or affect, other than an outcome missed under the Requirement class;
 - style, naming, or preferences that no applicable instruction file states;
 - lint and format findings the project's linter or formatter reports;
 - general advice, such as more tests or general hardening, unless an applicable instruction file requires it;
@@ -53,6 +56,7 @@ Merge candidates that name the same defect at the same `file:line` into one, kee
 1. Check each candidate against the code, never passing the finder's reasoning, author discussion, or other candidates. Give a check's subagent the target's worktree path or PR number and `headRefOid`, the diff, the author's intent, the candidate, this file, and [review.md](../../rules/review.md). Include [scope.md](../../rules/scope.md) for a Unit of work candidate, and the child-subagent limits from [review.md — Reviewer](../../rules/review.md#reviewer).
 2. Confirm that the cited code does what the finding says, and that the failure follows for a concrete input or state. For a project rule, confirm that the rule applies to the file and the change breaks it.
    - For a Unit of work candidate, confirm from the code that no chain of needs under scope.md connects the two named changes, through the change's other changes or, for a PR, the PRs stacked on it. The finding cites one hunk of each change.
+   - For a Requirement candidate, also give the check's subagent the user's request, each choice the task records as the user's, and any Measurement with its scripts.
 3. Prove runtime behavior with a run where an existing command, such as an affected test with crafted inputs, shows it without changing a file or shared state. For a PR, run it only when the current checkout is at `headRefOid`; otherwise the finding is at most `traced`.
 4. Label each finding `ran`, `traced`, `located`, or `asserted` as [review.md — Code review](../../rules/review.md#code-review) defines them.
 
@@ -65,9 +69,13 @@ A finding blocks when it has a location and evidence and is not `asserted`. Orde
 1. **Security:** a broken security boundary, such as missing authorization, injection, or a leaked secret.
 2. **Data integrity:** data loss, corruption, or a race that leaves state inconsistent.
 3. **Correctness:** a wrong result, a crash, or code that fails to build.
-4. **Cost:** unbounded or repeated work on a production path.
-5. **Project rule:** a rule from an applicable instruction file, quoted, that the change breaks, including a rule that governs style or wording.
-6. **Unit of work:** the change holds more than one unit under scope.md. The finding names two of the changes and cites why no chain of needs connects them.
+4. **Requirement:** the change misses an outcome or a measured target that the requirement, the issue, or the user's request states for it.
+   - The finding quotes the outcome and gives the run, measurement, or code that shows the miss. Its location is the code where the outcome belongs.
+   - An outcome that the requirement narrows from the issue or the user's request blocks too, unless the task records that the user chose it.
+   - An outcome is not a miss when the author's intent names another change that delivers it, or a PR stacked with this one delivers it.
+5. **Cost:** unbounded or repeated work on a production path.
+6. **Project rule:** a rule from an applicable instruction file, quoted, that the change breaks, including a rule that governs style or wording.
+7. **Unit of work:** the change holds more than one unit under scope.md. The finding names two of the changes and cites why no chain of needs connects them.
 
 Every other finding is a note.
 

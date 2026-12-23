@@ -9,6 +9,11 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 - **`dev-worktree.js create` links dependencies itself,** so no skill runs `link-deps` after it. When linking fails, it removes the worktree and any branch it made, so a rerun starts clean. `link-deps` stays for other paths and reused worktrees.
 - **`dev-stack.js code-review <plan> pass` takes the reviewed SHA** and refuses when it is not the Branch tip, so a pass never covers a commit the review did not read. `needs-changes` is unchanged.
 - **Subagent returns open with fixed lines** (`Verdict:`, `Stopped:`, `Tip:`, `Commits:`, `Check:`, `Failed fix:`), under the new Return section of `delegation.md`. Prompts give files by path and never paste them. `run-stack`'s code repair handoff is now a table.
+- **`dev-stack.js code-review <plan> pass` sets `Status: reviewed` and `Tip:`** after it logs the pass, so the main agent no longer edits either line.
+- **`review-change` blocks a missed requirement:** a new Requirement class covers an outcome or measured target the change misses, including one the `edit.md` narrowed without the user.
+- **Speed and resource work is measured before design:** `edit.md` gains a Measurement section with the command, the value at Base, and the target. The chunk reruns it at its final tip, and autopilot stops when Base does not show the cost.
+- **`run-stack` delivers one unit at a time.** A direct-edit chunk runs `dev-check.js sequence` before it returns.
+- **`dev-check.js artifacts` lists plan-like IDs** in added lines, and `execute-feature` runs it before `implemented`.
 
 ## [1.4.2] - 2026-12-23
 

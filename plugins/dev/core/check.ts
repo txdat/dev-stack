@@ -411,6 +411,10 @@ const artifacts = (cwd: string, env: Env, argv: readonly string[], o: Output): O
   const findings = numbered(/System\.out|console\.log|\/\/ DEBUG|\bprint\(/);
   if (findings !== "")
     o.out(`REVIEW debug-like lines; remove leftovers, keep intended output:\n${findings}\n`);
+  // A project may use such IDs itself, so these are listed, never blocked.
+  const ids = numbered(/\b(?:AC|TC|ST|PC|DD)-[1-9][0-9]*\b/);
+  if (ids !== "")
+    o.out(`REVIEW plan-like IDs; remove this plan's, keep the project's own:\n${ids}\n`);
   return { code: 0 };
 };
 

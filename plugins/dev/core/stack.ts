@@ -79,7 +79,7 @@ const USAGE = [
   "code-review logs a review-code verdict the same way; a pass names the commit the review read,",
   "in 7 or more hex digits, refuses when that is not the Branch tip, and needs a dev-check.js red",
   "record for each TC, at a commit between the review",
-  "base and the Branch tip. A needs-changes verdict",
+  "base and the Branch tip; it sets Status to reviewed and Tip to that tip. A needs-changes verdict",
   "at or past the limit stops the plan. The limit starts at 3; resume at or past the limit sets it to the current round plus 3.",
   "autopilot records in the stack's log that run-stack --auto-approve drives the",
   "stack; approve refuses a plan of a stack without a claim. A second claim changes",
@@ -353,7 +353,7 @@ class Stack {
    * Logs review-code's verdict on an implemented plan. A pass needs the reviewed SHA to be the
    * Branch tip, so it never covers a commit the review did not read, and a red record for each TC.
    * A needs-changes verdict at or past the limit stops the plan until the user's resume or reopen.
-   * Status and Tip stay with review-code (../skills/review-code/SKILL.md#finalize).
+   * A pass also sets Status: reviewed and Tip.
    */
   codeReview(plan: string, verdict: string, reviewed = ""): void {
     if (verdict === "pass" ? !/^[0-9a-f]{7,64}$/.test(reviewed) : verdict !== "needs-changes")
@@ -379,7 +379,17 @@ class Stack {
     }
     const { round, limit } = this.lib.roundBudget(plan, "code-review");
     const k = round + 1;
-    this.logEvent(plan, `code-review ${verdict} (${k}/${limit}) at ${tip}`, true);
+    this.logThenHeader(
+      plan,
+      `code-review ${verdict} (${k}/${limit}) at ${tip}`,
+      verdict === "pass"
+        ? [
+            ["Status", "reviewed"],
+            ["Tip", tip],
+          ]
+        : [],
+      true,
+    );
     this.o.out(`review-code ${verdict} recorded in ${stackLog(plan)}, round ${k}/${limit}\n`);
     if (verdict === "needs-changes" && k >= limit) {
       this.logEvent(plan, `stop review-code round limit (${k}/${limit}) at ${key}`, true);

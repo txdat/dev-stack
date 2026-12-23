@@ -584,7 +584,7 @@ class Gate {
   requirePassed(plan: string): void {
     if (!this.lib.passedAtTip(plan))
       block(
-        `Plan ${plan} is reviewed, but its last review-code verdict in the stack log is not a pass at its Tip '${this.lib.fieldOr(plan, "Tip")}', which must be the commit SHA the pass names. Run review-code and record its verdict with dev-stack.js code-review; the main agent sets reviewed only after a logged pass (skills/review-code/SKILL.md#finalize).`,
+        `Plan ${plan} is reviewed, but its last review-code verdict in the stack log is not a pass at its Tip '${this.lib.fieldOr(plan, "Tip")}', which must be the commit SHA the pass names. Set the plan back to implemented, run review-code, and record its pass with dev-stack.js code-review <plan> pass <reviewed SHA>, which sets reviewed and Tip (skills/review-code/SKILL.md#finalize).`,
       );
   }
 

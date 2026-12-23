@@ -23,6 +23,8 @@ Route: contained|exempt|user
 - <path> — <symbol, or "new">
 ## Test Files
 - <path>
+## Measurement
+- <what is measured> — Run: <command and workload> | Base: <value> | Target: <value, and its source>
 ## Decisions
 - <question> — Options: <considered> | Choice: <chosen, by whom> | Why: <reason>
 ## Evidence
@@ -34,6 +36,10 @@ Route: contained|exempt|user
 - `Branch:` is a new branch under [worktree.md](worktree.md); [GIT.md — Branches](GIT.md#branches) chooses Base.
 - `Route:` is `contained` for row 5 of the Route table, `exempt` for row 3, and `user` when the user chose the route.
 - Edit Points and Test Files give paths from the repository root. Omit Test Files for `config` and `docs`, Evidence without a Proposal, and Decisions when there are none.
+- When another unit delivers an outcome of the issue, the Requirement's out-of-scope part names the outcome and that unit.
+- Measurement is required when an outcome is speed or resource use, such as documents read per call; omit it otherwise.
+  - Its workload shows the cost the requirement names. Any script it needs stays beside the `edit.md` and loads the code under test from the working directory.
+  - Target is the one the requirement states, unchanged. When it states none, Target is a value better than Base by more than repeated runs vary.
 - Each regression patch is `regression-<n>.patch`, numbered from 1, beside the `edit.md`.
 
 An `edit.md` holds no ACs, TCs, or status. Git and `gh` show its progress under [direct-edit.md — Rerun](../skills/run-stack/direct-edit.md#rerun).
@@ -45,4 +51,4 @@ Once the unit's delivery starts, only the main agent changes its `edit.md`:
 - It adds each decision taken to Decisions, with who took it.
 - It changes `Type:`, Edit Points, or Test Files when a decision taken requires it.
 - It sets `Route: user` when the user accepts a change that is not contained.
-- It changes the Requirement only on the user's decision.
+- It changes the Requirement or a Measurement's Target only on the user's decision.

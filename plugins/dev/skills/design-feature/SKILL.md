@@ -22,6 +22,12 @@ Resolve the requirement under [design-principles.md — Understand](../../rules/
 
 For an item that carries a [fix-bug — Proposal](../fix-bug/SKILL.md#proposal), take its cause and chosen fix option as given, and diagnose nothing again. Take its edit points only when the chosen option is the first; for another option, find them in the code. When the code contradicts one, take that back to the user with the evidence.
 
+When an outcome is speed or resource use, measure it at Base before choosing a design:
+
+1. Run the measurement in `node $DEV_LIB/bin/dev-worktree.js scratch measure-<slug> origin/<Base>` (local Base without one), then run `scratch-remove` on it.
+2. Record it as [edit.md — Schema](../../rules/edit.md#schema)'s Measurement, or in a plan as an AC with the same command, Base value, and target.
+3. When it cannot run, does not show the cost the requirement names, or no design meets the target, ask the user with the evidence.
+
 Then frame the work as one graph:
 
 1. **Changes.** List each change with its edit points: a file and symbol, or, for one it creates, its path confirmed absent. Name each code change's test files too.

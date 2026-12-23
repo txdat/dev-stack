@@ -168,6 +168,12 @@ test("artifacts: conflict markers block, debug-like lines are listed, bad refs b
   commit("debug", { "src/unit.js": 'console.log("debug")\n' });
   assert.match(ok("artifacts", "HEAD~1", "HEAD").out, /REVIEW[\s\S]*console\.log\("debug"\)/);
 
+  // Plan IDs in added lines are listed too: a project may have its own, so they do not block.
+  commit("plan id", { "tests/named_test.py": "def test(): 'TC-1 adds'\nx = 'ETC-1 TC-0'\n" });
+  const listed = ok("artifacts", "HEAD~1", "HEAD").out;
+  assert.match(listed, /REVIEW plan-like IDs[\s\S]*TC-1 adds/);
+  assert.ok(!listed.includes("ETC-1"), listed);
+
   // Conflict markers block, and the report renders newlines.
   commit("conflict", { "src/conflict.txt": "<<<<<<< ours\na\n=======\nb\n>>>>>>> theirs\n" });
   const blocked = bad("artifacts", "HEAD~1", "HEAD").all;

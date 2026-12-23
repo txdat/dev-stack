@@ -40,4 +40,4 @@ Unless the request is review-only, the main agent finalizes each round. On `PASS
 
 A pass is refused when that SHA is not the Branch tip. Send the diff between them to the same reviewer for a re-review; never pass the new tip's SHA instead.
 
-After a logged pass, the main agent leaves the worktree on the Branch, sets `Status: reviewed` and `Tip: <tip SHA>` to the SHA the pass names, and hands off to [create-pr.md](../create-pr/SKILL.md). A later change to the Branch returns the plan to `implemented` for another review.
+The logged pass sets `Status: reviewed` and `Tip:`. The main agent then leaves the worktree on the Branch and hands off to [create-pr.md](../create-pr/SKILL.md). A later change to the Branch returns the plan to `implemented` for another review.

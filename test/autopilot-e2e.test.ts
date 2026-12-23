@@ -447,19 +447,18 @@ const deliver = async (dir: string, plan: string, branch: string, h: Harness): P
     "review-code enters on an implemented plan with its proof",
     h.skill("review-code", plan, wt),
   );
+  await refused(
+    "create-pr waits for the reviewed status",
+    h.skill("create-pr", plan, wt),
+    /run review-code first/,
+  );
   await runs(
     "review-code records its pass",
     h,
     `${RUN} ${STACK} code-review ${plan} pass ${git(wt, "rev-parse", "HEAD")}`,
     dir,
   );
-  await refused(
-    "create-pr waits for the reviewed status",
-    h.skill("create-pr", plan, wt),
-    /run review-code first/,
-  );
-  await edits("review-code records reviewed", h, plan, "Status: implemented", "Status: reviewed");
-  await edits("review-code records its tip", h, plan, "Tip: -", `Tip: ${tip}`);
+  assert.match(read(plan), new RegExp(`^Status: reviewed\nSpec: .*\nTip: ${tip}$`, "m"));
   await allowed("create-pr enters on a reviewed plan", h.skill("create-pr", plan, wt));
   await runs("create-pr removes the worktree", h, `${RUN} ${WORKTREE} remove ${wt}`, dir);
 };
