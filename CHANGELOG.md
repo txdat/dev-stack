@@ -4,6 +4,20 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ## [Unreleased]
 
+## [1.4.4] - 2026-12-24
+
+### Changed
+
+- **`dev-stack.js next` names `repair`:** after a review-code `needs-changes`, the action is `repair` with the round and the reviewed SHA until the Branch changes, then `review-code` with the next round. `execute-feature`, `repair`, and `review-code` also show `Failed fixes: <n>/<limit>`, so a session that lost its context sees that a repair is open.
+- **Pi delegation requires pi-swarm 0.4.7 or later:** a worker opens its result post with `[done]`, so the runtime can stop it when live slots run out and revive it on the next mention. A reviewer waits on its own children with `swarm_wait({ from: [...] })`, so no other member's post wakes it.
+- **Subagents write long returns to a file:** a return keeps its fixed lines, a new `Report: <path>` line, and at most three sentences. The detail goes to a file in the task's temporary directory, so the main agent reads only what its next step needs. An executor writes the per-TC report to a file of its own, which the reviewer gets by path.
+
+### Added
+
+- **Handoff template:** every snapshot takes one fixed form, with the running skill and step, reviews, failed fixes, subagents, units, and decisions.
+- **`run-stack <handoff path>`:** run-stack continues its own run from a handoff, as autopilot does: it skips delivered units and picks each other unit up in its lane.
+- **Checkpoints:** autopilot and run-stack write the session's handoff snapshot after design, after each unit, and at each step of a direct-edit unit, not only on a stop. After compaction, the main agent restores from that snapshot and `dev-stack.js next`, and checks for running subagents before it starts one.
+
 ## [1.4.3] - 2026-12-23
 
 ### Changed
