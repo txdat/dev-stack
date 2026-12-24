@@ -15,6 +15,10 @@ Each step below runs in a fresh subagent under [delegation.md — Handoff](../..
 | review-change | [code-reviewer](../../agents/code-reviewer.md); review-change | worktree, branch, and Base; the `edit.md`'s Requirement, Measurement with the absolute path of each script it names, and Issue; each choice of the user's in its Decisions, without the rationale; the user's request; from a grill-me brief, its Outcomes, Definitions, and Constraints (not Technical choices rationale); the reviewer's model and effort ([review.md — Reviewer](../../rules/review.md#reviewer)); for a re-review, the prior findings and the diff of the repair | nothing | any edit, commits, refs, posting | the report [review-change.md](../review-change/SKILL.md) specifies |
 | project-instruction review | [code-reviewer](../../agents/code-reviewer.md); project-instruction review | worktree, branch, and Base; the applicable project instruction files and the change diff; the reviewer's model and effort and no author discussion ([review.md — Reviewer](../../rules/review.md#reviewer)); for a re-review, the prior findings and the diff of the repair | nothing | any edit, commits, refs, posting | blocking findings and notes citing the instruction file and `file:line` |
 
+## Checkpoint
+
+The main agent writes a [checkpoint](../handoff/SKILL.md#checkpoint) after [Worktree](#worktree), each chunk's return, each review round, each failed fix it counts, and [Push](#push). It records what [Stop](#stop) lists, with the last step finished and the step in progress in place of the step that stopped, and each review's round and open findings.
+
 ## Rerun
 
 Once, before the unit's first step in a run, the main agent reads the unit's state:
@@ -30,7 +34,7 @@ The first row that matches decides:
 |---|---|
 | An open or merged PR | the unit is delivered; go to [Clean up](#clean-up) and report the PR |
 | Only closed, unmerged PRs, and no answer from the user to deliver the unit again | stop the unit and ask |
-| This session, or a handoff the user gives, records a later step that stopped | recreate a missing worktree under [Worktree](#worktree), then continue at that step; at Build, resume it as below |
+| This session, its checkpoint, or a handoff the user gives records a later step in progress or stopped | recreate a missing worktree under [Worktree](#worktree), then continue at that step; at Build, resume it as below |
 | Commits on the branch after its merge-base with `origin/<Base>`, or uncommitted changes in its worktree | ask the user as below; without a handoff, recreate a missing worktree under [Worktree](#worktree), then resume [Build](#build) as below |
 | Otherwise | start at [Worktree](#worktree) |
 

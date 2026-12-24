@@ -29,7 +29,7 @@ Where a skill or a rule keeps a subagent across rounds, send each next round thr
 
 ## Return
 
-A subagent's return opens with these lines, each only where its job produces the value, and gives the rest of the expected return below them:
+A subagent's return opens with these lines, each only where its job produces the value:
 
 ```text
 Verdict: <the review's verdict>
@@ -38,15 +38,23 @@ Tip: <full SHA of the commit reviewed, or the branch tip left>
 Commits: <SHA> ...
 Check: <command> — pass|fail|unrun
 Failed fix: <failure>|none
+Report: <absolute path>
 ```
+
+When the rest of the expected return fits in three sentences, the subagent gives it below the lines, without `Report:`. Otherwise it writes the rest to a new file in the task's temporary directory, names that file in `Report:`, and adds at most three sentences below the lines. It never overwrites an earlier report.
+
+Every job may write its report file, whatever its other write limits. When the subagent's platform instructions forbid the file, it gives the rest below the lines instead.
+
+The agent that started the subagent reads only the parts of a report its next step needs. It hands a report on by its path, and only to an agent whose inputs allow everything in it.
 
 `Check:` and `Failed fix:` repeat, one line per check and per failed fix-and-verify attempt. A job that commits changes or makes fix-and-verify attempts gives `Failed fix: none` when no attempt failed.
 
-When a line the job owes is missing, the agent that started the subagent asks it for the line through the harness's message or resume tool. Where the harness has no such tool, that agent never infers the value from the prose:
+When a line the job owes, or a file the return names, is missing, the agent that started the subagent asks it for what is missing through the harness's message or resume tool. Where the harness has no such tool, that agent never infers what is missing from the prose:
 
 - For `Tip:` on a committing job, or for `Commits:`, it reads Git.
 - For `Check:`, it reruns the check.
 - For `Verdict:`, or for `Tip:` on a review job, it runs the review again.
+- For a report, it runs a review job again; for any other job, it tells the user the detail is lost.
 - For `Stopped:` or `Failed fix:`, it tells the user the value is unknown.
 
 ## Models

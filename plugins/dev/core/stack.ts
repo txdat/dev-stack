@@ -63,13 +63,14 @@ const USAGE = [
   '"<plan> <status> <parent> <action> <reason>" tab-separated, with "-" for none',
   "(--tab, the default; only the plan prefix every plan shares is cut);",
   "action is a runnable phase (review-feature, execute-feature, review-code,",
-  "create-pr), revise after a needs-changes review or a reopen, merge-forward when a",
+  "create-pr), revise after a needs-changes review or a reopen, repair while the Branch tip",
+  "is the one a needs-changes review-code verdict read, merge-forward when a",
   "reviewed plan's parent is not reviewed or its reviewed SHA lacks the parent's, or",
   "stopped, wait-parent, wait-user, blocked, or done. --tree prints the stack as a tree",
   "instead, and --md as a Markdown table, both with a shape per status and a mark",
   b("per action: ○ planning, ◑ needs-changes, ● ready, ◇ approved, ◆"),
   b("auto-approved, □ implemented, ■ reviewed, ★ published; ▸ a runnable phase,"),
-  b("⇄ merge-forward, ✎ revise, ⚑ wait-user, ⧗ wait-parent, ✗ blocked,"),
+  b("⇄ merge-forward, ✎ revise or repair, ⚑ wait-user, ⧗ wait-parent, ✗ blocked,"),
   b("⊘ stopped, ✓ done. A field that is '-' alone is none."),
   "tree prints each stack of one issue, under a header naming its directory, as --tree",
   "prints it, in version order, and writes nothing; a broken directory is reported on",
@@ -897,6 +898,33 @@ class Stack {
   }
 
   /**
+   * What the log holds of a plan's open review-code phase. `repair` while the Branch tip is still the
+   * one the last needs-changes verdict read, so the work is a repair, not a re-review. `reason` names
+   * that round, or else the round the next review would be, then any failed fixes; "" for neither.
+   */
+  private repairState(plan: string): { repair: boolean; reason: string } {
+    const parts: string[] = [];
+    let repair = false;
+    const { round, limit } = this.lib.roundBudget(plan, "code-review");
+    if (round !== 0) {
+      // A pass or a reopen resets the round, so the last verdict here is needs-changes.
+      const last = this.lib.logLines(plan).findLast((l) => l.startsWith("code-review "));
+      const read = last?.slice(last.lastIndexOf(" ") + 1) ?? "-";
+      const tip = this.lib.commitOf(`refs/heads/${this.lib.fieldOr(plan, "Branch")}`) ?? "-";
+      const at = read.slice(0, 12);
+      repair = read === tip;
+      parts.push(
+        repair
+          ? `needs-changes (${round}/${limit}) at ${at}; repair, then re-review`
+          : `round ${round + 1}/${limit}; Branch changed since needs-changes at ${at}`,
+      );
+    }
+    const { count, limit: fixes, failure } = this.lib.fixBudget(plan);
+    if (count !== 0) parts.push(`Failed fixes: ${count}/${fixes} ${b("—")} ${failure}`);
+    return { repair, reason: parts.join("; ") };
+  }
+
+  /**
    * The next action for each plan in the stack, as "<plan> TAB <status> TAB <parent> TAB <action>
    * TAB <reason>" rows. A runnable phase is one its gate passes now, so next and the gates never
    * disagree. It also records an approval the user set by hand (noteApproval); `write` false
@@ -1005,6 +1033,11 @@ class Stack {
         }
         // The round this review-feature would be, once one was recorded.
         if (action === "review-feature" && round !== 0) reason = `round ${round + 1}/${limit}`;
+        else if (action === "execute-feature" || action === "review-code") {
+          const open = this.repairState(plan);
+          reason = open.reason;
+          if (action === "review-code" && open.repair) action = "repair";
+        }
       }
       // One line per plan: a gate reason may span lines.
       reason = reason.replace(/[\n\t]/g, " ");

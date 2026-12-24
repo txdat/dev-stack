@@ -24,6 +24,7 @@ const MARK: Readonly<Record<string, string>> = Object.fromEntries(
     "create-pr": "▸",
     "merge-forward": "⇄",
     revise: "✎",
+    repair: "✎",
     "wait-user": "⚑",
     "wait-parent": "⧗",
     blocked: "✗",

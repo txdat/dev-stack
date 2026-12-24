@@ -67,6 +67,7 @@ When a gate blocks a subagent, the subagent returns the gate's reason and stops.
 ## Load on demand
 
 - [scope.md](scope.md): before choosing between a direct edit and plan-backed delivery, or splitting work into units.
+- [handoff — After compaction](../skills/handoff/SKILL.md#after-compaction): after this session's context is compacted, while the main agent's work under a skill is unfinished.
 - [edit.md](edit.md): before writing, reading, or changing a unit's `edit.md`.
 - [delegation.md](delegation.md): before delegating to a subagent, or running in this session a step a skill delegates.
 - [worktree.md](worktree.md): before creating, using, or removing a worktree or scratch with `dev-worktree.js`, or committing on a plan's Branch.

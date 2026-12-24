@@ -13,7 +13,7 @@ Under `--auto-approve`:
 - At each `wait-user`, run `dev-stack.js approve <plan>` and rerun `next`. If `approve` fails, record its error as the plan's stop.
 
 1. Run `dev-stack.js next <root>`.
-2. Start every runnable phase, each in its own subagent except create-pr, and run here each `merge-forward` `next` names:
+2. Start every runnable phase, each in its own subagent except create-pr, and carry out each `revise`, `repair`, and `merge-forward` `next` names as its item says:
    - **review-feature:** the stack's reviewer under [review.md](../../rules/review.md). Record its verdict with `dev-stack.js review <plan> ready|needs-changes`.
    - **revise:** `next` names it after a needs-changes verdict, or on a plan back in `planning` with its ready review still holding, such as after a reopen. The plan's planner revises it under [design-feature.md — Revise](../design-feature/SKILL.md#5-revise-after-review):
      - The main agent keeps one [planner](../../agents/planner.md), where installed, for each plan's revisions, and never reuses it for another plan. It also starts a fresh one for the same plan wherever [review.md — Rounds](../../rules/review.md#rounds) starts a fresh reviewer.
@@ -25,6 +25,9 @@ Under `--auto-approve`:
    - **review-code:** the plan's review-code reviewer under [review.md](../../rules/review.md). Finalize each round under [review-code.md — Finalize](../review-code/SKILL.md#finalize), which records the verdict.
      - On a pass, end the round. Otherwise follow [plan-review-scratch.md](../../rules/plan-review-scratch.md) for the round's scratches, then repair in the plan's worktree, verify the repair under plan-review-scratch.md, and re-review.
      - Code repairs go to an executor chunk under [Code repair](#code-repair); a repair to the plan's tests stays here. Log each failed fix-and-verify attempt it returns under [plan-review-rounds.md](../../rules/plan-review-rounds.md).
+   - **repair:** `next` names it while the Branch tip is still the one a needs-changes review-code verdict read. Continue that round under the review-code item above, from the repro reruns [plan-review-scratch.md](../../rules/plan-review-scratch.md) requires before a repair, then re-review:
+     - If the findings are lost, run review-code again to get them, under [review.md — Rounds](../../rules/review.md#rounds).
+     - When no blocking finding is left to repair, such as after a relabel under [plan-review-scratch.md](../../rules/plan-review-scratch.md), re-review at the same tip.
    - **merge-forward:** after a fix to a plan's Branch, and on each plan `next` names `merge-forward`, merge forward here under [plan-stacks.md — Merge forward](../../rules/plan-stacks.md#merge-forward).
    - **create-pr:** `next` names it on the root once every plan is `reviewed`. Invoke `create-pr <root>` here, and follow [create-pr.md](../create-pr/SKILL.md) through its last step.
 
