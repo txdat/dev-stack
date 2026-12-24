@@ -8,9 +8,9 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ### Changed
 
-- **`dev-stack.js next` names `repair`:** after a review-code `needs-changes`, the action is `repair` with the round and the reviewed SHA until the Branch changes, then `review-code` with the next round. `execute-feature`, `repair`, and `review-code` also show `Failed fixes: <n>/<limit>`, so a session that lost its context sees that a repair is open.
+- **`dev-stack.js next` shows open repairs on `review-code`:** after a review-code `needs-changes`, `review-code`'s reason names the round and the reviewed SHA until the Branch changes, then the next round. `execute-feature` and `review-code` also show `Failed fixes: <n>/<limit>`, so a session that lost its context sees that a repair is open.
 - **Pi delegation requires pi-swarm 0.4.7 or later:** a worker opens its result post with `[done]`, so the runtime can stop it when live slots run out and revive it on the next mention. A reviewer waits on its own children with `swarm_wait({ from: [...] })`, so no other member's post wakes it.
-- **Subagents write long returns to a file:** a return keeps its fixed lines, a new `Report: <path>` line, and at most three sentences. The detail goes to a file in the task's temporary directory, so the main agent reads only what its next step needs. An executor writes the per-TC report to a file of its own, which the reviewer gets by path.
+- **Subagents write long returns to a file:** a return keeps its fixed lines, a new `Report: <path>` line, and at most three sentences. The detail goes to a file under `docs/handoff/<session-id>/` beside the session's handoff (falling back to the task's temporary directory), so it survives compaction and `/tmp` cleanup while the main agent reads only what its next step needs. An executor writes the per-TC report to a file of its own, which the reviewer gets by path.
 
 ### Added
 

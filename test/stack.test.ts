@@ -712,14 +712,14 @@ test("next tells a repair still to make from a tip to re-review", () => {
   assert.equal(rowOf(P), "review-code|-", "a first review has nothing to repair");
   const read1 = tipOf(P);
   ok("code-review", P, "needs-changes");
-  const pending = `repair|needs-changes (1/3) at ${read1.slice(0, 12)}; repair, then re-review`;
+  const pending = `review-code|needs-changes (1/3) at ${read1.slice(0, 12)}; repair, then re-review`;
   assert.equal(rowOf(P), pending);
   ok("fix-failed", P, "boom");
   assert.equal(rowOf(P), `${pending}; Failed fixes: 1/3 — boom`);
   assert.ok(
-    ok("next", P, "--tree").startsWith("pr1 □ implemented  ✎ repair — needs-changes (1/3)"),
+    ok("next", P, "--tree").startsWith("pr1 □ implemented  ▸ review-code — needs-changes (1/3)"),
   );
-  assert.ok(ok("next", P, "--md").includes("| ✎ repair | needs-changes (1/3)"));
+  assert.ok(ok("next", P, "--md").includes("| ▸ review-code | needs-changes (1/3)"));
   git(wt, "commit", "-q", "--allow-empty", "-m", "fix: repair");
   assert.equal(
     rowOf(P),
@@ -730,7 +730,7 @@ test("next tells a repair still to make from a tip to re-review", () => {
   ok("code-review", P, "needs-changes");
   assert.equal(rowOf(P), "stopped|review-code round limit (3/3)");
   ok("resume", P);
-  assert.ok(rowOf(P).startsWith("repair|needs-changes (3/6) at "), rowOf(P));
+  assert.ok(rowOf(P).startsWith("review-code|needs-changes (3/6) at "), rowOf(P));
   // A reopen ends the review phase and restarts both counts.
   ok("reopen", P);
   ok("review", P, "ready");

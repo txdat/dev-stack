@@ -26,7 +26,10 @@ After the last unit, report each unit under its lane's report, stopped units fir
 
 Write a [checkpoint](../handoff/SKILL.md#checkpoint) before the first unit starts and after each unit's lane ends. It records the units in order, each with its path and its state: delivered with its PRs, not started, in progress, or stopped with its reason.
 
-When run-stack runs outside autopilot, delete the checkpoint once every unit is delivered. When a unit is left, keep the checkpoint and report its path. The user continues in a new session with [Resume](#resume).
+When run-stack runs outside autopilot:
+
+- Once every unit is delivered, delete the checkpoint under [handoff — Resume](../handoff/SKILL.md#resume).
+- When a unit is left, keep the checkpoint and report its path; the user continues in a new session with [Resume](#resume).
 
 ## Resume
 

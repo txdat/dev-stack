@@ -16,7 +16,7 @@ A subagent starts without the conversation, so its prompt carries the whole hand
 
 - its agent file, `$DEV_LIB/agents/<role>.md`, where it has one, and the skill it runs, `$DEV_LIB/skills/<name>/SKILL.md`, where it runs one;
 - for a phase, its plan path under [plan.md — Artifact](plan.md#artifact);
-- its inputs, exclusive files, verification, delegated commits, off-limits actions, and expected return, which opens with the lines in [Return](#return);
+- its inputs, exclusive files, verification, delegated commits, off-limits actions, report directory ([Return](#return)), and expected return, which opens with the lines in [Return](#return);
 - any `Failed fixes: <n>/<limit>`, and that others share the codebase.
 
 Give each agent, skill, or rule file the subagent reads by its path, never its pasted text. Write the job's own inputs, off-limits actions, and the [Return](#return) lines it owes in the prompt.
@@ -41,7 +41,9 @@ Failed fix: <failure>|none
 Report: <absolute path>
 ```
 
-When the rest of the expected return fits in three sentences, the subagent gives it below the lines, without `Report:`. Otherwise it writes the rest to a new file in the task's temporary directory, names that file in `Report:`, and adds at most three sentences below the lines. It never overwrites an earlier report.
+When the rest of the expected return fits in three sentences, the subagent gives it below the lines, without `Report:`. Otherwise it writes the rest to a new file in the report directory the handoff passes, names that file in `Report:`, and adds at most three sentences below the lines. It never overwrites an earlier report.
+
+The main agent sets that report directory to `docs/handoff/<session-id>/` (the path `node $DEV_LIB/bin/handoff-path.js [<session-id>]` prints, with `.md` removed), or to the task's temporary directory when `handoff-path.js` fails. A reviewer passes the same directory to its child subagents. When the task finishes or is abandoned without a handoff, the main agent deletes that directory; otherwise [handoff — Resume](../skills/handoff/SKILL.md#resume) owns its cleanup.
 
 Every job may write its report file, whatever its other write limits. When the subagent's platform instructions forbid the file, it gives the rest below the lines instead.
 

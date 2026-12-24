@@ -61,7 +61,7 @@ Kind: checkpoint|handoff
 
 ## Resume
 
-On resume, read the snapshot path or session id the user supplies; when the user supplies neither, ask for one. A new session has a different id, so never derive the path from the current session or guess from modification time. Reconcile it with the user's latest instructions. The session that finishes or abandons the work deletes the matching snapshot.
+On resume, read the snapshot path or session id the user supplies; when the user supplies neither, ask for one. A new session has a different id, so never derive the path from the current session or guess from modification time. Reconcile it with the user's latest instructions. The session that finishes or abandons the work deletes the matching snapshot and its sibling report directory, `docs/handoff/<session-id>/`.
 
 Before continuing, check its state against current files, Git, `gh`, `dev-stack.js next <root>` for each stack, and [direct-edit.md — Rerun](../run-stack/direct-edit.md#rerun) for each `edit.md`:
 
@@ -88,4 +88,4 @@ The main agent restores its state in this order:
 3. For each stack in progress, run `node $DEV_LIB/bin/dev-stack.js next <root>`.
 4. Before starting a subagent, find out whether one is already on that job, from the harness's agent listing or the compacted context:
    - Wait for a running one, and collect the result of a finished one.
-   - When neither source settles it, ask the user before starting one that writes any file outside a scratch and `/tmp`. Start any other job afresh.
+   - When neither source settles it, ask the user before starting one that writes any file outside a scratch, a report file, and `/tmp`. Start any other job afresh.

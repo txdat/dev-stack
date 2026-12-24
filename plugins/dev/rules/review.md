@@ -17,7 +17,7 @@ Give the reviewer only:
 
 A stacked plan's reviewer also reads the plans below it.
 
-The reviewer may read, run tests, and inspect Git. It edits files only in its review-code round's scratch and under `/tmp`, never inside a linked dependency, and never commits, touches refs, the stash, or status, or installs dependencies. Its one other write is the stack-log line a `dev-check.js red` run records ([review-code.md — Behavior](../skills/review-code/SKILL.md#behavior)).
+The reviewer may read, run tests, and inspect Git. It edits files only in its review-code round's scratch, its report file under [delegation.md — Return](delegation.md#return), and under `/tmp`, never inside a linked dependency, and never commits, touches refs, the stash, or status, or installs dependencies. Its one other write is the stack-log line a `dev-check.js red` run records ([review-code.md — Behavior](../skills/review-code/SKILL.md#behavior)).
 
 The main agent repairs each blocking finding, itself or through the subagent a skill assigns the repair to. A review-only request gets no scratch, returns findings, and changes nothing except the `red` record.
 
