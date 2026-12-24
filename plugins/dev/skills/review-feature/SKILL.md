@@ -11,7 +11,7 @@ Review a `planning` plan independently under [review.md](../../rules/review.md),
 
 ## 1. Derive first
 
-On a re-review, a kept reviewer skips this section and a fresh one runs it first; both apply section 2 only to what [review.md — Rounds](../../rules/review.md#rounds) lists for a delta review.
+On a re-review, a kept reviewer skips this section and a fresh one runs it first; both apply section 2 only to what [review.md — Rounds](../../rules/review.md#rounds) has a re-review cover.
 
 Before reading the plan's decisions, ACs, and TCs, derive from the Goal, the request, and the source contracts: the required outcomes, prohibited outcomes, failure conditions, and ambiguous terms. Reduce any proposed fix that is not a stated constraint to the outcome it protects. Sketch the simplest design that meets them, reusing existing code for the same concepts.
 

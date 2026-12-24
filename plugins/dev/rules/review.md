@@ -12,12 +12,12 @@ Give the reviewer only:
 - the review skill and the files that skill links directly;
 - the artifact path, the user's request, and the worktree and refs it needs;
 - the model and effort it runs on, which its child subagents take under [delegation.md — Models](delegation.md#models);
-- for review-code, execute-feature's per-TC report and, outside a review-only request, its round's scratch path ([plan-review-scratch.md](plan-review-scratch.md));
+- for review-code, execute-feature's per-TC report, by its file's path where an executor wrote it, and, outside a review-only request, its round's scratch path ([plan-review-scratch.md](plan-review-scratch.md));
 - for a re-review, the prior findings and the diff of the repair.
 
 A stacked plan's reviewer also reads the plans below it.
 
-The reviewer may read, run tests, and inspect Git. It edits files only in its review-code round's scratch and under `/tmp`, never inside a linked dependency, and never commits, touches refs, the stash, or status, or installs dependencies. Its one other write is the stack-log line a `dev-check.js red` run records ([review-code.md — Behavior](../skills/review-code/SKILL.md#behavior)).
+The reviewer may read, run tests, and inspect Git. It edits files only in its review-code round's scratch, its report file under [delegation.md — Return](delegation.md#return), and under `/tmp`, never inside a linked dependency, and never commits, touches refs, the stash, or status, or installs dependencies. Its one other write is the stack-log line a `dev-check.js red` run records ([review-code.md — Behavior](../skills/review-code/SKILL.md#behavior)).
 
 The main agent repairs each blocking finding, itself or through the subagent a skill assigns the repair to. A review-only request gets no scratch, returns findings, and changes nothing except the `red` record.
 
@@ -38,7 +38,7 @@ The main agent keeps one reviewer for each of these and sends each next plan or 
 
 The main agent starts a fresh reviewer, given the same inputs, where the harness has no message or resume tool, the reviewer's context is full, or another review is still running in it.
 
-Round 1 covers the whole artifact. A re-review is a delta review; it checks these and nothing else:
+Round 1 covers the whole artifact, and so does a round whose prior findings are lost. Any other re-review is a delta review; it checks these and nothing else:
 
 - the prior findings, the changed text, what cites or depends on it, and the PC Checks of changed PCs;
 - in review-code, also the repair diff with the TC and affected tests at the new tip.

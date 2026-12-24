@@ -11,7 +11,7 @@ Review an `implemented` plan's code independently under [review.md](../../rules/
 
 ## Behavior
 
-A re-review covers only what [review.md — Rounds](../../rules/review.md#rounds) lists for a delta review.
+[review.md — Rounds](../../rules/review.md#rounds) owns what a re-review covers.
 
 - Derive the required outcome from the Goal and contracts before treating the tests as the oracle. Run the TC tests and affected tests yourself at the final tip.
 - Trace each AC to assertions at the production boundary. A helper-level test cannot prove authorization, routing, or transaction behavior.

@@ -7,7 +7,7 @@ effort: medium
 
 # /fix-bug — Diagnose, Propose, Hand Off
 
-Diagnose a bug from runtime evidence, propose a fix, and hand a requested fix to design-feature. Diagnosis makes no lasting change: it writes only in its scratch and under `/tmp`.
+Diagnose a bug from runtime evidence, propose a fix, and hand a requested fix to design-feature. Diagnosis makes no lasting change: it writes only in its scratch, its report file under [delegation.md — Return](../../rules/delegation.md#return), and under `/tmp`.
 
 Establish expected behavior, actual behavior, and any tracking issue. A fix the report proposes is a hypothesis under [design-principles.md — Understand](../../rules/design-principles.md#understand). For a comparison base without a plan, use `node $DEV_LIB/bin/dev-utils.js diagnostic-base`.
 

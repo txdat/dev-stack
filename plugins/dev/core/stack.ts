@@ -897,6 +897,31 @@ class Stack {
   }
 
   /**
+   * What the log holds of a plan's open review-code phase: the last needs-changes round and
+   * reviewed SHA (whether the Branch tip still matches it or moved on), then any failed fixes;
+   * "" for neither.
+   */
+  private repairReason(plan: string): string {
+    const parts: string[] = [];
+    const { round, limit } = this.lib.roundBudget(plan, "code-review");
+    if (round !== 0) {
+      // A pass or a reopen resets the round, so the last verdict here is needs-changes.
+      const last = this.lib.logLines(plan).findLast((l) => l.startsWith("code-review "));
+      const read = last?.slice(last.lastIndexOf(" ") + 1) ?? "-";
+      const tip = this.lib.commitOf(`refs/heads/${this.lib.fieldOr(plan, "Branch")}`) ?? "-";
+      const at = read.slice(0, 12);
+      parts.push(
+        read === tip
+          ? `needs-changes (${round}/${limit}) at ${at}; repair, then re-review`
+          : `round ${round + 1}/${limit}; Branch changed since needs-changes at ${at}`,
+      );
+    }
+    const { count, limit: fixes, failure } = this.lib.fixBudget(plan);
+    if (count !== 0) parts.push(`Failed fixes: ${count}/${fixes} ${b("—")} ${failure}`);
+    return parts.join("; ");
+  }
+
+  /**
    * The next action for each plan in the stack, as "<plan> TAB <status> TAB <parent> TAB <action>
    * TAB <reason>" rows. A runnable phase is one its gate passes now, so next and the gates never
    * disagree. It also records an approval the user set by hand (noteApproval); `write` false
@@ -1005,6 +1030,8 @@ class Stack {
         }
         // The round this review-feature would be, once one was recorded.
         if (action === "review-feature" && round !== 0) reason = `round ${round + 1}/${limit}`;
+        else if (action === "execute-feature" || action === "review-code")
+          reason = this.repairReason(plan);
       }
       // One line per plan: a gate reason may span lines.
       reason = reason.replace(/[\n\t]/g, " ");

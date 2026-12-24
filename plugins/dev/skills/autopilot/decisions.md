@@ -20,6 +20,7 @@ Stop for the user when (other stops follow [Finish](SKILL.md#4-finish)):
 - a reason holds under [design-principles.md — Question the request](../../rules/design-principles.md#question-the-request), which only the user settles; the stop asks the user as that section states;
 - [scope.md — Route](../../rules/scope.md#route) stops the unit for the user; a live operation that only remediates after the fix is a follow-up;
 - a bug does not reproduce, its mechanism stays unsupported, no fix option removes the root cause, or ongoing impact puts containment first; the stop asks the user for each evidence or access need fix-bug returned;
+- after compaction, [handoff — After compaction](../handoff/SKILL.md#after-compaction) asks whether a subagent is still on a job;
 - an input no source has is missing ([delegation.md — Handoff](../../rules/delegation.md#handoff));
 - the fetch of Base before a unit's delivery fails, so no draft PR can target Base;
 - [direct-edit.md](../run-stack/direct-edit.md) stops the unit, such as when review-change finds a second unit of work in it;

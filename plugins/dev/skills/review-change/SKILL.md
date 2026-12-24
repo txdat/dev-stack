@@ -15,7 +15,7 @@ Review one change independently under [review.md](../../rules/review.md). Pass n
   - When the task names an issue number without its body, read it with `gh issue view <N>`.
 - **PR:** `gh pr diff <PR>`, with the changed-file list from `gh pr diff <PR> --name-only` and intent from `gh pr view <PR>`: its title, body, and linked issue. Read code outside the diff at the PR's head, `headRefOid` from `gh pr view <PR> --json headRefOid`, with `gh api -H 'Accept: application/vnd.github.raw' 'repos/{owner}/{repo}/contents/<path>?ref=<headRefOid>'`.
 
-A re-review covers only what [review.md — Rounds](../../rules/review.md#rounds) lists for a delta review.
+[review.md — Rounds](../../rules/review.md#rounds) owns what a re-review covers.
 
 ## Find
 

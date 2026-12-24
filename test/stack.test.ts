@@ -700,6 +700,47 @@ test("the stack log: review rounds, approvals, and code-review rounds", () => {
   );
 });
 
+test("next tells a repair still to make from a tip to re-review", () => {
+  const P = `${REPO}/docs/plans/12_repair/pr1.spec.md`;
+  writePlan(P, "planning", "feat/repair");
+  ok("review", P, "ready");
+  setStatus(P, "implemented");
+  const wt = `${WTROOT}/repo-12_repair-pr1`;
+  git(REPO, "worktree", "add", "-q", "-b", "feat/repair", wt, "main");
+  git(wt, "commit", "-q", "--allow-empty", "-m", "test(red): repair");
+  git(wt, "commit", "-q", "--allow-empty", "-m", "feat: repair");
+  assert.equal(rowOf(P), "review-code|-", "a first review has nothing to repair");
+  const read1 = tipOf(P);
+  ok("code-review", P, "needs-changes");
+  const pending = `review-code|needs-changes (1/3) at ${read1.slice(0, 12)}; repair, then re-review`;
+  assert.equal(rowOf(P), pending);
+  ok("fix-failed", P, "boom");
+  assert.equal(rowOf(P), `${pending}; Failed fixes: 1/3 — boom`);
+  assert.ok(
+    ok("next", P, "--tree").startsWith("pr1 □ implemented  ▸ review-code — needs-changes (1/3)"),
+  );
+  assert.ok(ok("next", P, "--md").includes("| ▸ review-code | needs-changes (1/3)"));
+  git(wt, "commit", "-q", "--allow-empty", "-m", "fix: repair");
+  assert.equal(
+    rowOf(P),
+    `review-code|round 2/3; Branch changed since needs-changes at ${read1.slice(0, 12)}; Failed fixes: 1/3 — boom`,
+  );
+  // A resume past the round limit keeps the repair open under the raised limit.
+  ok("code-review", P, "needs-changes");
+  ok("code-review", P, "needs-changes");
+  assert.equal(rowOf(P), "stopped|review-code round limit (3/3)");
+  ok("resume", P);
+  assert.ok(rowOf(P).startsWith("review-code|needs-changes (3/6) at "), rowOf(P));
+  // A reopen ends the review phase and restarts both counts.
+  ok("reopen", P);
+  ok("review", P, "ready");
+  setStatus(P, "approved");
+  assert.equal(rowOf(P), "execute-feature|-");
+  ok("fix-failed", P, "red");
+  assert.equal(rowOf(P), "execute-feature|Failed fixes: 1/3 — red");
+  git(REPO, "worktree", "remove", "--force", wt);
+});
+
 test("code-review pass needs a red record for every TC in range", () => {
   const D = `${REPO}/docs/plans/12_redreview`;
   const P = `${D}/pr1.spec.md`;

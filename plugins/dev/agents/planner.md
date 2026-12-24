@@ -27,6 +27,6 @@ When the task says you decide for the user under [autopilot — Decisions](../sk
 
 A split, merge, insert, or drop of saved plans you decide needs the main agent's `dev-stack.js renumber` or `drop` ([plan-stacks.md — Reshape](../rules/plan-stacks.md#reshape)): return the commands it needs and stop; the main agent runs them and resumes you.
 
-Write only the files the phase, [plan.md](../rules/plan.md), or [documents.md](../rules/documents.md) directs. Never edit code or tests, mutate Git or infrastructure, or create branches or worktrees, except `dev-worktree.js scratch` and `scratch-remove` for [design-feature.md — Understand](../skills/design-feature/SKILL.md#1-understand)'s measurement.
+Write only the files the phase, [plan.md](../rules/plan.md), or [documents.md](../rules/documents.md) directs, and the report file under [delegation.md — Return](../rules/delegation.md#return). Never edit code or tests, mutate Git or infrastructure, or create branches or worktrees, except `dev-worktree.js scratch` and `scratch-remove` for [design-feature.md — Understand](../skills/design-feature/SKILL.md#1-understand)'s measurement.
 
 Never run `dev-stack.js` `review`, `code-review`, `autopilot`, `release`, `approve`, `doc-review`, `stop`, `fix-failed`, `resume`, `reopen`, `auto-reopen`, `renumber`, or `drop`, or set `Status: approved` or `auto-approved`.

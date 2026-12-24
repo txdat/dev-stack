@@ -7,7 +7,7 @@ effort: high
 
 # /autopilot — Requirement to Draft PRs
 
-Take one issue or requirement to draft PRs in one line: triage, create-issue, design-feature, run-stack. Pass the issue or requirement, nothing, or, after a stop, its handoff path and the user's answers ([Resume](resume.md)); a grill-me brief from this session applies under [Grill-me brief](#grill-me-brief). Any other option or value is reported before triage, and nothing starts.
+Take one issue or requirement to draft PRs in one line: triage, create-issue, design-feature, run-stack. Pass the issue or requirement, nothing, or, after a stop or a lost session, its handoff path and any answers from the user ([Resume](resume.md)); a grill-me brief from this session applies under [Grill-me brief](#grill-me-brief). Any other option or value is reported before triage, and nothing starts.
 
 Invoking it authorizes the issue it creates, pushes without force, draft PRs, and `auto-approved` plans; never set `Status: approved`, which is the user's.
 
@@ -34,7 +34,7 @@ Each prompt follows [delegation.md — Handoff](../../rules/delegation.md#handof
 
 | Step | Agent, job | Inputs | Delegated | Off-limits | Returns |
 |---|---|---|---|---|---|
-| fix-bug | [inspector](../../agents/inspector.md); fix-bug | report or issue, expected and actual behavior, where it was seen; the brief under [Grill-me brief](#grill-me-brief); that the main agent, not the inspector, decides for the user under [Decisions](decisions.md), so the inspector confirms nothing and returns each open question | fix-bug's scratch, the task's temporary directory | applying a fix, commits, refs, plan worktrees, shared-environment writes | whether it reproduced, mechanism support, the Proposal, regression patch path, each evidence or access need, each open question with its options, including each deferred brief question the fix relies on |
+| fix-bug | [inspector](../../agents/inspector.md); fix-bug | report or issue, expected and actual behavior, where it was seen; the brief under [Grill-me brief](#grill-me-brief); that the main agent, not the inspector, decides for the user under [Decisions](decisions.md), so the inspector confirms nothing and returns each open question | fix-bug's scratch, the task's temporary directory, its report file | applying a fix, commits, refs, plan worktrees, shared-environment writes | whether it reproduced, mechanism support, the Proposal, regression patch path, each evidence or access need, each open question with its options, including each deferred brief question the fix relies on |
 | design-feature | [planner](../../agents/planner.md), Design; design-feature | every item's requirement and kind, `#N`, the brief under [Grill-me brief](#grill-me-brief), for each item with a Proposal, that Proposal, its chosen fix option, and patch path, the user's answers labeled as the user's, any branch names passed as taken, that it decides for the user under [Decisions](decisions.md) | plan files and `edit.md` files, with their regression patches and Measurement scripts, at the paths [plan.md — Artifact](../../rules/plan.md#artifact) and [edit.md](../../rules/edit.md) give; design-feature's measurement scratch | code, tests, Git mutations, any other worktree, `dev-stack.js` writes, `approved` or `auto-approved` | each unit with its changes, needs with reasons, route with its deciding condition, and root plan or `edit.md` path; each plan's Status and check results; each unit that stops for the user, with its reason; each decision it took with its options and follow-ups; any `renumber` or `drop` a reshape needs; each question Decisions stops on with options and a recommendation |
 
 ## 1. Triage
@@ -63,6 +63,8 @@ Run design-feature once with every remaining item, so it sees the needs between 
 - When it returns a unit that stops for the user, or a question [Decisions](decisions.md) stops on, record that stop and deliver the other units.
 - Keep the planner only until it returns every unit and finishes any reshape.
 
+Then write a [checkpoint](../handoff/SKILL.md#checkpoint) that records what [Finish](#4-finish) lists for a stop.
+
 ## 3. Deliver
 
 For each Base a plan-backed unit names, run `git fetch origin +refs/heads/<Base>:refs/remotes/origin/<Base>`. When it fails, stop those units under [Decisions](decisions.md): a draft PR needs Base on `origin`.
@@ -79,7 +81,7 @@ Autopilot also handles these cases on a plan-backed unit:
 
 ## 4. Finish
 
-The run is complete when every item ended with no change or every unit is delivered: each plan of its stack `published`, or its direct-edit PR open. On a resumed run, then delete the handoff it resumed from under [handoff.md](../handoff/SKILL.md).
+The run is complete when every item ended with no change or every unit is delivered: each plan of its stack `published`, or its direct-edit PR open. Then delete this session's checkpoint and, on a resumed run, the handoff it resumed from, under [handoff.md](../handoff/SKILL.md).
 
 Any other outcome is a stop, with its unit's worktrees kept. A stop in Triage ends the run there. Any other stop ends its unit, and the run stops once no other unit can go on.
 
@@ -88,7 +90,8 @@ On a stop, write a [handoff](../handoff/SKILL.md) recording:
 - the input, any brief verbatim, the options, the issue's `#N`, and each item with its kind, `Triage` section, and any choice of no change;
 - for each item with a Proposal, that Proposal, its chosen fix option, and its patch's path, kept under [CORE.md — Temporary files](../../rules/CORE.md#temporary-files);
 - the step that stopped, the items that finished it, and any `Failed fixes: <n>/<limit>`;
-- each unit with its route, its root plan or `edit.md` path, and its state: delivered with its PRs, not started, or stopped with its reason;
+- each unit with its route, its root plan or `edit.md` path, and its state: delivered with its PRs, not started, in progress, or stopped with its reason;
+- each decision taken for the user that no plan or `edit.md` records;
 - before a unit has a file, the planner's open questions on it with their options;
 - for a stopped direct-edit unit, what [direct-edit.md — Stop](../run-stack/direct-edit.md#stop) lists;
 - for a Merit stop, each reason with its evidence;

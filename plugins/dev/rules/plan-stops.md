@@ -6,7 +6,7 @@ A plan stops when:
 - its fixes reach their limit under [plan-review-rounds.md](plan-review-rounds.md);
 - [plan-changes.md](plan-changes.md) stops its work, though a change in the third column of that file's table records no stop on an approved plan;
 - a revise on it returns a question for the user, even when it also changed the plan;
-- a phase or merge forward started on it returns without changing its next action.
+- a phase or merge forward started on it returns without changing its next action or recording a verdict.
 
 A revise that returns a reshape is not a stop.
 
