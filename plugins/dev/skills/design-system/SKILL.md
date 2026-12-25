@@ -23,21 +23,15 @@ Write `docs/architecture/<issue>_<slug>.html` with the header [documents.md](../
 
 ## Format
 
-Write the document as a diagram page under [diagrams.md](../../rules/diagrams.md):
+Write the document as a diagram page under [diagrams.md](../../rules/diagrams.md), from [template.html](template.html):
 
-```html
-<h1>{title}</h1>
-<pre>
-Status: draft
-Spec: -
-Issue: #N|none
-</pre>
-<h2>Contracts</h2>
-<h3 id="CT-1">CT-1 — {contract}</h3>
-```
-
+- Copy the template to the document's path, and keep its styles and layout.
+- Set `<html lang>` to the document's language and replace each `{placeholder}`, repeating an element for each further item.
+- Remove the `Migration` section, with its `nav` link, when the design needs none.
+- Remove the `<figure>` of a contract without calls or messages.
+- Write `<` as `&lt;` and `&` as `&amp;` in text and code outside a diagram.
 - Each section is an `<h2>` named as above.
-- Open each pseudo code block with exactly `<pre class="pseudo">`, after its `CT-n`'s `<h3>` and before the next `<h3>` or `<h2>`. Unlike a diagram's source, its source writes `<` as `&lt;` and `&` as `&amp;`.
+- Open each pseudo code block with exactly `<pre class="pseudo">`, after its `CT-n`'s `<h3>` and before the next `<h3>` or `<h2>`.
 - `OP-n`, `CT-n`, and `PH-n` start their own `<h3>`; `SC-n` and `DC-n` start their own `<li>`. Each element carries its ID as `id`; cite another artifact's as `<a href="<path>#ID">`.
 - Before handoff, run the [render check](../../rules/diagrams.md#render-check) using the document's `<slug>`.
 

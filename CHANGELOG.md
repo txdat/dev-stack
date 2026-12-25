@@ -2,13 +2,15 @@
 
 All notable changes to the `dev` plugin are recorded here. Versions follow the plugin manifests.
 
-## [Unreleased]
+## [1.4.5] - 2026-12-25
 
 ### Changed
 
 - **`autopilot` splits the work itself and gives each plan-backed unit its own planner:** the main agent splits and routes the units and writes each `edit.md`. The planners design their units in parallel, and delivery starts once every unit is written or stopped. Before, one planner designed every unit. A planner returns a unit that was split wrongly, or that fits a direct edit, instead of writing it.
 - **`run-stack` keeps one planner per stack for its revisions,** under autopilot the one that designed the stack, instead of one per plan as since 1.2.3.
 - **A kept reviewer or planner stays after its context is compacted;** the main agent starts a fresh one only when the kept one can no longer continue.
+- **`explain` always writes an HTML page with the whole explanation:** it fills `explain/template.html`, which has a contents list, numbered steps, and phone and print layouts. The conversation gets only a short brief and the page's path. Before, the page was written only for three or more steps or on request, and held only the diagrams.
+- **`design-system` writes its document from a template:** `design-system/template.html` gives every architecture document the same light layout, with its header, sections, and IDs in place.
 
 ## [1.4.4] - 2026-12-24
 

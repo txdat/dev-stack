@@ -61,7 +61,7 @@ Where the plan comes from the message, enter a gated phase by asking the model t
 | Need | Skill |
 |---|---|
 | Gather facts about existing code | [explore](plugins/dev/skills/explore/SKILL.md) |
-| Explain how existing code works | [explain](plugins/dev/skills/explain/SKILL.md) |
+| Explain how existing code works, as an HTML page and a brief | [explain](plugins/dev/skills/explain/SKILL.md) |
 | Settle requirements and tradeoffs by interview before design, a bug fix, or a direct edit | [grill-me](plugins/dev/skills/grill-me/SKILL.md) |
 | Split work into units, route each to a direct edit or a stack of plans, and design it | [design-feature](plugins/dev/skills/design-feature/SKILL.md) |
 | Review a plan before approval | [review-feature](plugins/dev/skills/review-feature/SKILL.md) |
