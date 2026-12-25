@@ -36,7 +36,7 @@ The main agent keeps one reviewer for each of these and sends each next plan or 
 - one review-change target's rounds;
 - one change's project-instruction review rounds ([code-reviewer](../agents/code-reviewer.md)).
 
-The main agent starts a fresh reviewer, given the same inputs, where the harness has no message or resume tool, the reviewer's context is full, or another review is still running in it.
+The main agent starts a fresh reviewer, given the same inputs, where the harness has no message or resume tool, the reviewer can no longer continue, or another review is still running in it. A reviewer whose context was compacted stays.
 
 Round 1 covers the whole artifact, and so does a round whose prior findings are lost. Any other re-review is a delta review; it checks these and nothing else:
 

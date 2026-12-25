@@ -1,6 +1,6 @@
 ---
 name: run-stack
-description: "Deliver the units design-feature routed: a stack of plans, or one plan, in dependency order through review-feature, execute-feature, review-code, and create-pr; and a direct-edit unit's edit.md through its edit, review-change, and PR."
+description: "Deliver routed units of work: a stack of plans, or one plan, in dependency order through review-feature, execute-feature, review-code, and create-pr; and a direct-edit unit's edit.md through its edit, review-change, and PR."
 model: sonnet
 effort: medium
 ---

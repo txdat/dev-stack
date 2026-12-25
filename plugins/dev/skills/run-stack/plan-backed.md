@@ -15,9 +15,11 @@ Under `--auto-approve`:
 1. Run `dev-stack.js next <root>`.
 2. Start every runnable phase, each in its own subagent except create-pr, and carry out each `revise` and `merge-forward` `next` names as its item says:
    - **review-feature:** the stack's reviewer under [review.md](../../rules/review.md). Record its verdict with `dev-stack.js review <plan> ready|needs-changes`.
-   - **revise:** `next` names it after a needs-changes verdict, or on a plan back in `planning` with its ready review still holding, such as after a reopen. The plan's planner revises it under [design-feature.md — Revise](../design-feature/SKILL.md#5-revise-after-review):
-     - The main agent keeps one [planner](../../agents/planner.md), where installed, for each plan's revisions, and never reuses it for another plan. It also starts a fresh one for the same plan wherever [review.md — Rounds](../../rules/review.md#rounds) starts a fresh reviewer.
-     - Give it the plan's path, the review's or stop's findings, and the user's answers, labeled as the user's. Give each planner the main agent starts also the paths of the plans below the plan in the stack. If the findings are lost, run review-feature again to get them.
+   - **revise:** `next` names it after a needs-changes verdict, or on a plan back in `planning` with its ready review still holding, such as after a reopen. The stack's planner revises it under [design-feature.md — Revise](../design-feature/SKILL.md#5-revise-after-review):
+     - The main agent keeps one [planner](../../agents/planner.md), where installed, for every revision in the stack, and never reuses it for another stack. Under autopilot, it is the planner that designed the stack; otherwise the main agent starts one at the first revise.
+     - While the planner works on one plan, the next plan's revise waits for it.
+     - The main agent starts a fresh planner only when the harness has no message or resume tool, or the kept one can no longer continue. A planner whose context was compacted stays.
+     - Give it the plan's path, the review's or stop's findings, and the user's answers, labeled as the user's. Give a planner started here also the path of every plan in the stack. If the findings are lost, run review-feature again to get them.
      - Under `--auto-approve`, also give it the main agent's choices, labeled as autopilot's, and the statement that it decides for the user under [autopilot — Decisions](../autopilot/decisions.md).
      - Record a question the planner returns as the plan's stop under [plan-stops.md](../../rules/plan-stops.md).
      - For a reshape the planner returns, run its `renumber` or `drop`, resume the planner, then rerun `next`.

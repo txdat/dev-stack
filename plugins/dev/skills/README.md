@@ -22,11 +22,17 @@ flowchart TD
   MER -- "a reason holds, unsettled" --> STOP1
   MER -- "the user chose no change" --> NOCH([item ends with no change])
 
-  ISS --> DG
+  ISS --> SPL["autopilot's main agent: split into units, route each"]
+  SPL -- "plan-backed unit" --> PLN["one planner per unit: design-feature on it"] --> PL
+  SPL -- "direct-edit unit" --> ED
+  SPL -- "design-system document, or a shared-environment write" --> STOP2
+  PLN -- "wrong split" --> SPL
+  PLN -- "direct edit after all: edit points" --> ED
+  PLN -- "a question or route only the user settles, or a second wrong split" --> STOP2
 
-  subgraph DESIGN["design-feature: one run"]
+  subgraph DESIGN["design-feature: one run when the user drives; autopilot joins at the files"]
     DG["changes and needs, then units"] --> SP["split each unit into PRs"] --> RT{route each unit}
-    RT --> BR["the user answers the brief; under autopilot, the planner decides"]
+    RT --> BR["the user answers the brief"]
     BR -- "plan-backed unit" --> PL["a stack of plans"]
     BR -- "direct-edit unit" --> ED["one edit.md"]
   end
@@ -38,7 +44,7 @@ flowchart TD
   RUN -- "edit.md" --> WT
 
   subgraph PLAN["run-stack: plan-backed lane"]
-    RF[review-feature] -- "needs-changes" --> RV[revise] --> RF
+    RF["review-feature: one reviewer per stack"] -- "needs-changes" --> RV["revise: one planner per stack"] --> RF
     RF -- ready --> AA["approved by the user, or auto-approved under autopilot"] --> EF[execute-feature]
     EF --> RC[review-code]
     RC -- "needs-changes" --> RP[code repairs] --> RC
@@ -75,7 +81,7 @@ flowchart TD
   classDef io fill:#f1f5f9,stroke:#475569,color:#0f172a
   class IN,NOCH,WHO io
   class T1,T2,FB,MER,ISS,UFB triage
-  class DG,SP,RT,BR,PL,ED design
+  class DG,SP,RT,BR,PL,ED,SPL,PLN design
   class RV,AA,EF,RP plan
   class WT,EX,MCK,FIX,PUB direct
   class RF,RC,PRV,RCH review

@@ -132,5 +132,5 @@ When the user's answer sends the unit to plan-backed delivery, or splits it afte
 1. Move the `edit.md`, any regression patch, and any Measurement script to the task's temporary directory, so the old unit can no longer be delivered. Keep them until the new units' files exist.
 2. When the worktree exists, remove it under [worktree.md](../../rules/worktree.md). When it holds uncommitted changes, ask the user whether to commit or discard them first.
 3. When the branch still exists locally, rename it to `<branch>-direct` with `git branch -m`, so no new unit's branch reattaches it.
-4. Run [design-feature](../design-feature/SKILL.md) with the moved files and `<branch>` as a taken name. Give `plan-backed` as the user's route when the user chose it; for a split, give the finding and no route.
+4. Run [design-feature](../design-feature/SKILL.md) with the moved files and `<branch>` as a taken name. Give `plan-backed` as the user's route when the user chose it; for a split, give the finding and no route. Under autopilot, run autopilot's [Design](../autopilot/SKILL.md#2-design) on these inputs instead.
 5. Report the new units, any kept branch and any PR the direct edit opened.

@@ -18,6 +18,7 @@ Stop for the user when (other stops follow [Finish](SKILL.md#4-finish)):
 - no option meets the whole requirement;
 - a measurement at Base raises the question in [design-feature.md — Understand](../design-feature/SKILL.md#1-understand);
 - a reason holds under [design-principles.md — Question the request](../../rules/design-principles.md#question-the-request), which only the user settles; the stop asks the user as that section states;
+- a [wrong split](SKILL.md#write-the-units) is found for a unit a second time, or once its delivery has started;
 - [scope.md — Route](../../rules/scope.md#route) stops the unit for the user; a live operation that only remediates after the fix is a follow-up;
 - a bug does not reproduce, its mechanism stays unsupported, no fix option removes the root cause, or ongoing impact puts containment first; the stop asks the user for each evidence or access need fix-bug returned;
 - after compaction, [handoff — After compaction](../handoff/SKILL.md#after-compaction) asks whether a subagent is still on a job;

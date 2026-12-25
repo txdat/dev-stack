@@ -4,6 +4,12 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ## [Unreleased]
 
+### Changed
+
+- **`autopilot` splits the work itself and gives each plan-backed unit its own planner:** the main agent splits and routes the units and writes each `edit.md`. The planners design their units in parallel, and delivery starts once every unit is written or stopped. Before, one planner designed every unit. A planner returns a unit that was split wrongly, or that fits a direct edit, instead of writing it.
+- **`run-stack` keeps one planner per stack for its revisions,** under autopilot the one that designed the stack, instead of one per plan as since 1.2.3.
+- **A kept reviewer or planner stays after its context is compacted;** the main agent starts a fresh one only when the kept one can no longer continue.
+
 ## [1.4.4] - 2026-12-24
 
 ### Changed
