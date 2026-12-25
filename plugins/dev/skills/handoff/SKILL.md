@@ -42,7 +42,7 @@ Kind: checkpoint|handoff
 ## Current Plan
 | Unit | Route | File | State |
 |---|---|---|---|
-| <unit> | <plan-backed or direct edit> | <path> | <not started, in progress, delivered: <PR URLs>, or stopped: <reason>> |
+| <unit> | <plan-backed or direct edit> | <path> | <not written, not started, in progress, delivered: <PR URLs>, or stopped: <reason>> |
 ## Decisions
 - <question> — Choice: <chosen, by whom> | Why: <reason>
 ## Blockers

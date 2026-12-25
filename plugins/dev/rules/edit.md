@@ -1,6 +1,6 @@
 # Direct-Edit Units
 
-The `edit.md` of a unit that [scope.md — Route](scope.md#route) sends to a direct edit. design-feature writes it, and [run-stack](../skills/run-stack/SKILL.md) delivers it as one PR. A direct edit made without design-feature has none.
+The `edit.md` of a unit that [scope.md — Route](scope.md#route) sends to a direct edit. The agent running design-feature, or autopilot's main agent, writes it, and [run-stack](../skills/run-stack/SKILL.md) delivers it as one PR. A direct edit made without either has none.
 
 ## Location
 

@@ -11,9 +11,9 @@ Take one issue or requirement to draft PRs in one line: triage, create-issue, de
 
 Invoking it authorizes the issue it creates, pushes without force, draft PRs, and `auto-approved` plans; never set `Status: approved`, which is the user's.
 
-This session is the main agent. It triages, decides under [Decisions](decisions.md) every question the planner does not, and runs create-issue and run-stack itself, with every worktree, push, PR, and merge forward they need. Subagents commit and create or remove scratch worktrees only where their skill or step delegates it. `Status:` changes stay with the phase that owns them under [plan.md — Sequence](../../rules/plan.md#sequence).
+This session is the main agent. It triages, decides under [Decisions](decisions.md) every question the planner does not, and runs create-issue and run-stack itself, with every worktree, push, PR, and merge forward they need. It also splits the work into units and writes each direct-edit unit's `edit.md`. Subagents commit and create or remove scratch worktrees only where their skill or step delegates it. `Status:` changes stay with the phase that owns them under [plan.md — Sequence](../../rules/plan.md#sequence).
 
-fix-bug and design-feature each run in a fresh subagent built from its row in [Handoffs](#handoffs); [run-stack](../run-stack/SKILL.md) owns the subagents of its lanes.
+fix-bug runs in a fresh subagent for each bug, and design-feature in one planner for each plan-backed unit, each built from its row in [Handoffs](#handoffs); [run-stack](../run-stack/SKILL.md) owns the subagents of its lanes.
 
 ## Grill-me brief
 
@@ -22,8 +22,8 @@ When the user invokes autopilot after a [grill-me](../grill-me/SKILL.md) brief i
 - With no input, the brief's Goal, Scope, and Outcomes are the requirement.
 - With an issue, the brief adds to the issue's text and takes precedence where the two conflict.
 - A requirement text replaces the brief.
-- Triage and design-feature's Route decide by their own rules; the brief's Next step never decides them.
-- fix-bug's inspector returns the deferred questions its fix relies on; design-feature's planner decides its own.
+- Triage and [Split](#split) decide by their own rules; the brief's Next step never decides them.
+- fix-bug's inspector returns the deferred questions its fix relies on; each planner decides its unit's, and the main agent every other.
 - Pass the brief verbatim to each subagent whose row lists it.
 
 With no input and no brief, report it and start nothing.
@@ -35,12 +35,13 @@ Each prompt follows [delegation.md — Handoff](../../rules/delegation.md#handof
 | Step | Agent, job | Inputs | Delegated | Off-limits | Returns |
 |---|---|---|---|---|---|
 | fix-bug | [inspector](../../agents/inspector.md); fix-bug | report or issue, expected and actual behavior, where it was seen; the brief under [Grill-me brief](#grill-me-brief); that the main agent, not the inspector, decides for the user under [Decisions](decisions.md), so the inspector confirms nothing and returns each open question | fix-bug's scratch, the task's temporary directory, its report file | applying a fix, commits, refs, plan worktrees, shared-environment writes | whether it reproduced, mechanism support, the Proposal, regression patch path, each evidence or access need, each open question with its options, including each deferred brief question the fix relies on |
-| design-feature | [planner](../../agents/planner.md), Design; design-feature | every item's requirement and kind, `#N`, the brief under [Grill-me brief](#grill-me-brief), for each item with a Proposal, that Proposal, its chosen fix option, and patch path, the user's answers labeled as the user's, any branch names passed as taken, that it decides for the user under [Decisions](decisions.md) | plan files and `edit.md` files, with their regression patches and Measurement scripts, at the paths [plan.md — Artifact](../../rules/plan.md#artifact) and [edit.md](../../rules/edit.md) give; design-feature's measurement scratch | code, tests, Git mutations, any other worktree, `dev-stack.js` writes, `approved` or `auto-approved` | each unit with its changes, needs with reasons, route with its deciding condition, and root plan or `edit.md` path; each plan's Status and check results; each unit that stops for the user, with its reason; each decision it took with its options and follow-ups; any `renumber` or `drop` a reshape needs; each question Decisions stops on with options and a recommendation |
+| explore | general-purpose; explore | the items' requirements, the modules to read, and the questions [Split](#split) leaves open | nothing | any edit except the report file, Git mutations, deciding the split | each fact with its `file:line`, and each question it could not settle |
+| design-feature | [planner](../../agents/planner.md), Design; design-feature | one plan-backed unit: its changes, needs with reasons, route with its deciding condition, and reserved directory and branch names; the requirement and kind of each item it serves; each other unit's changes, as out of scope, and reserved names, as taken; `#N`; the brief under [Grill-me brief](#grill-me-brief); for each of its items with a Proposal, that Proposal, its chosen fix option, and patch path; the user's answers labeled as the user's; that it decides for the user under [Decisions](decisions.md) | the unit's plan files, with their regression patches and Measurement scripts, at the paths [plan.md — Artifact](../../rules/plan.md#artifact) gives; design-feature's measurement scratch | code, tests, Git mutations, any other worktree, other units' files, `dev-stack.js` writes, `approved` or `auto-approved` | the root plan's path; each plan's Status and check results; a wrong split or another route with what [design-feature — Split](../design-feature/SKILL.md#split) returns for it; each decision it took with its options and follow-ups; any `renumber` or `drop` a reshape needs; each question Decisions stops on with options and a recommendation |
 
 ## 1. Triage
 
 1. **Input.** Read an issue (`#N` or URL) with `gh issue view`; anything else is the requirement as written.
-2. **Items.** List each separately requested change as one item. design-feature, not triage, finds the units.
+2. **Items.** List each separately requested change as one item. [Split](#split), not triage, finds the units.
 3. **Kind.** An item's kind is `bug` when existing behavior departs from expected, documented, or earlier behavior; anything else is `non-bug`.
    - For an item that reads either way, check the docs, tests, and Git history for the expected behavior. When they establish it and current behavior departs from it, the item is a bug; otherwise, including when the evidence conflicts, it is a non-bug. The evidence, or its absence, is the kind's reason.
 4. **Bug.** Run fix-bug on each bug.
@@ -57,23 +58,47 @@ Each prompt follows [delegation.md — Handoff](../../rules/delegation.md#handof
 
 ## 2. Design
 
-Run design-feature once with every remaining item, so it sees the needs between them; bugs come first, then the rest in input order.
+The main agent splits the work, then each unit is written on its own.
 
-- When the planner returns a reshape, run its `renumber` or `drop` and resume it.
-- When it returns a unit that stops for the user, or a question [Decisions](decisions.md) stops on, record that stop and deliver the other units.
-- Keep the planner only until it returns every unit and finishes any reshape.
+### Split
 
-Then write a [checkpoint](../handoff/SKILL.md#checkpoint) that records what [Finish](#4-finish) lists for a stop.
+The main agent splits every remaining item at once into units and routes them under [design-feature — Split](../design-feature/SKILL.md#split), bugs first, then the rest in input order. It reads only the code that settles the changes, the needs between them, and the routes, and leaves a plan-backed unit's edit points, test files, and PRs to its planner:
+
+- When that reading spans more than one module, the main agent may delegate it under the explore row in [Handoffs](#handoffs). It decides the split itself from the facts returned.
+- When the reading leaves open which of rows 4 to 6 of the [Route](../../rules/scope.md#route) table holds, route the unit plan-backed.
+- When a row stops a unit for the user, record that stop and go on with the other units.
+
+Reserve for each unit a directory name under [artifact.md — Naming and language](../../rules/artifact.md#naming-and-language) and a new branch name under [worktree.md — Commands](../../rules/worktree.md#commands). A stack that needs more branches names each after the reserved one with a suffix.
+
+Then write a [checkpoint](../handoff/SKILL.md#checkpoint) that records each unit with its changes, needs, route, reserved names, state, and whether a wrong split already split it again.
+
+### Write the units
+
+- **Direct-edit unit:** the main agent writes its `edit.md` in this session under design-feature's [Understand](../design-feature/SKILL.md#1-understand), [Write each unit](../design-feature/SKILL.md#3-write-each-unit), and [Finish](../design-feature/SKILL.md#4-finish). It sends no brief and decides under [Decisions](decisions.md). Handle these as a wrong split below: a unit that row 5 routed and that turns out not to be contained, and any unit that needs another unit's change.
+- **Plan-backed unit:** start its planner under the design-feature row in [Handoffs](#handoffs), the planners of all units at once.
+
+Handle what each planner returns. Where the harness has no message or resume tool, a fresh planner takes each follow-up, with the unit's files and the earlier return:
+
+- **Reshape:** run its `renumber` or `drop` and resume the planner.
+- **Question [Decisions](decisions.md) stops on:** record it as the unit's stop and go on with the other units.
+- **Other route:** for a direct edit, write the `edit.md` from the returned edit points; for a row that stops for the user, record that stop. The planner's work ends.
+- **Wrong split:** unless [Decisions](decisions.md) stops the unit, wait until the planner of each unit the evidence names has returned, then run [Split](#split) again on those units:
+  1. For each unit that is gone or changed route, end its planner and remove its old files: each plan with `dev-stack.js drop`, or the `edit.md`. Move any regression patch or Measurement script a remaining unit needs to that unit's directory, and delete the rest.
+  2. Write each new or changed unit as above, sending a plan-backed unit's change to its planner where it has one.
+
+Keep each unit's planner for [plan-backed.md](../run-stack/plan-backed.md)'s revise step.
+
+Once every unit is written or stopped, write a [checkpoint](../handoff/SKILL.md#checkpoint) that records what [Finish](#4-finish) lists for a stop.
 
 ## 3. Deliver
 
 For each Base a plan-backed unit names, run `git fetch origin +refs/heads/<Base>:refs/remotes/origin/<Base>`. When it fails, stop those units under [Decisions](decisions.md): a draft PR needs Base on `origin`.
 
-Then run [run-stack](../run-stack/SKILL.md) `<root plan or edit.md> ... --auto-approve` with every unit that has a file and that this run has not stopped, in the order design-feature returned them. When none remains, go to [Finish](#4-finish) without running it.
+Then run [run-stack](../run-stack/SKILL.md) `<root plan or edit.md> ... --auto-approve` with every unit that has a file and that this run has not stopped, in [Split](#split)'s order. When none remains, go to [Finish](#4-finish) without running it.
 
 Autopilot also handles these cases on a plan-backed unit:
 
-- For a change in the third column of the [plan-changes.md](../../rules/plan-changes.md) table on an approved plan, pass the choice to [plan-backed.md](../run-stack/plan-backed.md)'s revise step for the unapproved plan above it. Without one, pass it to a fresh planner that writes a new plan ([plan-stacks.md — Reshape](../../rules/plan-stacks.md#reshape)). Then rerun run-stack on that root.
+- For a change in the third column of the [plan-changes.md](../../rules/plan-changes.md) table on an approved plan, pass the choice to [plan-backed.md](../run-stack/plan-backed.md)'s revise step for the unapproved plan above it. Without one, pass it to the stack's planner, which writes a new plan ([plan-stacks.md — Reshape](../../rules/plan-stacks.md#reshape)). Then rerun run-stack on that root.
 - When run-stack ends with a plan stopped under [plan-changes.md](../../rules/plan-changes.md), apply [Decisions](decisions.md), then handle the plan by its approval:
   - When the user approved it, stop for the user's `dev-stack.js reopen <plan>` under [Decisions](decisions.md).
   - When its approval is `auto-approved`, first run `node $DEV_LIB/bin/dev-stack.js auto-reopen <plan>`; if it refuses, record the stop under [plan-stops.md](../../rules/plan-stops.md) and stop for the user.
@@ -90,9 +115,10 @@ On a stop, write a [handoff](../handoff/SKILL.md) recording:
 - the input, any brief verbatim, the options, the issue's `#N`, and each item with its kind, `Triage` section, and any choice of no change;
 - for each item with a Proposal, that Proposal, its chosen fix option, and its patch's path, kept under [CORE.md — Temporary files](../../rules/CORE.md#temporary-files);
 - the step that stopped, the items that finished it, and any `Failed fixes: <n>/<limit>`;
-- each unit with its route, its root plan or `edit.md` path, and its state: delivered with its PRs, not started, in progress, or stopped with its reason;
+- each unit with its route, its root plan or `edit.md` path, and its state: not written, not started, in progress, delivered with its PRs, or stopped with its reason;
 - each decision taken for the user that no plan or `edit.md` records;
-- before a unit has a file, the planner's open questions on it with their options;
+- each unit already split again after a wrong split;
+- for a unit without a finished `edit.md` or stack, whether not written or stopped, its changes, needs, and reserved names, and any open questions on it with their options;
 - for a stopped direct-edit unit, what [direct-edit.md — Stop](../run-stack/direct-edit.md#stop) lists;
 - for a Merit stop, each reason with its evidence;
 - for a bug stop, each evidence or access need fix-bug returned.

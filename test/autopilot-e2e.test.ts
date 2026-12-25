@@ -190,7 +190,7 @@ const directEdit = async (dir: string, h: Harness): Promise<void> => {
     h.skill("autopilot", "issue #13 make the cache configurable"),
   );
   await writes(
-    "the planner writes the unit's edit.md",
+    "the main agent writes the unit's edit.md",
     h,
     edit,
     `# Configurable cache\nType: feature\nBase: main\nBranch: ${branch}\nIssue: #13\nRoute: contained\n## Requirement\nThe cache is configurable.\n`,

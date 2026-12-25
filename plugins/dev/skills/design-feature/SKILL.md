@@ -28,13 +28,20 @@ When an outcome is speed or resource use, measure it at Base before choosing a d
 2. Record it as [edit.md — Schema](../../rules/edit.md#schema)'s Measurement, or in a plan as an AC with the same command, Base value, and target, keeping any script beside the plan under [plan.md — Artifact](../../rules/plan.md#artifact).
 3. When it cannot run, does not show the cost the requirement names, or no design meets the target, ask the user with the evidence.
 
-Then frame the work as one graph:
+### Split
+
+Frame the work as one graph:
 
 1. **Changes.** List each change with its edit points: a file and symbol, or, for one it creates, its path confirmed absent. Name each code change's test files too.
 2. **Needs.** Record each need between two changes under [scope.md — Units](../../rules/scope.md#units), with its reason, such as "B calls the endpoint A adds".
 3. **Units.** Changes joined by a chain of needs form one unit.
 4. **PRs.** Split each unit under [plan-stacks.md — Split](../../rules/plan-stacks.md#split).
 5. **Route.** Route each unit under [scope.md — Route](../../rules/scope.md#route). A unit that stops for the user gets no file.
+
+When the task gives one unit that autopilot's main agent [split](../autopilot/SKILL.md#split), take its changes, needs, route, and reserved names as given. Find its edit points and test files, and split it into PRs. Return these cases with their evidence instead of writing a file:
+
+- **Wrong split:** the unit holds more than one unit, or needs a change of another unit.
+- **Other route:** row 1, 2, or 3 of the Route table decides the unit, or row 5 does and the user did not choose the route. For a direct edit, also return its edit points, its test files, and any Measurement taken.
 
 ## 2. Brief the user
 
