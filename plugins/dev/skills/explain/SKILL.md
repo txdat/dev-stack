@@ -13,8 +13,27 @@ Trace the mechanism from its trigger to its observable result: the entry point, 
 
 Take design reasons only from code, comments, tests, docs, or history, such as `git log -L` or `git blame`; list a design reason no source states as open, never infer it.
 
-When the question spans two or more mechanisms, walk through only the top-level flow, then list each mechanism under it with its entry point for a follow-up question.
+When the question spans two or more mechanisms, walk through only the top-level flow, then list each mechanism under it in the page's mechanisms table, with its entry point and a follow-up question.
 
-When the walk-through has three or more steps, or the user asks for a diagram, write `/tmp/<slug>.html` as a diagram page under [diagrams.md](../../rules/diagrams.md), with one `<h2>` per diagram, in the language of the answer. Its `<slug>` is `explain-<repo>-<mechanism>`, with the repository's directory name and the mechanism's name, each as lowercase words joined by hyphens. Use a `sequenceDiagram` for calls between components and a `flowchart` for branching, and label each node or participant with its file and symbol.
+## Page
 
-Return the answer in one paragraph, then the steps in order, each with its `file:line`, then invariants, design reasons, and gotchas, then the diagram page's path when one was written. Separate what the code shows from inference under [CODING.md — Changes and evidence](../../rules/CODING.md#changes-and-evidence), and list what stays open. Stop when the question is answered.
+Write the whole explanation to `/tmp/<slug>.html`, in the language of the answer. Its `<slug>` is `explain-<repo>-<mechanism>`, with the repository's directory name and the mechanism's name, each as lowercase words joined by hyphens.
+
+1. Copy [template.html](template.html) to that path, and keep its styles and layout.
+2. Set `<html lang>` to the page's language and replace each `{placeholder}`, repeating an element for each further item. Remove a field that has no value, such as the commit outside a Git repository.
+3. Write `<` as `&lt;` and `&` as `&amp;` in text and code outside a diagram.
+4. Give each step its `file:line`. Keep its code block only where the exact lines decide the behavior.
+5. Draw the flow under [diagrams.md](../../rules/diagrams.md), which also gives the Mermaid import's version, one `<figure>` per diagram: a `sequenceDiagram` for calls between components, a `flowchart` for branching. Label each node or participant with its file and symbol.
+6. Separate what the code shows from inference under [CODING.md — Changes and evidence](../../rules/CODING.md#changes-and-evidence), and put each inference and open claim in the last section.
+7. Remove each section that has no content, with its `nav` link. A mechanism with a single step has a flow section only when the user asks for a diagram. A page without diagrams has no `<script>`.
+
+## Brief
+
+Return only a brief in the conversation; the page holds the detail:
+
+- the answer, in at most three sentences;
+- up to five points the user needs most, such as a gotcha or an invariant, each with its `file:line`;
+- what stays open;
+- the page's path, and any diagram left unrendered.
+
+Stop when the question is answered.
