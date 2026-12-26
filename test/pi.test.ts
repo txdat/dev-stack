@@ -405,6 +405,27 @@ test("tool_call: the serial-test check and the record guard", async () => {
   );
 });
 
+test("tool_call: a leading @ is part of the path", async () => {
+  assert.equal(
+    await fire("tool_call", {
+      toolName: "read",
+      toolCallId: "at1",
+      input: { path: `@${PLUGIN}/skills/review-feature/SKILL.md` },
+    }),
+    undefined,
+    "a literal @ skill path is not this plugin's skill",
+  );
+  assert.equal(
+    await fire("tool_call", {
+      toolName: "write",
+      toolCallId: "at2",
+      input: { path: "@docs/plans/12_pi/log", content: "x" },
+    }),
+    undefined,
+    "a literal @ plan path is not under docs/plans",
+  );
+});
+
 test("tool_call: an edit to a CRLF or BOM plan is judged as the text Pi writes", async () => {
   for (const [dir, form] of [
     ["12_crlfonly", (t: string) => t.replaceAll("\n", "\r\n")],

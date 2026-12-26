@@ -278,10 +278,9 @@ export class PlanLib {
 
   /**
    * The absolute path of a plan of this repository, or undefined (dev-plan-lib.sh canonical_plan).
-   * A leading `@` is a file mention's mark, which a harness strips before its own calls
-   * (pi/dev.ts resolveToCwd): `@x/y/z` is `<cwd>/x/y/z`, as is the `at` path of a mention a gate
-   * found in text. Any other path resolves only written absolute or under `~`, so a listing's
-   * relative mention never captures a plan.
+   * A leading `@` is a file mention's mark, not part of the path: `@x/y/z` is `<cwd>/x/y/z`, as is
+   * the `at` path of a mention a gate found in text. Any other path resolves only written absolute
+   * or under `~`, so a listing's relative mention never captures a plan.
    */
   canonicalPlan(input: string, at = false): string | undefined {
     const mention = at || input.startsWith("@");

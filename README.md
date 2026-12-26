@@ -4,7 +4,7 @@
 
 ## Install
 
-Requires Node 24 or later on `PATH`. Build first: `npm install && npm run build`, which writes `dist/dev/` (Claude Code, Pi, DSH, OpenCode), `dist/dev-agy/` (Antigravity), and `dist/dev-codex/` (Codex). `npm run build:claude`, `npm run build:agy`, or `npm run build:codex` writes one of them.
+Requires Node 24 or later on `PATH`; the Pi adapter requires Pi 1.11 or later. Build first: `npm install && npm run build`, which writes `dist/dev/` (Claude Code, Pi, DSH, OpenCode), `dist/dev-agy/` (Antigravity), and `dist/dev-codex/` (Codex). `npm run build:claude`, `npm run build:agy`, or `npm run build:codex` writes one of them.
 
 | Harness | Install | Skills |
 | ------- | ------- | ------ |

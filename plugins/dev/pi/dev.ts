@@ -113,9 +113,12 @@ const delegationRule = (): string | { error: string } => {
 const check = (input: HookInput, cwd: string): GateResult | { error: string } =>
   checkCall(input, gateCtx(cwd));
 
-/** Mirror Pi's path resolution (`resolveToCwd`) for read, edit, and write, which it does not export. */
+/**
+ * Mirror Pi's `resolveToCwd`, which it does not export: the path as written, where Pi 1.11+ keeps a
+ * leading `@`. Pi's read and edit then try other spellings of a missing path, not modelled here.
+ */
 const resolveToCwd = (p: string, cwd: string): string => {
-  let f = p.startsWith("@") ? p.slice(1) : p;
+  let f = p;
   if (f === "~") f = HOME;
   else if (f.startsWith("~/")) f = path.join(HOME, f.slice(2));
   else if (f.startsWith("file://")) {
