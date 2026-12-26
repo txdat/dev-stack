@@ -2,6 +2,12 @@
 
 All notable changes to the `dev` plugin are recorded here. Versions follow the plugin manifests.
 
+## [Unreleased]
+
+### Fixed
+
+- **Pi 1.11+ path handling:** `read`, `edit`, and `write` tool paths keep a leading `@`, so the Pi adapter resolves the same path Pi does. The adapter now requires Pi 1.11 or later.
+
 ## [1.4.5] - 2026-12-25
 
 ### Changed
