@@ -4,6 +4,10 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ## [Unreleased]
 
+### Changed
+
+- **DSH delegation:** `rules/delegation-dsh.md` reads each role's model from its `$PI_*_MODEL` env var, else `$PI_DEFAULT_MODEL`, else the session's route, converts a `#<level>` or `:<level>` suffix to `reasoning_effort`, and uses a route only where `list_subagent_models` lists it. The worker template drops the nonexistent `cwd` argument, starts independent delegations together, and states completion and `wait_agent` waiting.
+
 ### Fixed
 
 - **Pi 1.11+ path handling:** `read`, `edit`, and `write` tool paths keep a leading `@`, so the Pi adapter resolves the same path Pi does. The adapter now requires Pi 1.11 or later.

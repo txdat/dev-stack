@@ -1,8 +1,8 @@
 ---
 name: autopilot
 description: "Drive an issue, a requirement, or this session's grill-me brief, auto-approving its plans, through triage, fix-bug for a bug, create-issue, design-feature, and run-stack to draft PRs, stopping where a decision needs the user."
-model: sonnet
-effort: high
+model: opus
+effort: medium
 ---
 
 # /autopilot — Requirement to Draft PRs
