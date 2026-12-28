@@ -30,6 +30,7 @@ const LEVEL_OPTION = "effort";
 export const startServer = ({ query, input, output, exit }: ServerOptions) => {
   let session: Session | undefined;
   let sessionId = "";
+  let ready = false;
   let silent = false;
   const write = (message: object) => {
     if (!silent) output.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
@@ -48,9 +49,11 @@ export const startServer = ({ query, input, output, exit }: ServerOptions) => {
       died: (cause) => exit(1, cause),
     });
     await session.open("resume" in start);
+    ready = true;
   };
+  // A session whose opening failed keeps its claim, but would never answer a prompt.
   const opened = (): Session => {
-    if (!session) throw new RpcError(-32600, "No session is open");
+    if (!session || !ready) throw new RpcError(-32600, "No session is open");
     return session;
   };
 
