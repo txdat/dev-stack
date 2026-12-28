@@ -11,7 +11,7 @@ import { rpc, textPrompt, until } from "../rpc.ts";
 import { fakeApi, type Reply, type Request } from "./fake-api.ts";
 
 export const PACKAGE = join(import.meta.dirname, "../..");
-export const BRIDGE = join(PACKAGE, "src/claude-acp.ts");
+const BRIDGE = join(PACKAGE, "src/claude-acp.ts");
 
 const piSwarm = process.env["PI_SWARM_DIR"];
 if (!piSwarm) throw new Error("set PI_SWARM_DIR to a pi-swarm 0.5.2 checkout");

@@ -263,7 +263,8 @@ test("another session's message starts no turn in a worker", async (t) => {
   });
   const notice = await until(
     "the delivery notice",
-    () => peer.requests.find((r) => r.all.includes("[Cross-session delivery notice]")),
+    // A tool description names the notice too, so match the notice's own opening.
+    () => peer.requests.find((r) => r.all.includes("[Cross-session delivery notice] Your message")),
     30_000,
   );
   assert.match(notice.all, /was refused/);

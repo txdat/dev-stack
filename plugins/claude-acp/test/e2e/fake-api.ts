@@ -109,7 +109,9 @@ export const fakeApi = async (
         model: body.model,
         effort: body.output_config?.effort,
         all: JSON.stringify(messages),
-        last: JSON.stringify(messages.slice(messages.findLastIndex((m) => m.role !== "user") + 1)),
+        last: JSON.stringify(
+          messages.slice(messages.findLastIndex((m) => m.role === "assistant") + 1),
+        ),
       };
       (agent ? requests : others).push(request);
       let reply = agent ? script(request) : undefined;

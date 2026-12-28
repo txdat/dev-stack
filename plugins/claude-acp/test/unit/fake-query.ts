@@ -71,10 +71,11 @@ const fakeQuery = () => {
       wake();
     },
   };
-  const query = (args: { prompt: AsyncIterable<unknown>; options: Options }) => {
+  const query = (args: { prompt: string | AsyncIterable<unknown>; options?: Options }) => {
     fake.options = args.options;
     void (async () => {
-      for await (const message of args.prompt) fake.sent.push(message as Sent);
+      for await (const message of args.prompt as AsyncIterable<unknown>)
+        fake.sent.push(message as Sent);
     })();
     const stream = (async function* () {
       for (;;) {
