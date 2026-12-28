@@ -122,11 +122,11 @@ export const result = (uuid: string, fields: object = {}) => ({
 });
 
 /** A bridge on a fake query, with the client that drives it. */
-export const bridge = () => {
+export const bridge = (pluginDirs: readonly string[] = []) => {
   const { fake, query } = fakeQuery();
   const input = new PassThrough();
   const output = new PassThrough();
-  startServer({ query, input, output, exit: () => {} });
+  startServer({ query, input, output, exit: () => {}, pluginDirs });
   const client = rpc(input, output);
   const open = async () => {
     const answer = await client.request("session/new", { cwd: "/w", mcpServers: [] });

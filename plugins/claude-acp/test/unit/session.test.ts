@@ -314,3 +314,17 @@ test("a prompt that holds a Unicode line separator reaches the session whole", a
   fake.emit(result(fake.sent[0]?.uuid ?? ""));
   assert.equal((await request.answer).result?.["stopReason"], "end_turn");
 });
+
+test("new and resumed sessions load every plugin directory in order", async () => {
+  const plugins = [
+    { type: "local", path: "/p1" },
+    { type: "local", path: "/p2" },
+  ];
+  const created = bridge(["/p1", "/p2"]);
+  await created.open();
+  assert.deepEqual(created.fake.options?.plugins, plugins);
+
+  const resumed = bridge(["/p1", "/p2"]);
+  await resumed.client.request("session/resume", { sessionId: "earlier", cwd: "/w" });
+  assert.deepEqual(resumed.fake.options?.plugins, plugins);
+});
