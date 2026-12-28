@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="icon.svg" width="128" height="128" alt="dev-stack icon: a stack of cards with a terminal prompt on the front card">
+  <img src="icon.svg" width="180" height="180" alt="dev-stack icon: a stack of three layers with a terminal prompt on the top layer">
 </p>
 
-# dev-stack
+<h1 align="center">dev-stack</h1>
 
 `dev` is a plugin that gives coding agents a plan-backed development workflow, from a request to PRs. It runs on Claude Code, Pi, DeepSeek Harness (DSH), OpenCode, Antigravity (`agy`), and Codex.
 

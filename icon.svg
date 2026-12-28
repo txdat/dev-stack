@@ -1,6 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512" fill="none" role="img" aria-label="dev-stack">
-  <path fill="#7DB4FF" d="M20 4h24a6 6 0 0 1 6 6H14a6 6 0 0 1 6-6Z"/>
-  <path fill="#4A8CFA" d="M15 13h34a7 7 0 0 1 7 7H8a7 7 0 0 1 7-7Z"/>
-  <rect fill="#2158E0" x="2" y="23" width="60" height="38" rx="8"/>
-  <path stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="m15 33 9 9-9 9M33 51h15"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="256" height="256" role="img" aria-label="dev-stack">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="76" y1="84" x2="436" y2="280" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <linearGradient id="layer" x1="76" y1="222" x2="436" y2="428" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#CBD5E1"/>
+      <stop offset="100%" stop-color="#64748B"/>
+    </linearGradient>
+    <path id="band" d="M76 0 256 98 436 0V36L256 134 76 36Z"/>
+  </defs>
+
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="url(#bg)" stroke="#334155" stroke-width="6"/>
+
+  <!-- Subtle frame joining the layers -->
+  <path d="M76 182V290M436 182V290M256 280V388" fill="none" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="3"/>
+
+  <!-- Lower layers (muted) -->
+  <g fill="url(#layer)" stroke="url(#layer)" stroke-width="8" stroke-linejoin="round">
+    <use href="#band" transform="translate(0, 222)"/>
+    <use href="#band" transform="translate(0, 294)" opacity="0.6"/>
+  </g>
+
+  <!-- Top layer (accent) with a prompt -->
+  <path d="M256 84 436 182 256 280 76 182Z" fill="url(#accent)" stroke="url(#accent)" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M192 144 238 182 192 220M260 220H320" fill="none" stroke="#0F172A" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
