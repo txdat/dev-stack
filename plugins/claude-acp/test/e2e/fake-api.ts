@@ -14,6 +14,8 @@ export interface Reply {
   blocks?: Block[];
   /** Milliseconds between text deltas. */
   slow?: number;
+  /** Milliseconds before the reply. */
+  delay?: number;
   status?: number;
   headers?: Record<string, string>;
   json?: object;
@@ -119,6 +121,7 @@ export const fakeApi = async (
       if (body.max_tokens === 1 && body.model === "claude-nope")
         reply = failure(404, "not_found_error", "model: claude-nope");
       reply ??= text(agent ? "ok" : '{"title":"t"}');
+      if (reply.delay) await sleep(reply.delay);
       if (reply.status !== undefined) {
         res.writeHead(reply.status, { "content-type": "application/json", ...reply.headers });
         res.end(JSON.stringify(reply.json));

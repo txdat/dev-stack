@@ -140,5 +140,13 @@ export const bridge = () => {
     return { ...request, uuid: message.uuid, message };
   };
   const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
-  return { fake, client, open, prompt, settle };
+  /** Sends a prompt without waiting for the SDK to get it, as the bridge may refuse it. */
+  const add = async (text: string) => {
+    const request = client.send("session/prompt", textPrompt(text));
+    await settle();
+    return request;
+  };
+  /** The answer to a request, if the bridge has written it. */
+  const answerTo = (id: number) => client.received.find((m) => m.id === id);
+  return { fake, client, open, prompt, add, answerTo, settle };
 };

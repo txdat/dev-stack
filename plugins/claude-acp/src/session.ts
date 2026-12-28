@@ -28,6 +28,8 @@ import {
 const INTERRUPT_MS = 25;
 /** How long the CLI's last stderr may take to arrive after it exits. */
 const STDERR_DRAIN_MS = 100;
+/** A `result` lists the oldest 64 prompts of its turn, so a later one would never be answered. */
+const LISTED_MAX = 64;
 
 interface SessionHooks {
   update(update: object): void;
@@ -76,7 +78,13 @@ export class Session {
   #opened = false;
   #closed = false;
   #dead = false;
+  /** The newest prompt, the only one not yet answered. */
   #open: OpenPrompt | undefined;
+  /**
+   * The sent prompts that no `result` has listed. A count since the last `result` would miss
+   * those that it left out.
+   */
+  readonly #unlisted = new Set<string>();
   #selection: Selection = { model: "default", levels: [], level: undefined };
   #baseline: Totals = noTokens;
   #turnError: SDKAssistantMessageError | undefined;
@@ -145,10 +153,18 @@ export class Session {
   }
 
   prompt(text: readonly string[]): Promise<object> {
-    if (this.#open) throw new RpcError(-32600, "A prompt is already running in this session");
+    const earlier = this.#open;
+    // A cancelled prompt must be answered `cancelled`, so it cannot be handed over.
+    if (earlier?.cancelling) throw new RpcError(-32600, "The running prompt is being cancelled");
+    if (this.#unlisted.size >= LISTED_MAX)
+      throw new RpcError(-32600, "Too many prompts are waiting in this turn");
     const uuid = randomUUID();
+    this.#unlisted.add(uuid);
     return new Promise((resolve, reject) => {
       this.#open = { uuid, cancelling: undefined, resolve, reject };
+      // The message joins the running turn, whose `result` reports the usage of both, so this
+      // answer has none and the last one carries the whole increase.
+      earlier?.resolve({ stopReason: "end_turn" });
       this.#inbox.push({
         type: "user",
         uuid,
@@ -243,6 +259,8 @@ export class Session {
     } else if (message.type === "result") {
       this.#onResult(message);
     } else if (message.type === "assistant" || message.type === "user") {
+      // Output is forwarded during a cancel too: the CLI can start the added prompts' turn
+      // before an interrupt reaches it, and a tool call in that turn has really run.
       if (message.type === "assistant" && message.parent_tool_use_id === null && message.error)
         this.#turnError = message.error;
       for (const update of updatesOf(message)) this.#hooks.update(update);
@@ -252,9 +270,15 @@ export class Session {
   #onResult(result: SDKResultMessage): void {
     const error = this.#turnError;
     this.#turnError = undefined;
+    const listed = result.user_message_uuids ?? [];
+    for (const uuid of listed) this.#unlisted.delete(uuid);
+    if (!result.is_error) this.#rejection = undefined;
     const open = this.#open;
-    if (!open || !result.user_message_uuids?.includes(open.uuid) || this.#dead) return;
+    // Only a `result` that lists the open prompt settles it. A failure of answered prompts alone
+    // is not its own: the CLI still runs it as another turn. A cancel goes on until then too.
+    if (!open || !listed.includes(open.uuid) || this.#dead) return;
     this.#open = undefined;
+    this.#unlisted.clear();
     const answer = (stopReason: string) => {
       const totals = totalsOf(result.modelUsage);
       const usage = usageSince(totals, this.#baseline);
@@ -269,7 +293,6 @@ export class Session {
       // Its tokens stay unreported until the next answer that carries usage.
       open.reject(new RpcError(-32603, failureMessage(result, error, this.#rejection)));
     } else {
-      this.#rejection = undefined;
       answer("end_turn");
     }
   }
