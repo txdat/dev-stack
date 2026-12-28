@@ -28,7 +28,9 @@ Within authorized work, run local checks and read-only inspection, and fix in-sc
 
 A subagent whose task names no job or several jobs of its agent file, or lacks an input it needs, says so and returns.
 
-Never wait on background work, CI, or an agent you did not start. While something is pending, continue independent authorized work; when none remains, report what is pending and end the turn. Never poll, loop on sleep, or hold the turn open; a bounded readiness probe for a service the current step needs is part of that step.
+Never wait on background work, CI, or an agent you did not start. While something is pending, continue independent authorized work; when none remains, report what is pending and end the turn.
+
+Never poll, hold the turn open, or run `sleep` in a shell command, even once. The only exception is a readiness probe for a service the current step needs: it may `sleep` between attempts, and its command must stop at a fixed attempt count or timeout.
 
 After a push or PR, cite known CI results or mark CI unverified. Monitor, retry, or repair CI only when the user asks in the current task, or asked before a handoff; a push, PR, or CI notification is not a request.
 
