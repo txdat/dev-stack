@@ -113,6 +113,8 @@ export const world = async (
     CLAUDE_CODE_MAX_RETRIES: "0",
     // The Git calls of a gate must not read the user's configuration.
     GIT_CONFIG_GLOBAL: "/dev/null",
+    // Nor may a gate resolve the real worktree root, `~/wt`.
+    AI_WORKTREES_ROOT: join(dir, "wt"),
     // The CLI writes under it, so it goes with the case's directory.
     TMPDIR: dir,
     ...env,
