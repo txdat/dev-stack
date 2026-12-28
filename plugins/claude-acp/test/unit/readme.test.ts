@@ -9,7 +9,15 @@ test("the README gives every step to run a worker, and its limits", () => {
   assert.ok(existsSync(README), "README.md");
   const readme = readFileSync(README, "utf8");
   const lines = readme.split("\n");
-  for (const line of ["npm ci", "npm run build"]) assert.ok(lines.includes(line), line);
+  assert.ok(lines.includes("npm run build"), "npm run build");
+  assert.ok(
+    lines.some(
+      (line, at) => line === "npm ci --ignore-scripts" && lines[at + 1] === "npm run build:claude",
+    ),
+    "the plugin's build directly after its install",
+  );
+  // Without the flag, the root's install script changes the reader's harness plugins.
+  assert.doesNotMatch(readme, /npm (ci|install)(?! --ignore-scripts)/);
   const steps = [
     "npm ci --ignore-scripts",
     "npm run build:claude",
@@ -38,6 +46,7 @@ test("the README gives every step to run a worker, and its limits", () => {
     "workerThinkingLevel",
     "long text reply",
     "SIGKILL",
+    "crash of the CLI",
     "nohup",
     "failed turn",
   ];
