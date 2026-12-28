@@ -118,4 +118,4 @@ scripts/
 test/                 node --test suites
 ```
 
-[AGENTS.md](AGENTS.md) owns the conventions and the `npm run` commands; `npm run check` runs them all except those of `plugins/claude-acp/`.
+[AGENTS.md](AGENTS.md) owns the conventions and the `npm run` commands.

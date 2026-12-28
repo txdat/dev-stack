@@ -111,7 +111,7 @@ All code is TypeScript; Node 24 runs the CLIs, the gate, the build, and the test
 
 Code must have the thinnest footprint and the fastest tool call:
 
-- **Thinnest footprint:** no runtime dependency, dead code, unused export, option nothing reads, pass-through wrapper, or second implementation of one concept. `plugins/claude-acp/` is excepted from the no-runtime-dependency rule: its only one is the Claude Agent SDK, listed in that package's own `package.json`.
+- **Thinnest footprint:** no runtime dependency, dead code, unused export, option nothing reads, pass-through wrapper, or second implementation of one concept. `plugins/claude-acp/` may have one runtime dependency, the Claude Agent SDK.
 - **Fastest tool call:** an adapter passes each tool call it can rule out from the tool name and arguments before it starts a process or reads a file.
 
 `npm run build:claude` (`scripts/build.ts`) compiles `plugins/dev/` to JavaScript in `dist/dev/` and copies its rules, skills, agents, and manifests beside it. `npm run build:agy` (`scripts/build-agy.ts`) builds `dist/dev-agy/` for Antigravity, and `npm run build:codex` (`scripts/build-codex.ts`) builds `dist/dev-codex/` for Codex. `npm run build` runs all three.
@@ -152,7 +152,7 @@ npm run check:codex-agents   # Codex agent links in $CODEX_HOME/agents (default 
 node --test --test-isolation=none test/<file>.test.ts   # one test file
 ```
 
-`plugins/claude-acp/` is a package of its own, for Linux only. `npm run check` runs none of the commands below; its lint step covers the directory.
+`plugins/claude-acp/` is a package of its own, for Linux only. `npm run check` runs none of the commands below, though its lint step covers the directory.
 
 ```
 cd plugins/claude-acp
@@ -160,5 +160,6 @@ npm ci --ignore-scripts   # the package's dependencies, from its package-lock.js
 npm run build             # compile src/ into dist/
 npm run typecheck         # tsc 7 over src/ and test/
 npm test                  # unit tests, on a fake query
+# PI_SWARM_DIR: absolute path of a pi-swarm 0.5.2 checkout, after `npm run devtools` in it
 PI_SWARM_DIR=<pi-swarm 0.5.2 checkout> npm run test:e2e   # the bundled CLI, a fake API, and pi-swarm
 ```
