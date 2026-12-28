@@ -21,7 +21,7 @@ A key set only in a Claude Code settings file does not apply.
 
 ## Install and build
 
-The bridge, from the repository root. The install takes about 380 MB, mostly the bundled CLI.
+The bridge, from the repository root. The install takes several hundred MB, mostly the bundled CLI.
 
 ```sh
 cd plugins/claude-acp
@@ -29,10 +29,10 @@ npm ci --ignore-scripts
 npm run build
 ```
 
-The `dev` plugin, from the repository root:
+The `dev` plugin, from the repository root. Keep `--ignore-scripts`: it skips the root's `install` script, which installs the plugin into your agent CLIs and needs the build first.
 
 ```sh
-npm ci
+npm ci --ignore-scripts
 npm run build:claude
 ```
 
@@ -73,7 +73,7 @@ npm test
 
 The end-to-end tests also need:
 
-- `npm ci` in the repository root, since they build the `dev` plugin.
+- `npm ci --ignore-scripts` in the repository root, since they build the `dev` plugin.
 - `PI_SWARM_DIR`, the absolute path of a pi-swarm 0.5.2 checkout, after `npm run devtools` in it.
 
 ```sh
