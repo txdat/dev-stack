@@ -37,7 +37,7 @@ export const alive = (pid: number): boolean => {
     return false;
   }
 };
-export const argvOf = (pid: number): string[] => {
+const argvOf = (pid: number): string[] => {
   try {
     return readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0").filter(Boolean);
   } catch {
@@ -64,10 +64,9 @@ export const signal = (pid: number, name: NodeJS.Signals = "SIGKILL") => {
   }
 };
 
-export interface World {
+interface World {
   dir: string;
   cwd: string;
-  config: string;
   api: Awaited<ReturnType<typeof fakeApi>>;
   /** Runs before the directory goes, latest first; `t.after` runs its hooks earliest first. */
   defer(cleanup: () => unknown): void;
@@ -109,7 +108,7 @@ export const world = async (
     api.close();
     rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
   });
-  return { dir, cwd, config, api, defer: (cleanup) => void cleanups.push(cleanup) };
+  return { dir, cwd, api, defer: (cleanup) => void cleanups.push(cleanup) };
 };
 
 /** The bridge as a child process, with a raw JSON-RPC client on it. */
@@ -173,7 +172,6 @@ export const swarm = async (w: World) => {
   const { SwarmSession } = await import(join(PI_SWARM, "src/extension/session.ts"));
   const agentDir = join(w.dir, "agent");
   mkdirSync(agentDir);
-  const usage: unknown[] = [];
   const session = await SwarmSession.open({
     agentDir,
     cwd: w.cwd,
@@ -184,7 +182,7 @@ export const swarm = async (w: World) => {
     coordinatorModel: "faux/faux-1",
     setCoordinatorModel: async () => true,
     shutdownTimeoutMs: 2000,
-    recordUsage: (record: unknown) => usage.push(record),
+    recordUsage: () => {},
     notify: () => {},
     wakeCoordinator: () => {},
     acpAgents: { claude: { command: [process.execPath, BRIDGE], thinkingConfigId: "effort" } },
@@ -208,7 +206,6 @@ export const swarm = async (w: World) => {
     state,
     posts,
     bridges,
-    usage,
     post: (value: string) => actions.post("coordinator", value) as Promise<unknown>,
   };
 };

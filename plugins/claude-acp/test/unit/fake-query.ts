@@ -41,7 +41,7 @@ export const modelRow = (
     ...(levels === undefined ? {} : { supportsEffort: true, supportedEffortLevels: levels }),
   }) as ModelInfo;
 
-export interface Fake {
+interface Fake {
   options: Options | undefined;
   sent: Sent[];
   /** The control calls in order, such as `setModel` with its argument. */
@@ -126,7 +126,7 @@ export const bridge = () => {
   const { fake, query } = fakeQuery();
   const input = new PassThrough();
   const output = new PassThrough();
-  const server = startServer({ query, input, output, exit: () => {} });
+  startServer({ query, input, output, exit: () => {} });
   const client = rpc(input, output);
   const open = async () => {
     const answer = await client.request("session/new", { cwd: "/w", mcpServers: [] });
@@ -140,5 +140,5 @@ export const bridge = () => {
     return { ...request, uuid: message.uuid, message };
   };
   const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
-  return { server, fake, client, open, prompt, settle };
+  return { fake, client, open, prompt, settle };
 };

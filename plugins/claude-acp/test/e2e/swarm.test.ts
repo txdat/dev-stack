@@ -78,7 +78,7 @@ test("pi-swarm stops or keeps a failed worker by its error, and both recover", a
   });
   const s = await swarm(w);
   for (const [name, marker, state, error] of [
-    ["credit", "MARK-CREDIT", "stopped", "credit balance"],
+    ["credit", "MARK-CREDIT", "stopped", "Credit balance"],
     ["server", "MARK-SERVER", "waiting", "Internal server error"],
   ] as const) {
     await s.add(name, "claude#sonnet", marker);

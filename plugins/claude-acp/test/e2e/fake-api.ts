@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { createServer, type ServerResponse } from "node:http";
 
-export interface Block {
+interface Block {
   type: "text" | "tool_use";
   text?: string;
   name?: string;

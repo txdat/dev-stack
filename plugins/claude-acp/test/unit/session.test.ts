@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { textPrompt } from "../rpc.ts";
 import { bridge, result } from "./fake-query.ts";
 
 const DROPPED = [
@@ -120,4 +121,19 @@ test("a cancel repeats its interrupt until the open prompt's own result", async 
   client.notify("session/cancel", {});
   await new Promise((resolve) => setTimeout(resolve, 60));
   assert.equal(fake.interrupts, sentInterrupts);
+});
+
+test("a prompt that holds a Unicode line separator reaches the session whole", async () => {
+  const { fake, open, client, settle } = bridge();
+  await open();
+  // JSON.stringify leaves both characters raw, so only a newline may end a message.
+  const value = "one\u2028two\u2029three";
+  const request = client.send("session/prompt", textPrompt(value));
+  await settle();
+  assert.deepEqual(
+    fake.sent.map((sent) => sent.message.content[0]?.text),
+    [value],
+  );
+  fake.emit(result(fake.sent[0]?.uuid ?? ""));
+  assert.equal((await request.answer).result?.["stopReason"], "end_turn");
 });

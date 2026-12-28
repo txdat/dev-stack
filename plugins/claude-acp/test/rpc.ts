@@ -2,7 +2,7 @@
 
 import type { Readable, Writable } from "node:stream";
 
-export interface Message {
+interface Message {
   id?: number;
   method?: string;
   params?: Record<string, unknown>;
@@ -10,7 +10,7 @@ export interface Message {
   error?: { code: number; message: string };
 }
 
-export interface Rpc {
+interface Rpc {
   /** Every line the bridge wrote, parsed. */
   received: Message[];
   /** Sends a request and returns its ID with the answer, which rejects when the bridge closes. */
