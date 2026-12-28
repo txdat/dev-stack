@@ -1,0 +1,6 @@
+{
+  // The package's sources and both test layers; its dependencies are its own.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["src", "test"]
+}
