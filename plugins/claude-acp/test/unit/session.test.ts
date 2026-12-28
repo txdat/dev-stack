@@ -215,6 +215,21 @@ test("a prompt that no result could list is refused and the open one goes on", a
   );
 });
 
+test("a result that lists the open prompt leaves no prompt waiting", async () => {
+  const { fake, client, open, prompt, add, answerTo } = bridge();
+  await open();
+  await prompt("A");
+  for (let i = 1; i < 63; i++) client.send("session/prompt", textPrompt(`P${i}`));
+  const last = await add("P63");
+  fake.emit(result(fake.sent.at(-1)?.uuid ?? ""));
+  assert.equal((await last.answer).result?.["stopReason"], "end_turn");
+  // 63 earlier prompts were not listed; counting them would refuse the second of these.
+  await add("R");
+  const next = await add("S");
+  assert.equal(answerTo(next.id), undefined);
+  assert.equal(fake.sent.length, 66);
+});
+
 test("a prompt while a cancel runs is refused and the cancel still ends", async () => {
   const { fake, open, prompt, add, answerTo, client } = bridge();
   await open();
