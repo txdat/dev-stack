@@ -1,7 +1,6 @@
 // The Agent Client Protocol over newline-delimited JSON-RPC.
 
 import { randomUUID } from "node:crypto";
-import { createInterface } from "node:readline";
 import type { Readable, Writable } from "node:stream";
 import type { query } from "@anthropic-ai/claude-agent-sdk";
 import { messageOf, RpcError } from "./errors.ts";
@@ -119,6 +118,21 @@ export const startServer = ({ query, input, output, exit }: ServerOptions) => {
     session?.close();
     exit(0);
   };
-  createInterface({ input }).on("line", answer).on("close", close);
+  // Only "\n" ends a message: JSON.stringify leaves U+2028 and U+2029 raw, and readline would split
+  // on them too, so a prompt that holds one would never be answered.
+  let parts: string[] = [];
+  input.setEncoding("utf8");
+  input.on("data", (chunk: string) => {
+    const [head = "", ...lines] = chunk.split("\n");
+    parts.push(head);
+    for (const line of lines) {
+      void answer(parts.join(""));
+      parts = [line];
+    }
+  });
+  input.on("end", () => {
+    void answer(parts.join(""));
+    close();
+  });
   return { close };
 };

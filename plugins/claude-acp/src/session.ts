@@ -126,6 +126,8 @@ export class Session {
     const { models } = await this.#q.initializationResult();
     this.#selection.levels = levelsOf(models, this.#selection.model);
     if (resume) {
+      // The CLI saves its usage totals and a resumed session's modelUsage starts from them, so the
+      // baseline must too, or the first answer would count earlier tokens again.
       const usage = await this.#q.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({
         skipBehaviors: true,
       });
@@ -260,6 +262,7 @@ export class Session {
       open.resolve({ stopReason, usage });
     };
     if (open.cancelling) {
+      // The interrupts stop before the answer is written, so none reaches the next prompt.
       clearInterval(open.cancelling);
       answer("cancelled");
     } else if (result.is_error) {
