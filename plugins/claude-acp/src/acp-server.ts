@@ -10,6 +10,8 @@ interface ServerOptions {
   query: typeof query;
   input: Readable;
   output: Writable;
+  /** The plugin directories that the session loads. */
+  pluginDirs: readonly string[];
   /** Ends the process, writing `cause` to stderr first. */
   exit(code: number, cause?: string): void;
 }
@@ -26,7 +28,7 @@ interface Params {
 /** The option that pi-swarm's profile names for the thinking level. */
 const LEVEL_OPTION = "effort";
 
-export const startServer = ({ query, input, output, exit }: ServerOptions) => {
+export const startServer = ({ query, input, output, pluginDirs, exit }: ServerOptions) => {
   let session: Session | undefined;
   let sessionId = "";
   let ready = false;
@@ -40,7 +42,7 @@ export const startServer = ({ query, input, output, exit }: ServerOptions) => {
   const openSession = async (cwd: string, id: string, start: Start) => {
     if (session) throw new RpcError(-32600, "This process already has its session");
     sessionId = id;
-    session = new Session(query, cwd, start, {
+    session = new Session(query, cwd, pluginDirs, start, {
       update: (update) => write({ method: "session/update", params: { sessionId, update } }),
       dying: () => {
         silent = true;
