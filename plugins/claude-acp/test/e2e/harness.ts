@@ -96,12 +96,16 @@ export const world = async (
     ...(subscription ? { CLAUDE_CODE_OAUTH_TOKEN: "dummy" } : { ANTHROPIC_API_KEY: "dummy" }),
     CLAUDE_CONFIG_DIR: config,
     CLAUDE_CODE_MAX_RETRIES: "0",
+    // The CLI writes under it, so it goes with the case's directory.
+    TMPDIR: dir,
     ...env,
   });
   const cleanups: (() => unknown)[] = [];
   t.after(async () => {
     for (const cleanup of cleanups.reverse()) await cleanup();
-    process.env = saved;
+    // Assigning a new object to process.env would leave the real environment as it is.
+    for (const name of Object.keys(process.env)) if (!(name in saved)) delete process.env[name];
+    Object.assign(process.env, saved);
     api.close();
     rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
   });

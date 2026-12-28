@@ -156,6 +156,14 @@ test("a closed session resumes with its context, and an unknown one fails", asyn
     }),
     /No conversation found/,
   );
+  // The failed session serves nothing, so a prompt is refused instead of left open.
+  const refused = await Promise.race([
+    third.prompt("lost"),
+    new Promise<never>((_, reject) => {
+      setTimeout(() => reject(new Error("the prompt was never answered")), 5000).unref();
+    }),
+  ]);
+  assert.equal(refused.error?.code, -32600);
 });
 
 test("SIGTERM to the bridge leaves no CLI and no command", async (t) => {
@@ -268,8 +276,8 @@ test("another session's message starts no turn in a worker", async (t) => {
     30_000,
   );
   assert.match(notice.all, /was refused/);
-  const before = w.api.requests.length;
   assert.equal((await b.prompt("NEXT")).result?.["stopReason"], "end_turn");
-  assert.equal(w.api.requests.length, before + 1);
+  // The first prompt's request and NEXT's: no other turn ran at any time.
+  assert.equal(w.api.requests.length, 2);
   assert.ok(w.api.requests.every((r) => !r.all.includes("PEER-7")));
 });
