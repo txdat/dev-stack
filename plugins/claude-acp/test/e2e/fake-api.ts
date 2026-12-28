@@ -27,6 +27,8 @@ export interface Request {
   /** All messages, and those after the last assistant message, as JSON text. */
   all: string;
   last: string;
+  /** The whole request body, system prompt and tools included. */
+  body: string;
 }
 
 export const text = (value: string, slow?: number): Reply => ({
@@ -114,6 +116,7 @@ export const fakeApi = async (
         last: JSON.stringify(
           messages.slice(messages.findLastIndex((m) => m.role === "assistant") + 1),
         ),
+        body: raw,
       };
       (agent ? requests : others).push(request);
       let reply = agent ? script(request) : undefined;

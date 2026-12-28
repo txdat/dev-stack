@@ -2,7 +2,7 @@
 // raw JSON-RPC child or behind pi-swarm, and process inspection through /proc. Processes are only
 // ever signalled by process ID.
 
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,6 +16,22 @@ const BRIDGE = join(PACKAGE, "src/claude-acp.ts");
 const piSwarm = process.env["PI_SWARM_DIR"];
 if (!piSwarm) throw new Error("set PI_SWARM_DIR to a pi-swarm 0.5.2 checkout");
 export const PI_SWARM = piSwarm;
+
+// Read before a case points TMPDIR at its own directory.
+const TMP = tmpdir();
+let built: string | undefined;
+/** The dev plugin, built once per run into a temporary directory. */
+export const devPlugin = (): string => {
+  if (built) return built;
+  const dir = mkdtempSync(join(TMP, "claude-acp-dev-"));
+  process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
+  const out = join(dir, "dev");
+  const env = { ...process.env, NODE_DISABLE_COMPILE_CACHE: "1" };
+  const cwd = join(PACKAGE, "../..");
+  execFileSync(process.execPath, ["scripts/build.ts", "--out", out], { cwd, env, stdio: "pipe" });
+  built = out;
+  return out;
+};
 
 const childrenOf = (pid: number): number[] => {
   try {
@@ -95,6 +111,10 @@ export const world = async (
     ...(subscription ? { CLAUDE_CODE_OAUTH_TOKEN: "dummy" } : { ANTHROPIC_API_KEY: "dummy" }),
     CLAUDE_CONFIG_DIR: config,
     CLAUDE_CODE_MAX_RETRIES: "0",
+    // The Git calls of a gate must not read the user's configuration.
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    // Nor may a gate resolve the real worktree root, `~/wt`.
+    AI_WORKTREES_ROOT: join(dir, "wt"),
     // The CLI writes under it, so it goes with the case's directory.
     TMPDIR: dir,
     ...env,
@@ -112,8 +132,11 @@ export const world = async (
 };
 
 /** The bridge as a child process, with a raw JSON-RPC client on it. */
-export const rawBridge = (w: World) => {
-  const child = spawn(process.execPath, [BRIDGE], { cwd: w.cwd, stdio: ["pipe", "pipe", "pipe"] });
+export const rawBridge = (w: World, args: readonly string[] = []) => {
+  const child = spawn(process.execPath, [BRIDGE, ...args], {
+    cwd: w.cwd,
+    stdio: ["pipe", "pipe", "pipe"],
+  });
   let stderr = "";
   child.stderr.on("data", (data) => {
     stderr += data;
@@ -167,8 +190,20 @@ export const rawBridge = (w: World) => {
   };
 };
 
+/** The profile that runs the bridge's sources, with these arguments. */
+export const profile = (...args: string[]) => ({
+  claude: {
+    command: [process.execPath, BRIDGE, ...args],
+    thinkingConfigId: "effort",
+    steer: "inject",
+  },
+});
+
 /** pi-swarm on the bridge, as `claude#<model>` workers. */
-export const swarm = async (w: World) => {
+export const swarm = async (
+  w: World,
+  acpAgents: { claude: { command: readonly string[] } } = profile(),
+) => {
   const { SwarmSession } = await import(join(PI_SWARM, "src/extension/session.ts"));
   const agentDir = join(w.dir, "agent");
   mkdirSync(agentDir);
@@ -186,12 +221,11 @@ export const swarm = async (w: World) => {
     recordUsage: (record: { usage: object }) => usage.push(record),
     notify: () => {},
     wakeCoordinator: () => {},
-    acpAgents: {
-      claude: { command: [process.execPath, BRIDGE], thinkingConfigId: "effort", steer: "inject" },
-    },
+    acpAgents,
   });
+  const script = acpAgents.claude.command[1];
   /** The bridges this process started. */
-  const bridges = () => childrenOf(process.pid).filter((pid) => argvOf(pid)[1] === BRIDGE);
+  const bridges = () => childrenOf(process.pid).filter((pid) => argvOf(pid)[1] === script);
   w.defer(async () => {
     const left = bridges().flatMap((pid) => [pid, ...descendants(pid)]);
     await session.close({ discard: true }).catch(() => {});

@@ -94,12 +94,22 @@ export class Session {
    */
   #rejection: SDKRateLimitInfo | undefined;
 
-  constructor(run: typeof query, cwd: string, start: Start, hooks: SessionHooks) {
+  constructor(
+    run: typeof query,
+    cwd: string,
+    pluginDirs: readonly string[],
+    start: Start,
+    hooks: SessionHooks,
+  ) {
     this.#hooks = hooks;
     const options: Options = {
       cwd,
       ...start,
       settingSources: [],
+      // A resumed session gets its plugins from these options only, never from its transcript.
+      ...(pluginDirs.length > 0
+        ? { plugins: pluginDirs.map((path) => ({ type: "local" as const, path })) }
+        : {}),
       strictMcpConfig: true,
       permissionMode: "bypassPermissions",
       allowDangerouslySkipPermissions: true,
