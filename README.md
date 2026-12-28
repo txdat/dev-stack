@@ -1,58 +1,63 @@
+<p align="center">
+  <img src="icon.svg" width="128" height="128" alt="dev-stack icon: a stack of cards with a terminal prompt on the front card">
+</p>
+
 # dev-stack
 
-`dev` is a plan-backed development workflow plugin for Claude Code, Pi, DeepSeek Harness (DSH), OpenCode, Antigravity (`agy`), and Codex: skills, subagents, phase gates, shared rules, and the `/dev-stack-*` commands. [plan.md](plugins/dev/rules/plan.md) and the files it lists own the workflow; a gate blocks each phase until its entry status holds.
+`dev` is a plugin that gives coding agents a plan-backed development workflow, from a request to PRs. It runs on Claude Code, Pi, DeepSeek Harness (DSH), OpenCode, Antigravity (`agy`), and Codex.
+
+It ships skills, subagents, shared rules, `/dev-stack-*` commands, and gates that block each phase until its entry status holds. [plan.md](plugins/dev/rules/plan.md) and the files it lists own the workflow.
 
 ## Install
 
-Requires Node 24 or later on `PATH`; the Pi adapter requires Pi 1.11 or later. Build first: `npm install && npm run build`, which writes `dist/dev/` (Claude Code, Pi, DSH, OpenCode), `dist/dev-agy/` (Antigravity), and `dist/dev-codex/` (Codex). `npm run build:claude`, `npm run build:agy`, or `npm run build:codex` writes one of them.
+Requires Node 24 or later on `PATH`; the Pi adapter requires Pi 1.11 or later.
 
-| Harness | Install | Skills |
-| ------- | ------- | ------ |
+1. Clone this repository. The commands below assume `~/dev-stack`.
+2. Build the plugin: `npm install --ignore-scripts && npm run build`. The flag skips this package's `install` script, which installs the plugin and needs the build first.
+3. Install it in your harness:
+
+| Harness | Install | Run a skill |
+| ------- | ------- | ----------- |
 | Claude Code | `claude plugin marketplace add ~/dev-stack`, then `/plugin install dev@dev-stack` | `/dev:<skill>` |
 | Pi | `pi install ~/dev-stack` | `/dev:<skill>` or `/skill:<skill>` |
-| DSH | `plugin_manager` action `install_bundle` with the checkout's absolute path (a linked bundle) | `dev-<skill>` |
+| DSH | `plugin_manager` action `install_bundle` with the checkout's absolute path (a linked bundle) | `/dev-<skill>`, or skill ID `dev-<skill>` |
 | OpenCode | add `/absolute/path/dev-stack/dist/dev/opencode` to `plugins` in `opencode.json(c)` | `/dev-<skill>` command, or skill ID `dev-<skill>` |
 | Antigravity (`agy`) | `agy plugin install ~/dev-stack/dist/dev-agy` | `<skill>` |
-| Codex | `codex plugin marketplace add ~/dev-stack`, then `codex plugin add dev@dev-stack`; in Codex, `/hooks` and `t` trust the plugin's hooks, which run only once trusted. For the agents, `mkdir -p ~/.codex/agents && ln -sf ~/dev-stack/dist/dev-codex/codex/agents/*.toml ~/.codex/agents/`; after a rebuild that adds, renames, or removes an agent, `npm run check:codex-agents` lists each missing, wrong, or stale link with the command that fixes it | `$dev:<skill>` |
+| Codex | `codex plugin marketplace add ~/dev-stack`, then `codex plugin add dev@dev-stack`, then the two steps below | `$dev:<skill>` |
 
-`dist/` is not committed: rebuild after each change to `plugins/dev/`. Claude Code, Antigravity, and Codex copy the plugin on install, so reinstall after a rebuild:
+Codex needs two more steps:
 
-- Claude Code: `/plugin`, or `CLAUDE_CODE_PLUGIN_DIRS=~/dev-stack/dist/dev claude` and restart.
-- Antigravity: `agy plugin install ~/dev-stack/dist/dev-agy` and restart.
-- Codex: `codex plugin add dev@dev-stack` and restart, then trust any hook `/hooks` lists for review.
-
-Pi and OpenCode load the build in place (`/reload`); DSH does too (restart the session).
+1. In Codex, open `/hooks` and press `t` to trust the plugin's hooks, which run only once trusted.
+2. Link the agents: `mkdir -p ~/.codex/agents && ln -sf ~/dev-stack/dist/dev-codex/codex/agents/*.toml ~/.codex/agents/`.
 
 The plugin injects [CORE.md](plugins/dev/rules/CORE.md), [CODING.md](plugins/dev/rules/CODING.md), and [GIT.md](plugins/dev/rules/GIT.md) and defines `$DEV_LIB` as its install root, so no `CLAUDE.md`, `AGENTS.md`, or `GEMINI.md` pointer is needed.
 
-## Harness support
+### Rebuild and update
 
-Each tier groups harnesses by how far they differ from Claude Code; the feature table below gives the details.
+`dist/` is not committed: rebuild after each change to `plugins/dev/`. `npm run build` writes all three outputs; each has its own command.
 
-| Tier | Harnesses | Defining difference from Claude Code |
-| ---- | --------- | ------------------------------------ |
-| Full | Claude Code | None: the reference harness |
-| Full, with differences | Codex, OpenCode, DSH | A skill load takes its plan from the message; every gate and named-agent reviews remain |
-| Gated at the skill read only | Antigravity | No gate on a typed skill, and a restored plan is reported at the end of the turn |
-| Subagents only with pi-swarm | Pi | Subagents need pi-swarm 0.4.7 or later, used under [`rules/delegation-pi.md`](plugins/dev/rules/delegation-pi.md); without it, no subagents: every review runs in the main session, under [delegation.md — Subagents](plugins/dev/rules/delegation.md#subagents) |
+| Output | Harnesses | Command |
+| ------ | --------- | ------- |
+| `dist/dev/` | Claude Code, Pi, DSH, OpenCode | `npm run build:claude` |
+| `dist/dev-agy/` | Antigravity | `npm run build:agy` |
+| `dist/dev-codex/` | Codex | `npm run build:codex` |
 
-[test/autopilot-e2e.test.ts](test/autopilot-e2e.test.ts) drives every harness's gate entry point, Claude Code's `bin/hook.js` included, with simulated tool calls and prompts; only Claude Code's plugin module runs on its own engine (`npm run test:engine`).
+Claude Code, Antigravity, and Codex copy the plugin on install; the others load the build in place. After a rebuild:
 
-Compared with Claude Code. ✅ same as Claude Code, ⚠️ supported with a difference, ❌ not supported.
+- **Claude Code:** reinstall with `/plugin` and restart, or start a session with `CLAUDE_CODE_PLUGIN_DIRS=~/dev-stack/dist/dev claude`.
+- **Antigravity:** reinstall with `agy plugin install ~/dev-stack/dist/dev-agy` and restart.
+- **Codex:** reinstall with `codex plugin add dev@dev-stack` and restart, then trust any hook `/hooks` lists for review. When the rebuild adds, renames, or removes an agent, run `npm run check:codex-agents`; it lists each missing, wrong, or stale link with the command that fixes it.
+- **Pi and OpenCode:** run `/reload`.
+- **DSH:** restart the session.
 
-| Feature | Claude Code | Pi | DSH | OpenCode | Antigravity | Codex |
-| ------- | ----------- | -- | --- | -------- | ----------- | ----- |
-| Rules and `$DEV_LIB` injected | `prompt.context` block, subagents included | ✅ `before_agent_start` | ✅ system-prompt section | ✅ `context` session hook | ✅ `SessionStart` | ✅ `SessionStart` and `SubagentStart` |
-| Phase gate on a model's skill load | Skill tool; plan from its argument | ⚠️ read of `SKILL.md`; plan from the message | ⚠️ `skill` tool; plan from the message | ⚠️ `skill` tool; plan from the message | ⚠️ `read_file` of `SKILL.md`; plan from the message | ⚠️ shell read of `SKILL.md`; plan from the message |
-| Phase gate on a typed skill | `/dev:<skill>` | ✅ `/dev:<skill>`, `/skill:<skill>` | ⚠️ `/dev-<skill>`; a refusal ends the turn without its reason | ✅ `/dev-<skill>`, `@dev-<skill>` | ❌ no prompt gate; gated only at the `SKILL.md` read | ✅ `$dev:<skill>`, anywhere in the prompt |
-| Record guard and serial-test check | Bash, Edit, Write, MultiEdit | ✅ bash, edit, write | ✅ bash, edit, write | ⚠️ shell, edit, write; `patch` checked as the writes it makes, and refused when it deletes or moves a file under `docs/plans`, `docs/runbook`, `docs/architecture` or cannot be checked there | ✅ `run_command`, `edit_file`, `write_file` | ⚠️ Bash; `apply_patch` checked as the writes it makes, and refused when it deletes or moves a file under `docs/plans`, `docs/runbook`, `docs/architecture` or cannot be checked there |
-| Plan-check report after a shell call: what it restored or kept | on the call | ✅ | ✅ | ✅ | ⚠️ at the end of the turn | ✅ |
-| `/dev-stack-*` commands | ✅; writes only from the terminal or Remote Control | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Named agents | `dev:<name>` | ⚠️ with pi-swarm, workers started with `swarm` and given the agent file; without it, skills run each step in the main session ([delegation.md — Subagents](plugins/dev/rules/delegation.md#subagents)) | ⚠️ `subagent` tool given the agent file | ⚠️ `subagent` tool given the agent file | ⚠️ native subagents, started with `swarm` | ⚠️ `spawn_agent` with `agent_type` `dev-<name>`, a role linked from `dist/dev-codex/codex/agents/`, or given the agent file |
-| Skill `model` and `effort` frontmatter | `model` for a typed `/dev:<skill>` only; `effort` for the rest of the turn | ❌ ignored | ❌ ignored | ❌ ignored | ❌ stripped (delegated roles use their agent's mapped model and effort) | ❌ stripped (delegated roles use their agent's mapped model and effort) |
-| Agent `model` and `effort` frontmatter | the agent's default when a call passes none | ⚠️ not read; with pi-swarm, [`rules/delegation-pi.md`](plugins/dev/rules/delegation-pi.md) reads each role's model from its `$PI_*_MODEL` env var, else `$PI_DEFAULT_MODEL`, else `deepseek/deepseek-flash:high`, and takes the thinking level from a `:<level>` suffix on the model, after converting OpenCode's `#<level>`, else the level the user names, else `high` | ⚠️ not read; [`rules/delegation-dsh.md`](plugins/dev/rules/delegation-dsh.md) reads each role's model from its `$PI_*_MODEL` env var, else `$PI_DEFAULT_MODEL`, else the session's route, uses a route only where `list_subagent_models` lists it, and takes `reasoning_effort` from a `#<level>` or `:<level>` suffix, else the level the user names, else `high` where the model lists it | ⚠️ not read; [`rules/delegation-opencode.md`](plugins/dev/rules/delegation-opencode.md) reads each role's model from its `$PI_*_MODEL` env var, else `$PI_DEFAULT_MODEL`, else `deepseek/deepseek-flash#high`, converting Pi's `:<level>` to `#<level>`, keeping a `#<variant>` already on the model, else `#high` where the model lists it | ⚠️ stripped from agent frontmatter (`agy` accepts only tiers there); mapped to Gemini 4 models (`opus` to `gemini-4-neon`, `sonnet` and `haiku` to `gemini-helium`, `fable` to `gemini-4-carbon`, suffixed with `-<effort>`) in `swarm` delegation | ⚠️ stripped from agent frontmatter; mapped to Codex models (`haiku` to `gpt-6-luna`, `sonnet` to `gpt-6.1-terra`, `opus` to `gpt-6.2-sol`, `fable` to `gpt-6.2-astra`) and passed with `effort` to `spawn_agent`, and set in each role file |
+## Harness differences
 
-Where the plan comes from the message, enter a gated phase by asking the model to run the skill on the plan, so a refusal carries its reason.
+Claude Code is the reference harness. These differences affect how you use the others:
+
+- **Every other harness:** when the model loads a gated phase's skill, the gate reads the plan from the model's message when it names one, else from your latest message.
+- **DSH:** a refused skill you type ends the turn without its reason. Ask the model to run the skill on the plan instead.
+- **Antigravity:** no gate checks a skill you type; the gate runs only when the model reads the skill's `SKILL.md`.
+- **Pi:** subagents need pi-swarm 0.4.7 or later. Without it, every step, reviews included, runs in the main session.
 
 ## Skills
 
@@ -84,7 +89,7 @@ Where the plan comes from the message, enter a gated phase by asking the model t
 
 ## Agents
 
-`dev:<name>` in Claude Code. DSH's delegation rule ([`rules/delegation-dsh.md`](plugins/dev/rules/delegation-dsh.md)) hands these files to the `subagent` tool; OpenCode's ([`rules/delegation-opencode.md`](plugins/dev/rules/delegation-opencode.md)) does; on Pi, Antigravity, and Codex, the delegation rules ([`rules/delegation-pi.md`](plugins/dev/rules/delegation-pi.md), [`rules/delegation-agy.md`](plugins/dev/rules/delegation-agy.md), [`rules/delegation-codex.md`](plugins/dev/rules/delegation-codex.md)) hand them to `swarm` and `spawn_agent`.
+Claude Code runs an agent as `dev:<name>`. The other harnesses start one under their own `delegation-<harness>.md` in [rules/](plugins/dev/rules/), which also sets its model and effort.
 
 | Need | Agent |
 |---|---|
@@ -99,7 +104,8 @@ Where the plan comes from the message, enter a gated phase by asking the model t
 ```
 plugins/dev/          the plugin's sources; their build ships alone
   skills/, agents/    skills and subagents
-  rules/              CORE.md, CODING.md, GIT.md, scope.md, edit.md, delegation.md, worktree.md, design-principles.md, plan.md and the plan-*.md files it lists, artifact.md, review.md, documents.md, diagrams.md, frontend-design.md, delegation-pi.md, delegation-agy.md, delegation-codex.md, delegation-opencode.md, delegation-dsh.md
+  rules/              CORE.md, CODING.md, and GIT.md, injected everywhere; delegation-<harness>.md, injected on its
+                      harness; the others, loaded on demand
   core/               workflow logic: plans, stacks, gates
   bin/                CLIs over core; hook.ts, agy-hook.ts, and codex-hook.ts are the gates
   hooks/              Claude Code plugin module (no Node)
