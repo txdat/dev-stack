@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { until } from "../rpc.ts";
+import { textPrompt, until } from "../rpc.ts";
 import { failure, text, tool } from "./fake-api.ts";
 import {
   alive,
@@ -280,4 +280,70 @@ test("another session's message starts no turn in a worker", async (t) => {
   // The first prompt's request and NEXT's: no other turn ran at any time.
   assert.equal(w.api.requests.length, 2);
   assert.ok(w.api.requests.every((r) => !r.all.includes("PEER-7")));
+});
+
+const answerAt = (b: ReturnType<typeof rawBridge>, id: number) =>
+  b.client.received.findIndex((m) => m.id === id);
+
+test("a prompt sent during a long text is answered after its own reply", async (t) => {
+  const w = await world(t, (r) =>
+    r.last.includes("NEXT") ? text("SHORT") : text("x".repeat(100), 100),
+  );
+  const b = rawBridge(w);
+  await b.open();
+  const long = b.client.send("session/prompt", textPrompt("LONG"));
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  const next = b.client.send("session/prompt", textPrompt("NEXT"));
+  assert.equal((await long.answer).result?.["stopReason"], "end_turn");
+  assert.equal(b.replyText(), "");
+  assert.equal(answerAt(b, next.id), -1);
+  assert.equal((await next.answer).result?.["stopReason"], "end_turn");
+  assert.match(b.replyText(), /SHORT$/);
+});
+
+test("added prompts never run after a cancel", async (t) => {
+  const w = await world(t, (r) => {
+    if (r.last.includes("NEXT")) return text("NEXT-REPLY");
+    if (r.last.includes("TOOL") && !r.last.includes("ADDED"))
+      return tool("Bash", { command: `sleep ${duration(6)}` });
+    return { ...text("STRAY"), delay: 500 };
+  });
+  const b = rawBridge(w);
+  await b.open();
+  const running = b.client.send("session/prompt", textPrompt("TOOL"));
+  await until("the tool call", () =>
+    b.client.updates().some((u) => u["sessionUpdate"] === "tool_call"),
+  );
+  const added = b.client.send("session/prompt", textPrompt("ADDED-B"));
+  const last = b.client.send("session/prompt", textPrompt("ADDED-C"));
+  const start = Date.now();
+  b.client.notify("session/cancel", {});
+  assert.equal((await last.answer).result?.["stopReason"], "cancelled");
+  assert.ok(Date.now() - start < 1000, `${Date.now() - start} ms`);
+  assert.equal((await running.answer).result?.["stopReason"], "end_turn");
+  assert.equal((await added.answer).result?.["stopReason"], "end_turn");
+  const updates = b.client.updates().length;
+  const requests = w.api.requests.length;
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  assert.equal(b.client.updates().length, updates);
+  assert.equal(w.api.requests.length, requests);
+  assert.equal((await b.prompt("NEXT")).result?.["stopReason"], "end_turn");
+  assert.equal(b.replyText(updates), "NEXT-REPLY");
+  assert.doesNotMatch(JSON.stringify(b.client.updates()), /STRAY/);
+});
+
+test("a prompt queued behind a failing request still gets its reply", async (t) => {
+  let n = 0;
+  const w = await world(t, () =>
+    ++n === 1 ? { ...failure(500, "api_error", "boom"), delay: 1500 } : text("B-REPLY"),
+  );
+  const b = rawBridge(w);
+  await b.open();
+  const first = b.client.send("session/prompt", textPrompt("A"));
+  await until("the first request", () => w.api.requests.length === 1);
+  const second = b.client.send("session/prompt", textPrompt("B"));
+  assert.equal((await first.answer).result?.["stopReason"], "end_turn");
+  assert.equal(b.replyText().includes("B-REPLY"), false);
+  assert.equal((await second.answer).result?.["stopReason"], "end_turn");
+  assert.match(b.replyText(), /B-REPLY$/);
 });

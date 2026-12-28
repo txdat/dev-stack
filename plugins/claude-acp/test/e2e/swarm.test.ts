@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { type TestContext, test } from "node:test";
 import { until } from "../rpc.ts";
 import { failure, type Request, text, tool } from "./fake-api.ts";
 import { alive, descendants, duration, signal, sleepers, swarm, world } from "./harness.ts";
@@ -112,4 +112,45 @@ test("killing a worker leaves no process, even a detached or restarted command",
   await new Promise((resolve) => setTimeout(resolve, 500));
   assert.deepEqual(recorded.filter(alive), []);
   assert.deepEqual([...sleepers(first), ...sleepers(second)], []);
+});
+
+/** A worker that gets two mentions while its command runs, up to the end of its turn. */
+const mentionedWorker = async (t: TestContext) => {
+  let n = 0;
+  const w = await world(t, () =>
+    ++n === 1 ? tool("Bash", { command: "sleep 2; echo CMD-DONE" }) : text("[done] FINAL"),
+  );
+  const s = await swarm(w);
+  await s.add("w", "claude#sonnet");
+  await until("the command", () => {
+    const own = s.bridges().flatMap(descendants);
+    return sleepers("2").some((pid) => own.includes(pid));
+  });
+  await s.post("@w SECOND");
+  await s.post("@w THIRD");
+  await s.state("w", "waiting");
+  return { w, s };
+};
+
+test("two mentions join a running worker, which replies once", async (t) => {
+  const { w, s } = await mentionedWorker(t);
+  assert.equal(w.api.requests.length, 2);
+  for (const part of ["CMD-DONE", "SECOND", "THIRD"])
+    assert.ok(w.api.requests[1]?.last.includes(part), part);
+  const finals = s.posts().filter((p) => p.member === "w" && p.text.includes("FINAL"));
+  assert.equal(finals.length, 1);
+});
+
+test("a turn that mentions joined records its usage once", async (t) => {
+  const { w, s } = await mentionedWorker(t);
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  assert.equal(w.api.requests.length, 2);
+  assert.equal(s.usage.length, 1);
+  assert.partialDeepStrictEqual(s.usage[0]?.usage, {
+    input: 200,
+    output: 40,
+    cacheRead: 20,
+    cacheWrite: 10,
+    totalTokens: 270,
+  });
 });

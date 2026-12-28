@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { textPrompt } from "../rpc.ts";
-import { bridge, result } from "./fake-query.ts";
+import { textPrompt, until } from "../rpc.ts";
+import { bridge, result, usageOf } from "./fake-query.ts";
 
 const DROPPED = [
   "CLAUDE_CODE_EFFORT_LEVEL",
@@ -54,18 +54,177 @@ test("a session opens with options that isolate it from the user's setup", async
   assert.ok(sent.uuid);
 });
 
-test("a second prompt during a turn is refused and the first still gets its reply", async () => {
-  const { fake, open, prompt, client } = bridge();
-  await open();
-  const first = await prompt("one");
-  const second = await client.request("session/prompt", {
-    prompt: [{ type: "text", text: "two" }],
+const HANDED_OVER = { stopReason: "end_turn" };
+
+const assistant = (block: object, fields: object = {}) => ({
+  type: "assistant",
+  parent_tool_use_id: null,
+  message: { id: "m", content: [block] },
+  ...fields,
+});
+
+const chunkAt = (received: ReturnType<typeof bridge>["client"]["received"], value: string) =>
+  received.findIndex((m) => JSON.stringify(m.params ?? {}).includes(value));
+
+const aborted = (uuids: string[], fields: object = {}) =>
+  result("", {
+    subtype: "error_during_execution",
+    is_error: true,
+    errors: [],
+    terminal_reason: "aborted_tools",
+    user_message_uuids: uuids,
+    ...fields,
   });
-  assert.equal(second.error?.code, -32600);
-  assert.equal(fake.sent.length, 1);
+
+/** Three prompts, the last one open. */
+const threePrompts = async () => {
+  const session = bridge();
+  await session.open();
+  const a = await session.prompt("one");
+  const b = await session.add("two");
+  const c = await session.add("three");
+  const uuids = session.fake.sent.map((sent) => sent.uuid);
+  assert.equal(uuids.length, 3, "the SDK got every prompt");
+  return { ...session, a, b, c, uuids };
+};
+
+test("each prompt added during a tool call answers the one before at once", async () => {
+  const { fake, client, a, b, c, uuids, answerTo, settle } = await threePrompts();
+  assert.deepEqual(answerTo(a.id)?.result, HANDED_OVER);
+  assert.deepEqual(answerTo(b.id)?.result, HANDED_OVER);
+  assert.equal(answerTo(c.id), undefined);
+  assert.deepEqual(
+    fake.sent.map((sent) => sent.message.content[0]?.text),
+    ["one", "two", "three"],
+  );
+  assert.equal(new Set(uuids).size, 3);
+  fake.emit(assistant({ type: "tool_use", id: "t1", name: "Bash", input: {} }));
+  fake.emit({
+    type: "user",
+    parent_tool_use_id: null,
+    message: { content: [{ type: "tool_result", tool_use_id: "t1", content: "out" }] },
+  });
+  fake.emit(assistant({ type: "text", text: "FINAL" }));
+  fake.emit(result("", { user_message_uuids: uuids }));
+  assert.equal((await c.answer).result?.["stopReason"], "end_turn");
+  await settle();
+  const final = chunkAt(client.received, "FINAL");
+  assert.ok(final >= 0 && final < client.received.findIndex((m) => m.id === c.id));
   assert.equal(fake.interrupts, 0);
-  fake.emit(result(first.uuid));
-  assert.equal((await first.answer).result?.["stopReason"], "end_turn");
+});
+
+test("a cancel goes on until the added prompts' own result and forwards their output", async () => {
+  for (const last of ["aborted", "success"]) {
+    const { fake, client, a, c, uuids, answerTo, settle } = await threePrompts();
+    const [first = "", ...rest] = uuids;
+    const interrupted = (n: number) => until(`${n} interrupts`, () => fake.interrupts >= n, 2000);
+    client.notify("session/cancel", {});
+    await interrupted(1);
+    fake.emit(aborted([first]));
+    await settle();
+    const between = fake.interrupts;
+    await interrupted(between + 1);
+    assert.deepEqual(answerTo(a.id)?.result, HANDED_OVER);
+    assert.equal(answerTo(c.id), undefined, last);
+    fake.emit(assistant({ type: "text", text: "PART" }));
+    fake.emit(last === "aborted" ? aborted(rest) : result("", { user_message_uuids: rest }));
+    assert.equal((await c.answer).result?.["stopReason"], "cancelled", last);
+    const part = chunkAt(client.received, "PART");
+    assert.ok(part >= 0 && part < client.received.findIndex((m) => m.id === c.id), last);
+    const sentInterrupts = fake.interrupts;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(fake.interrupts, sentInterrupts, last);
+  }
+});
+
+test("a failed result of an answered prompt does not fail the open one", async () => {
+  const { fake, open, prompt, add, answerTo } = bridge();
+  await open();
+  const a = await prompt("one");
+  const b = await add("two");
+  const second = fake.sent[1]?.uuid ?? "";
+  const failed = { is_error: true, result: "X" };
+  fake.emit(assistant({ type: "text", text: "X" }, { error: "server_error" }));
+  fake.emit(result(a.uuid, failed));
+  fake.emit(result(second));
+  assert.deepEqual(answerTo(a.id)?.result, HANDED_OVER);
+  assert.equal((await b.answer).result?.["stopReason"], "end_turn");
+});
+
+test("a failed result that lists the open prompt fails it with its cause", async () => {
+  const { fake, open, prompt, add, answerTo } = bridge();
+  await open();
+  const a = await prompt("one");
+  const b = await add("two");
+  const uuids = fake.sent.map((sent) => sent.uuid);
+  fake.emit(assistant({ type: "text", text: "X" }, { error: "server_error" }));
+  fake.emit(result("", { is_error: true, result: "X", user_message_uuids: uuids }));
+  assert.deepEqual((await b.answer).error, { code: -32603, message: "server_error: X" });
+  assert.deepEqual(answerTo(a.id)?.result, HANDED_OVER);
+});
+
+test("a cancel after added prompts reports the usage of every aborted turn", async () => {
+  const { fake, client, a, b, c, uuids, answerTo } = await threePrompts();
+  const [first = "", ...rest] = uuids;
+  client.notify("session/cancel", {});
+  fake.emit(aborted([first], { modelUsage: { a: usageOf(100, 20, 0, 10, 5) } }));
+  fake.emit(aborted(rest, { modelUsage: { a: usageOf(200, 40, 0, 20, 10) } }));
+  assert.deepEqual((await c.answer).result, {
+    stopReason: "cancelled",
+    usage: {
+      inputTokens: 200,
+      outputTokens: 40,
+      thoughtTokens: 0,
+      cachedReadTokens: 20,
+      cachedWriteTokens: 10,
+      totalTokens: 270,
+    },
+  });
+  assert.deepEqual(answerTo(a.id)?.result, HANDED_OVER);
+  assert.deepEqual(answerTo(b.id)?.result, HANDED_OVER);
+});
+
+test("a prompt that no result could list is refused and the open one goes on", async () => {
+  const { fake, client, open, prompt, add, answerTo, settle } = bridge();
+  await open();
+  const send = (name: string) => client.send("session/prompt", textPrompt(name));
+  const a = await prompt("A");
+  const p = Array.from({ length: 63 }, (_, i) => send(`P${i + 1}`));
+  const p63 = p[62] as (typeof p)[number];
+  const p64 = await add("P64");
+  for (const earlier of [a, ...p.slice(0, 62)])
+    assert.deepEqual(answerTo(earlier.id)?.result, HANDED_OVER);
+  assert.equal(answerTo(p64.id)?.error?.code, -32600);
+  assert.equal(answerTo(p63.id), undefined);
+  fake.emit(result(a.uuid));
+  await settle();
+  assert.equal(answerTo(p63.id), undefined);
+  const q1 = await add("Q1");
+  const q2 = await add("Q2");
+  assert.deepEqual(answerTo(p63.id)?.result, HANDED_OVER);
+  assert.equal(answerTo(q2.id)?.error?.code, -32600);
+  assert.equal(answerTo(q1.id), undefined);
+  const listed = fake.sent.slice(1).map((sent) => sent.uuid);
+  fake.emit(result("", { user_message_uuids: listed }));
+  assert.equal((await q1.answer).result?.["stopReason"], "end_turn");
+  const r = await add("R");
+  assert.equal(answerTo(r.id), undefined);
+  assert.deepEqual(
+    fake.sent.map((sent) => sent.message.content[0]?.text),
+    ["A", ...p.map((_, i) => `P${i + 1}`), "Q1", "R"],
+  );
+});
+
+test("a prompt while a cancel runs is refused and the cancel still ends", async () => {
+  const { fake, open, prompt, add, answerTo, client } = bridge();
+  await open();
+  const sent = await prompt("one");
+  client.notify("session/cancel", {});
+  const late = await add("two");
+  assert.equal(answerTo(late.id)?.error?.code, -32600);
+  assert.equal(fake.sent.length, 1);
+  fake.emit(aborted([sent.uuid]));
+  assert.equal((await sent.answer).result?.["stopReason"], "cancelled");
 });
 
 test("requests the bridge cannot serve are refused and the session keeps working", async () => {

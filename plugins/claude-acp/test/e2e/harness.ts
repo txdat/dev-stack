@@ -172,6 +172,7 @@ export const swarm = async (w: World) => {
   const { SwarmSession } = await import(join(PI_SWARM, "src/extension/session.ts"));
   const agentDir = join(w.dir, "agent");
   mkdirSync(agentDir);
+  const usage: { usage: object }[] = [];
   const session = await SwarmSession.open({
     agentDir,
     cwd: w.cwd,
@@ -182,10 +183,12 @@ export const swarm = async (w: World) => {
     coordinatorModel: "faux/faux-1",
     setCoordinatorModel: async () => true,
     shutdownTimeoutMs: 2000,
-    recordUsage: () => {},
+    recordUsage: (record: { usage: object }) => usage.push(record),
     notify: () => {},
     wakeCoordinator: () => {},
-    acpAgents: { claude: { command: [process.execPath, BRIDGE], thinkingConfigId: "effort" } },
+    acpAgents: {
+      claude: { command: [process.execPath, BRIDGE], thinkingConfigId: "effort", steer: "inject" },
+    },
   });
   /** The bridges this process started. */
   const bridges = () => childrenOf(process.pid).filter((pid) => argvOf(pid)[1] === BRIDGE);
@@ -206,6 +209,7 @@ export const swarm = async (w: World) => {
     state,
     posts,
     bridges,
+    usage,
     post: (value: string) => actions.post("coordinator", value) as Promise<unknown>,
   };
 };
