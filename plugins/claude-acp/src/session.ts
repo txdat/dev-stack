@@ -116,12 +116,15 @@ export class Session {
       systemPrompt: { type: "preset", preset: "claude_code" },
       // Another session's message would start a turn; the tools below could too, and a reply to
       // a message this session sent does so even when it refuses inbound ones.
-      settings: { crossSessionInbound: "refuse" },
+      // The bundled skills' listing would cost every worker about 7,000 characters.
+      settings: { crossSessionInbound: "refuse", disableBundledSkills: true },
       settingsDelivery: "initialize",
       disallowedTools: [
         "CronCreate",
         "ListAgents",
         "Monitor",
+        // It starts no turn; it only serves the bundled code review, which is off.
+        "ReportFindings",
         "ScheduleWakeup",
         "SendMessage",
         "Workflow",
