@@ -31,5 +31,5 @@ Use `subagent` for same-harness delegation on DSH: it starts a fresh child sessi
 - The `prompt` carries the [delegation.md — Handoff](delegation.md#handoff) and names the worktree path when the role works in one. The child gets the dev rules from this plugin's system-prompt section, and no conversation.
 - Start independent delegations together in one assistant message and continue useful work while they run, within the limit `list_agents` reports.
 - The call returns at once; a completion notice arrives when the child settles.
-- When only waiting remains, end the turn or use `wait_agent`.
+- When only waiting remains, the main agent ends the turn, never calling `wait_agent`. A reviewer waiting on its own children calls `wait_agent`, since [review.md — Reviewer](review.md#reviewer) has it return only after they do.
 - The message or resume tool is `send_message` to the child's name; `list_agents` lists the tree and its capacity.
