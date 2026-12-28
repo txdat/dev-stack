@@ -20,6 +20,7 @@ Before reading the plan's decisions, ACs, and TCs, derive from the Goal, the req
 - **Obligations.** Compare your derivation with the ACs and `Scope`. Could every AC pass while the Goal fails, or would an AC reject valid behavior? Report missing, unsupported, or conflicting obligations, and requested items dropped or narrowed without a DD. An unrequested item excluded in `Scope` under [plan-spec.md — Write the spec](../../rules/plan-spec.md#write-the-spec) never blocks.
   - For an unresolved interpretation, show a concrete scenario where the readings differ; it goes back to the user, or under autopilot to the planner, which decides for the user, never to your own guess.
 - **Decisions.** A choice that belongs to the user under [plan-spec.md — Decisions](../../rules/plan-spec.md#decisions) blocks without a DD, or with a DD whose `Choice:` does not name the user or autopilot as its chooser. Never relitigate a DD; check that the plan applies it consistently.
+  - For a DD that rests on an external claim, check the claim's evidence under [design-principles.md — Understand](../../rules/design-principles.md#understand); that check is not relitigation. A `Choice:` that names the user is not acceptance of an `unverified` claim; the DD's `Why:` must record that acceptance.
 - **Tests.** Resolve each fixture, derive its expected result from the contract yourself, and check that `Proves:` matches the TC's real purpose. Challenge the set with plausible wrong implementations. To propose a missing scenario, name the obligation it protects, why it is reachable, the wrong behavior current TCs would accept, and a distinguishing fixture with its expected result. Redundant TCs call for consolidation, not a block.
 - **Delivery.** Check step order against the contracts and invariants, step-to-TC mapping, and impacts under [CODING.md — Impact](../../rules/CODING.md#impact). Each PC meets the PC rules of [plan-spec.md — Write the spec](../../rules/plan-spec.md#write-the-spec) and [design-feature.md — Finish](../design-feature/SKILL.md#4-finish); run the Checks yourself in one batch, `node $DEV_LIB/bin/dev-check.js pcs <plan> --cwd <checkout>`.
   - Except for a `Type: config` plan, check that each TC's test can run where [plan-verification.md](../../rules/plan-verification.md) runs it, with only the throwing stubs the plan names under [plan-spec.md — Write the spec](../../rules/plan-spec.md#write-the-spec). There it must give the result that plan-verification.md step 1 or its revised-plan rule requires.
@@ -38,6 +39,7 @@ A finding blocks when the defect is in the contract or design:
 - a fixture that cannot reach its action;
 - an invalid PC;
 - an untraced user decision;
+- a DD that rests on an external claim with neither evidence nor the user's recorded acceptance (section 2);
 - a refactor in the same plan as a feature or fix, or a refactor plan not below the feature or fix plan that needs it;
 - a plan not safe to merge after the plans below it alone, or changing a file that a sibling plan changes (section 2);
 - a narrower variant that meets the same ACs without adopting it or recording why it falls short (section 2);

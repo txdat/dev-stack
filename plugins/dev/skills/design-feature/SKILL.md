@@ -22,6 +22,8 @@ Resolve the requirement under [design-principles.md — Understand](../../rules/
 
 For an item that carries a [fix-bug — Proposal](../fix-bug/SKILL.md#proposal), take its cause and chosen fix option as given, and diagnose nothing again. Take its edit points only when the chosen option is the first; for another option, find them in the code. When the code contradicts one, take that back to the user with the evidence.
 
+Still verify each external claim that the fix option rests on, under design-principles.md — Understand. When the evidence contradicts one, take that back to the user too.
+
 When an outcome is speed or resource use, measure it at Base before choosing a design:
 
 1. Run the measurement in `node $DEV_LIB/bin/dev-worktree.js scratch measure-<slug> origin/<Base>` (local Base without one), then run `scratch-remove` on it.
@@ -65,6 +67,8 @@ The user may change a unit's route as [scope.md — Route](../../rules/scope.md#
 
 List each decision [plan-spec.md — Decisions](../../rules/plan-spec.md#decisions) gives the user with one recommendation and its options, among them the narrowest variant that meets the whole requirement under [Keep it simple](../../rules/design-principles.md#keep-it-simple), even when you do not recommend it.
 
+List each `unverified` claim under [design-principles.md — Understand](../../rules/design-principles.md#understand) as a Decisions row to ask, with its probe command and the options that accepting or rejecting it leaves.
+
 When the task carries a grill-me brief, take it under [grill-me — Using the brief](../grill-me/SKILL.md#4-using-the-brief). Its Definitions go into the DDs and ACs that depend on them, its Outcomes into Outcomes, and its Constraints and non-goals into Scope. For a direct-edit unit, all of these go into the `edit.md`'s Requirement.
 
 List each decision or Technical choices entry the user chose as a Decisions row whose Recommendation is the chosen option followed by `(chosen by the user)`. List each deferred question as a Decisions row to ask.
@@ -76,6 +80,8 @@ When a returned question affects only some units, write the other units' files f
 Record every decision as a `DD-n` in a plan, and cite it rather than repeating it. In an `edit.md`, record it in Decisions.
 
 ## 3. Write each unit
+
+Record an external claim's evidence in the `Why:` of the decision that rests on it. When the user accepted an `unverified` claim, record there the probe command and that acceptance.
 
 For a direct-edit unit, write its `edit.md` under [edit.md](../../rules/edit.md). Copy each regression patch beside the file.
 

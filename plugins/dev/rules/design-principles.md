@@ -7,7 +7,11 @@ Resolve what the requirement means before writing:
 - Define every term, value, and derivation the outcome depends on. "Rank by percentage" must say what is ranked and what the numerator and denominator are.
 - Existing code shows current behavior, not necessarily intended behavior.
 - Treat a fix or mechanism the request proposes as a hypothesis unless the user states it as a constraint; design for the outcome it protects.
-- Never write a plan around TBDs or assumptions. If ambiguity appears later, stop, resolve it, and revise everything it affects.
+- An external claim is a claim about an external CLI, protocol, API, or SDK that rules out an option or justifies a workaround. Verify it before the design relies on it:
+  - Evidence is a probe that exercises the claimed behavior, recorded with its command, version, and output, or the authoritative spec or source for that version.
+  - Code, comments, and issues in the repository being changed are not evidence of an external system's limits. Neither is a method's absence from a handshake, schema, or capabilities list.
+  - When neither kind of evidence is reachable, mark the claim `unverified` with the probe command that would settle it. Only the user may accept an `unverified` claim.
+- Never write a plan around TBDs or assumptions, except an `unverified` claim the user accepted. If ambiguity appears later, stop, resolve it, and revise everything it affects.
 
 ## Question the request
 

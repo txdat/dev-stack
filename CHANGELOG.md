@@ -8,6 +8,7 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 - **DSH delegation:** `rules/delegation-dsh.md` reads each role's model from its `$PI_*_MODEL` env var, else `$PI_DEFAULT_MODEL`, else the session's route, converts a `#<level>` or `:<level>` suffix to `reasoning_effort`, and uses a route only where `list_subagent_models` lists it. The worker template drops the nonexistent `cwd` argument, starts independent delegations together, and states completion and `wait_agent` waiting.
 - **No `sleep` in shell commands:** `rules/CORE.md` bans `sleep`, even once, outside a readiness probe for a service the current step needs, and that probe must stop at a fixed attempt count or timeout. Before, only looping on it was banned. On DSH, the main agent ends its turn instead of calling `wait_agent`; only a reviewer waiting on its own children calls it.
+- **External claims need evidence:** a claim about an external CLI, protocol, API, or SDK that rules out an option or justifies a workaround needs a probe of the claimed behavior, or the authoritative spec or source for that version (`rules/design-principles.md`). Without either it is `unverified`, and only the user may accept it: `design-feature` asks, `review-feature` blocks a decision that lacks both, and `autopilot` stops.
 
 ### Fixed
 
