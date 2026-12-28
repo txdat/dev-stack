@@ -76,11 +76,13 @@ const aborted = (uuids: string[], fields: object = {}) =>
     ...fields,
   });
 
-/** Three prompts, the last one open. */
+/** Three prompts, the last one open, the later two added during a tool call. */
 const threePrompts = async () => {
   const session = bridge();
   await session.open();
   const a = await session.prompt("one");
+  session.fake.emit(assistant({ type: "tool_use", id: "t1", name: "Bash", input: {} }));
+  await session.settle();
   const b = await session.add("two");
   const c = await session.add("three");
   const uuids = session.fake.sent.map((sent) => sent.uuid);
@@ -98,7 +100,8 @@ test("each prompt added during a tool call answers the one before at once", asyn
     ["one", "two", "three"],
   );
   assert.equal(new Set(uuids).size, 3);
-  fake.emit(assistant({ type: "tool_use", id: "t1", name: "Bash", input: {} }));
+  const call = chunkAt(client.received, "tool_call");
+  assert.ok(call >= 0 && call < client.received.findIndex((m) => m.id === a.id));
   fake.emit({
     type: "user",
     parent_tool_use_id: null,
