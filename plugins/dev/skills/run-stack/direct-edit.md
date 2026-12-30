@@ -4,7 +4,7 @@ How [run-stack](SKILL.md) delivers one unit from its `edit.md` ([edit.md](../../
 
 The main agent records each choice a question settles in the `edit.md`'s Decisions.
 
-When the user's request is not in this session, the `edit.md`'s Requirement stands for it, but permits no break of a project rule; only a user's choice in its Decisions does.
+When the user's request is not in this session, the `edit.md`'s Requirement stands for it, except for breaking a project rule ([project-rules.md — Conflicts with the work](../../rules/project-rules.md#conflicts-with-the-work)).
 
 Each step below runs in a fresh subagent under [delegation.md — Handoff](../../rules/delegation.md#handoff), except reviewers kept under [review.md — Rounds](../../rules/review.md#rounds):
 

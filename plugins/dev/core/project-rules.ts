@@ -101,6 +101,8 @@ const mentions = (co: Checkout, dir: string, sources: readonly Source[]) => {
       for (const m of row.matchAll(MENTION)) {
         const raw = m[0].replace(/^@/, "");
         if (raw.includes("://") || raw.startsWith("~") || /(^|\/)\.md$/i.test(raw)) continue;
+        // The tail of a placeholder or glob, such as `<pkg>/README.md`, `**/README.md`, or `{a,b}/README.md`.
+        if (/[>*}]/.test(row[m.index - 1] ?? "") && raw.startsWith("/")) continue;
         // Underscores before a path can be emphasis: `_docs/a.md_`.
         const plain = raw.replace(/^_+@?/, "");
         const [hit, near] = resolve(raw) ?? resolve(plain) ?? [];
@@ -144,11 +146,26 @@ const sourcesAt = (co: Checkout, dir: string): Source[] => {
 
 /** `p` relative to the checkout's root; "." is the root. */
 const relative = (co: Checkout, p: string): string => {
-  const abs = p.startsWith("/") ? realpathM(p, "/") : path.posix.normalize(`${co.top}/${p}`);
-  const at = abs.replace(/\/+$/, "");
-  if (at === co.top) return ".";
-  if (!at.startsWith(`${co.top}/`)) fail(`BLOCK outside the checkout: ${p}`);
-  return at.slice(co.top.length + 1);
+  if (!p.startsWith("/")) {
+    const at = path.posix.normalize(`${co.top}/${p}`).replace(/\/+$/, "");
+    if (at === co.top) return ".";
+    if (!at.startsWith(`${co.top}/`)) fail(`BLOCK outside the checkout: ${p}`);
+    return at.slice(co.top.length + 1);
+  }
+  const norm = path.posix.normalize(p).replace(/\/+$/, "") || "/";
+  if (norm === co.top) return ".";
+  if (norm.startsWith(`${co.top}/`)) return norm.slice(co.top.length + 1);
+  const topReal = realpathM(co.top, "/");
+  const parts = norm.split("/").filter(Boolean);
+  let cur = "";
+  for (let i = 0; i < parts.length; i++) {
+    cur += `/${parts[i]}`;
+    if (realpathM(cur, "/") === topReal) {
+      const rest = parts.slice(i + 1).join("/");
+      return rest === "" ? "." : rest;
+    }
+  }
+  fail(`BLOCK outside the checkout: ${p}`);
 };
 
 /** Lists the scopes of the given paths, root first, each with the Markdown files it mentions. */

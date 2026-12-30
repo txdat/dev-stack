@@ -123,7 +123,8 @@ test("rules: emphasised and quoted paths count, a placeholder's tail does not", 
   const names = [".r/a.md", "r/b.md", "r/c.md", "r/d.md", "r/e.md", "r/f.md", "r/g.md"];
   const { refs, warns } = setup({
     "AGENTS.md":
-      "**.r/a.md** _r/b.md_ __r/c.md__ **./r/d.md** *@./r/e.md* >./r/f.md _r/g.md <x>/h.md **/i.md\n",
+      "**.r/a.md** _r/b.md_ __r/c.md__ **./r/d.md** *@./r/e.md* >./r/f.md _r/g.md <x>/h.md **/i.md <pkg>/README.md **/README.md {a,b}/README.md\n",
+    "README.md": "root\n",
     ...Object.fromEntries(names.map((n) => [n, "x\n"])),
   });
   assert.deepEqual(refs("x.ts"), names);
@@ -186,4 +187,24 @@ test("rules: paths outside ASCII and with spaces, and a path Git quoted", () => 
   const r = rules('"t\\303\\240i/x.ts"');
   assert.equal(r.code, 1);
   assert.match(r.err, /core\.quotePath=false/);
+});
+
+test("rules: absolute paths do not follow symlinks inside the checkout, but resolve symlinked checkout ancestors", () => {
+  const { dir, rules, scopes } = setup({
+    "api/AGENTS.md": "- api\n",
+    "shared/AGENTS.md": "- shared\n",
+    "shared/helper.ts": "export const x = 1;\n",
+  });
+  fs.symlinkSync("../shared/helper.ts", `${dir}/api/helper.ts`);
+  fs.symlinkSync("/etc/hosts", `${dir}/api/ext.ts`);
+  const linkRoot = `${tmp("dev-rules-link")}/repo-link`;
+  fs.symlinkSync(dir, linkRoot);
+
+  assert.deepEqual(scopes("api/helper.ts"), ["scope api"]);
+  assert.deepEqual(scopes(`${dir}/api/helper.ts`), ["scope api"]);
+  assert.deepEqual(scopes(`${linkRoot}/api/helper.ts`), ["scope api"]);
+  assert.deepEqual(scopes("api/ext.ts"), ["scope api"]);
+  assert.deepEqual(scopes(`${dir}/api/ext.ts`), ["scope api"]);
+  assert.deepEqual(scopes(`${linkRoot}/api/ext.ts`), ["scope api"]);
+  assert.equal(rules("/etc/hosts").code, 1);
 });
