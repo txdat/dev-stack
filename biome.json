@@ -7,6 +7,7 @@
       "!**/.claude-plugin/types",
       "!types/claude-code.d.ts",
       "!plugins/dev/ref",
+      "!plugins/pi-extensions/herdr-agent-state.ts",
       "!**/*.md",
       "!icon.svg"
     ]
