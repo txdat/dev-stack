@@ -18,9 +18,13 @@ Split the work into units, route each, and write what [run-stack](../run-stack/S
 
 Inspect the relevant code, contracts, and conventions; for work from an architecture document's `DC-n`, check the document first under [documents.md](../../rules/documents.md). Pick Base under [GIT.md — Branches](../../rules/GIT.md#branches). Name the Branch of each plan and `edit.md` after the project's convention, as a new branch under [worktree.md](../../rules/worktree.md).
 
+Once the edit points are known, complete the rule list under [project-rules.md — Rule list](../../rules/project-rules.md#rule-list) and read its files. Choose every design, and write every Requirement, under [project-rules.md — Conflicts with the work](../../rules/project-rules.md#conflicts-with-the-work).
+
 Resolve the requirement under [design-principles.md — Understand](../../rules/design-principles.md#understand) before writing.
 
 For an item that carries a [fix-bug — Proposal](../fix-bug/SKILL.md#proposal), take its cause and chosen fix option as given, and diagnose nothing again. Take its edit points only when the chosen option is the first; for another option, find them in the code. When the code contradicts one, take that back to the user with the evidence.
+
+When an option autopilot chose breaks a project rule, take another Proposal option that meets the requirement and breaks none. Without one, ask the user under [project-rules.md — Conflicts with the work](../../rules/project-rules.md#conflicts-with-the-work).
 
 Still verify each external claim that the fix option rests on, under design-principles.md — Understand. When the evidence contradicts one, take that back to the user too.
 
@@ -66,6 +70,8 @@ Before creating a plan or `edit.md`, send one brief and wait for the answer:
 The user may change a unit's route as [scope.md — Route](../../rules/scope.md#route) allows, and chooses the split beyond the unit and refactor splits. The answer to the brief approves each direct-edit unit's design; a plan still needs its own approval.
 
 List each decision [plan-spec.md — Decisions](../../rules/plan-spec.md#decisions) gives the user with one recommendation and its options, among them the narrowest variant that meets the whole requirement under [Keep it simple](../../rules/design-principles.md#keep-it-simple), even when you do not recommend it.
+
+List each conflict that [project-rules.md](../../rules/project-rules.md) gives the user as a Decisions row to ask, quoting both sides.
 
 List each `unverified` claim under [design-principles.md — Understand](../../rules/design-principles.md#understand) as a Decisions row to ask, with its probe command and the options that accepting or rejecting it leaves.
 

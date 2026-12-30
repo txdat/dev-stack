@@ -30,10 +30,10 @@ Review an `implemented` plan's code independently under [review.md](../../rules/
 
 - Security, data integrity, concurrency, compatibility, and failure paths, under [CODING.md — Impact](../../rules/CODING.md#impact).
 - Unnecessary queries, repeated or unbounded work, reimplemented concepts, and shared code bent with flags. Report concrete impact; unbounded or repeated work on a production path, with a location and evidence, blocks.
-- Project rules: run the [review.md — Code review](../../rules/review.md#code-review) project-rules pass over the files the Branch changes from the review base; each broken rule, quoted, is `located` and blocks.
+- Project rules: run the [review.md — Code review](../../rules/review.md#code-review) project-rules pass over the files the Branch changes from the review base; each broken rule, quoted, is `located` and blocks. Where the plan demands what a rule forbids, report a Rule conflict instead, under [project-rules.md — Conflicts with the work](../../rules/project-rules.md#conflicts-with-the-work).
 - Secrets and debug or conflict artifacts: run `node $DEV_LIB/bin/dev-check.js artifacts <review base> HEAD`, judge each line it lists for review, and read the diff.
 
-Report the reviewed Branch tip SHA, your conclusion on each AC and the Goal, the decisive evidence, and findings with their label, location, and proof, split into blocking and notes. Return `PASS` when nothing blocks, else `NEEDS CHANGES`.
+Report the reviewed Branch tip SHA, your conclusion on each AC and the Goal, the decisive evidence, and findings with their label, location, and proof, split into blocking and notes, and the rule files and conflicts the project-rules pass lists. Return `PASS` when nothing blocks, else `NEEDS CHANGES`.
 
 ## Finalize
 

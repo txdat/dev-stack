@@ -6,7 +6,7 @@ The gates and `next` block a plan whose spec, or a spec below it, changed since 
 
 [plan-gate.md](plan-gate.md) owns how the gates and the stack log enforce this.
 
-Each case in the table below, including a failed PC, needs a decision and stops the work it affects until the decision is taken. The main agent brings the user options, tradeoffs, and a recommendation; under autopilot, [autopilot — Decisions](../skills/autopilot/decisions.md) decides instead unless it stops. The next step depends on the plan:
+Each case in the table below, including a failed PC, needs a decision and stops the work it affects until the decision is taken. The main agent brings the user options, tradeoffs, and a recommendation; under autopilot, [autopilot — Decisions](../skills/autopilot/decisions.md) decides instead unless it stops, as it does on a Rule conflict ([project-rules.md](project-rules.md#conflicts-with-the-work)). The next step depends on the plan:
 
 | Plan | Its spec cannot be met or followed as written, or it needs a contract from a plan below | New scope, a changed behavior, a different PR split, or a contract plans above it need |
 |---|---|---|
