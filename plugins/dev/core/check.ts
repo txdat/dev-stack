@@ -1,5 +1,5 @@
 // Mechanical checks for the dev phases: a test-first proof commit, a TC test's run at it, a diff's
-// artifacts, and a plan's PC Checks (../rules/plan-verification.md,
+// artifacts, a plan's PC Checks, and the files of the project's rules (../rules/plan-verification.md,
 // ../skills/design-feature/SKILL.md#4-finish).
 
 import { spawnSync } from "node:child_process";
@@ -9,6 +9,7 @@ import { b, rowsOf, stripNewlines, trimSpace, utf8 } from "./bytes.ts";
 import { type Command, Exit, Output } from "./cli.ts";
 import { configChangePath } from "./config-path.ts";
 import { appendLog, PlanLib, stackLog } from "./plan-lib.ts";
+import { projectRules } from "./project-rules.ts";
 import { proofOrder, UPDATE_SUBJECT } from "./proof.ts";
 import {
   type Env,
@@ -30,7 +31,7 @@ import { mainRoot } from "./utils.ts";
 import { dependencyPaths, realParents } from "./worktree.ts";
 
 const USAGE =
-  "usage: dev-check.js proof <commit> [--test path] [--stub path] | sequence <base> --type feature|fix|refactor|config [--test path] [--stub path] | red <proof commit> --plan <plan> --tc TC-<n> ... [--refactor] [--cwd relative-dir] [--expect <test name> ...] -- <command> [arg ...] (--expect is required unless the plan's Type is config) | red <proof commit, or base for config> --type <type> [--cwd relative-dir] [--expect <test name> ...] -- <command> [arg ...] | artifacts <base> [head] | pcs <plan> [--cwd dir] [PC-<n> ...]\nExit: 0 pass, 1 block, 2 usage.";
+  "usage: dev-check.js proof <commit> [--test path] [--stub path] | sequence <base> --type feature|fix|refactor|config [--test path] [--stub path] | red <proof commit> --plan <plan> --tc TC-<n> ... [--refactor] [--cwd relative-dir] [--expect <test name> ...] -- <command> [arg ...] (--expect is required unless the plan's Type is config) | red <proof commit, or base for config> --type <type> [--cwd relative-dir] [--expect <test name> ...] -- <command> [arg ...] | artifacts <base> [head] | pcs <plan> [--cwd dir] [PC-<n> ...] | rules [--cwd checkout] <path> ...\nExit: 0 pass, 1 block, 2 usage.";
 
 const block: (text: string) => never = (text) => {
   throw new Exit(1, `BLOCK ${text}\n`);
@@ -814,7 +815,9 @@ export const devCheck: Command = (ctx) => {
               ? artifacts(ctx.cwd, ctx.env, ctx.argv, o)
               : sub === "pcs"
                 ? pcs(ctx.cwd, ctx.env, ctx.argv, o)
-                : usage();
+                : sub === "rules"
+                  ? { code: projectRules(ctx.cwd, ctx.env, ctx.argv, o, usage) }
+                  : usage();
     return o.done(r.code);
   } catch (e) {
     if (e instanceof Exit) {

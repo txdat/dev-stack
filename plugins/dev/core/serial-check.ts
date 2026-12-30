@@ -40,7 +40,11 @@ const SERIAL_FLAG: readonly (readonly [
     "--no-file-parallelism",
     (args) =>
       optionTokens(args).some(
-        (a) => a === "--no-file-parallelism" || a === "--fileParallelism=false",
+        (a, k, opts) =>
+          a === "--no-file-parallelism" ||
+          a === "--fileParallelism=false" ||
+          a === "--maxWorkers=1" ||
+          (a === "--maxWorkers" && opts[k + 1] === "1"),
       ),
   ],
 ];

@@ -136,6 +136,13 @@ const CASES: [want: "deny" | "pass", command: string][] = [
   ["deny", "jest -w 4"],
   ["pass", "vitest run --fileParallelism=false"],
   ["deny", "vitest run --fileParallelism=true"],
+  ["pass", "vitest run --maxWorkers=1"],
+  ["pass", "npx vitest run --maxWorkers 1 src/a.test.ts"],
+  ["deny", "vitest run --maxWorkers=2"],
+  ["deny", "vitest run --maxWorkers 4"],
+  ["deny", "vitest run -- --maxWorkers=1"],
+  // Vitest's -w is --watch, not a worker count.
+  ["deny", "vitest -w 1"],
   // Wrappers that run their argument: time -p, nice, xargs.
   ["deny", "time -p jest"],
   ["pass", "time -p jest --runInBand"],
