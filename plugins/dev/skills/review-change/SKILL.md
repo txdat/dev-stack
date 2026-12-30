@@ -15,34 +15,52 @@ Review one change independently under [review.md](../../rules/review.md). Pass n
   - When the task names an issue number without its body, read it with `gh issue view <N>`.
 - **PR:** `gh pr diff <PR>`, with the changed-file list from `gh pr diff <PR> --name-only` and intent from `gh pr view <PR>`: its title, body, and linked issue. Read code outside the diff at the PR's head, `headRefOid` from `gh pr view <PR> --json headRefOid`, with `gh api -H 'Accept: application/vnd.github.raw' 'repos/{owner}/{repo}/contents/<path>?ref=<headRefOid>'`.
 
-[review.md — Rounds](../../rules/review.md#rounds) owns what a re-review covers.
-
 ## Find
 
-Where you can start subagents, run each pass, group, and check below in its own fresh child subagent under [review.md — Reviewer](../../rules/review.md#reviewer): the passes or groups in parallel, then the checks in parallel; otherwise run them here, one after another.
+A round uses at most two agents: the reviewer and one fresh child subagent, the finder, under [review.md — Reviewer](../../rules/review.md#reviewer). When a started finder fails or its return is incomplete, the reviewer never starts another; it does the missing work under [Verify](#verify).
 
-Run three passes over the change. With 10 or fewer changed files, untracked files included, give each pass the target's worktree path or PR number and `headRefOid`, the diff, the changed-file list, the author's intent, and this file.
+Where you cannot start subagents, run the finder's steps here after step 1, and say so in the report.
+
+1. **Read:** the reviewer reads the whole changed-file list, the diff, the commit messages, and the author's intent once. It lists as a suspect each defect it notices, and each of these:
+   - The change holds more than one unit of work under [scope.md](../../rules/scope.md).
+   - The change misses an outcome or measured target under [Blocking](#blocking)'s Requirement class. Check each outcome the requirement, the issue, and the user's request state for this change against any choices the task records as the user's.
+   - A Measurement the task gives misses its Target. Run its command from the target's worktree as the working directory.
+2. **Brief:** the reviewer starts the finder with the [brief](#brief).
+3. **Passes:** the finder runs the three [passes](#passes) over every changed file. It may read any code beyond the brief.
+4. **Suspects:** the finder then checks each suspect under [Verify](#verify), and marks it `confirmed`, `refuted`, or `unsettled` with its evidence.
+5. **Return:** the finder returns its candidates, the result of every suspect, and the status of every changed file. Each candidate gives its `file:line`, the defect, and the input or state that triggers it, or the rule it breaks, without the finder's reasoning.
+
+In a re-review, the brief and the passes cover only what [review.md — Rounds](../../rules/review.md#rounds) allows. The brief also gives the diff of the repair, and lists each prior finding as a suspect.
+
+### Brief
+
+The brief gives, in this order:
+
+- the finder's job, steps 3 to 5 of [Find](#find), with the child-subagent limits from [review.md — Reviewer](../../rules/review.md#reviewer);
+- the target's worktree path or PR number, its base, and `headRefOid` for a PR;
+- the author's intent, the user's request, any issue body, each choice the task records as the user's, and any Measurement with its scripts;
+- the paths of this file, [review.md](../../rules/review.md), and [scope.md](../../rules/scope.md);
+- every changed file, untracked files included, in reading order, with related files together, such as an interface and its implementations;
+- the callers, contracts, and project instruction files to read with them;
+- last, the suspects, each as its location and the suspected defect, without the reviewer's reasoning.
+
+The brief never calls a file or part of the change correct or low-risk; that steers the finder away from it.
+
+### Passes
 
 1. **Diff bugs:** read only the diff. Report code that fails to build or parse, and logic that is wrong for every input the changed code can receive.
 2. **Context bugs:** read the changed code with its callers, callees, and the contracts it relies on under [CODING.md — Impact](../../rules/CODING.md#impact). Report security, data-integrity, concurrency, and failure-path defects, a wrong result or crash for a concrete input or state the changed code can receive, and unbounded or repeated work on a production path.
 3. **Project rules:** under [review.md — Code review](../../rules/review.md#code-review).
 
-When the change has more than 10 changed files, untracked files included, split each pass into groups, which replace the whole-change run of each pass:
+When the diff exceeds one tool output, the finder reads it file by file.
 
-- A group holds at most 10 related files, such as an interface with its implementations or a resource with its locale variants.
-- Give each group the target's worktree path or PR number and `headRefOid`, the author's intent, this file, the list of its files, and only the diff hunks and untracked contents of its files.
+Where the finder may write a report file, it records candidates and file statuses there as it goes, so a compacted context loses none.
 
-Each pass, and each group, lists every changed file it was given as `reviewed`, or as `skipped` with its reason. `skipped` applies only to a file with no source of its own to read, such as a binary or a file generated from another changed file. A file `skipped` for any other reason counts as left off the list.
+The finder lists every changed file as `reviewed` once all three passes covered it, or as `skipped` with its reason. `skipped` applies only to a file with no source of its own to read, such as a binary or a file generated from another changed file. A file `skipped` for any other reason counts as left off the list.
 
-Before Verify, rerun each pass or group once on each file it left off its list, and add any findings to the candidates. List each file still left off as `unreviewed`.
+### Never report
 
-Also before Verify, the reviewer reads the whole changed-file list, the diff, the commit messages, and the author's intent once, never split into groups. It adds a candidate for each of these:
-
-- The change holds more than one unit of work under [scope.md](../../rules/scope.md).
-- The change misses an outcome or measured target under [Blocking](#blocking)'s Requirement class. Check each outcome the requirement, the issue, and the user's request state for this change against any choices the task records as the user's.
-  - When the task gives a Measurement, run its command from the target's worktree as the working directory and add a candidate when the result misses the Target.
-
-Never report:
+Never report these as a finding:
 
 - an issue that exists before the change, or code the change does not touch or affect, other than an outcome missed under the Requirement class;
 - style, naming, or preferences that no applicable instruction file states;
@@ -53,17 +71,22 @@ Never report:
 
 ## Verify
 
-Merge candidates that name the same defect at the same `file:line` into one, keeping the evidence of each. Then check each candidate before reporting it:
+The reviewer works in this order:
 
-1. Check each candidate against the code, never passing the finder's reasoning, author discussion, or other candidates. Give a check's subagent the target's worktree path or PR number and `headRefOid`, the diff, the author's intent, the candidate, this file, and [review.md](../../rules/review.md). Include [scope.md](../../rules/scope.md) for a Unit of work candidate, and the child-subagent limits from [review.md — Reviewer](../../rules/review.md#reviewer).
-   - For a Requirement candidate, also give the check's subagent the user's request, any issue body, each choice the task records as the user's, and any Measurement with its scripts.
-2. Confirm that the cited code does what the finding says, and that the failure follows for a concrete input or state. For a project rule, confirm that the rule applies to the file and the change breaks it.
-   - For a Unit of work candidate, confirm from the code that no chain of needs under scope.md connects the two named changes, through the change's other changes or, for a PR, the PRs stacked on it. The finding cites one hunk of each change.
-   - For a Requirement candidate, confirm the missed outcome or rerun the Measurement from the target's worktree as the working directory, and confirm no recorded user choice narrows it.
-3. Prove runtime behavior with a run where an existing command, such as an affected test with crafted inputs, shows it without changing a file or shared state. For a PR, run it only when the current checkout is at `headRefOid`; otherwise the finding is at most `traced`.
-4. Label each finding `ran`, `traced`, `located`, or `asserted` as [review.md — Code review](../../rules/review.md#code-review) defines them.
+1. Run the passes on each file the finder left off its list, and add any findings to the candidates. List each file still left off as `unreviewed`.
+2. Merge candidates and suspects that name the same defect at the same `file:line` into one, keeping the evidence of each.
+3. Check each candidate.
+4. Read the cited evidence of each suspect's result. Check the suspect itself when the result is `unsettled` or missing, or when the evidence does not support it.
 
-Drop a candidate only when it falls under Never report, or when the check cites the `file:line`, instruction file, or run that refutes it. A candidate the check cannot settle is `asserted`.
+A check, by the reviewer or the finder, follows these steps:
+
+1. Read the cited code, and confirm that it does what the finding says and that the failure follows for a concrete input or state. For a project rule, confirm that the rule applies to the file and the change breaks it.
+   - For a Unit of work finding, confirm from the code that no chain of needs under scope.md connects the two named changes, through the change's other changes or, for a PR, the PRs stacked on it. The finding cites one hunk of each change.
+   - For a Requirement finding, confirm the missed outcome or rerun the Measurement from the target's worktree as the working directory, and confirm no recorded user choice narrows it.
+2. Prove runtime behavior with a run where an existing command, such as an affected test with crafted inputs, shows it without changing a file or shared state. For a PR, run it only when the current checkout is at `headRefOid`; otherwise the finding is at most `traced`.
+3. Label each finding `ran`, `traced`, `located`, or `asserted` as [review.md — Code review](../../rules/review.md#code-review) defines them.
+
+Drop a candidate or suspect only when it falls under [Never report](#never-report), or when the check cites the `file:line`, instruction file, or run that refutes it. One that the reviewer cannot settle is `asserted`.
 
 ## Blocking
 
@@ -87,7 +110,8 @@ Every other finding is a note.
 1. Name the target with its base SHA and its head SHA. For a branch, say whether it has uncommitted or untracked changes; for a PR, give `baseRefOid` and `headRefOid` from `gh pr view <PR> --json baseRefOid,headRefOid`.
 2. List every blocking finding in the order above, none dropped or capped. Give each its class, `file:line`, the defect in one sentence, the failure scenario as the input or state and the wrong result, its evidence, and its label. A Unit of work finding gives the two changes and why no chain of needs connects them instead of a failure scenario.
 3. List the notes.
-4. List each file a pass skipped, with the pass and its reason; each file left `unreviewed`, with the pass; and the number of changed files each pass reviewed.
-5. When nothing blocks, say so and name the passes that ran.
+4. List each file `skipped`, with its reason; each file left `unreviewed`; and the number of changed files reviewed.
+5. List each candidate and suspect dropped under [Verify](#verify), with the evidence that refutes it or the Never report item it falls under.
+6. When nothing blocks, say so and name the passes that ran.
 
 Return `PASS` when nothing blocks, else `NEEDS CHANGES`.
