@@ -1,5 +1,5 @@
-// The views of dev-stack next (stack.ts): `--tab` prints its rows tab-separated, `--tree` as a
-// tree, and `--md` as a Markdown table, the last two with a symbol per status. Every view cuts
+// The views of dev-stack next (stack.ts): `--json` prints a JSON array of its rows, the default,
+// and `--tree` prints them as a tree with a symbol per status and mark per action. Every view cuts
 // only the plan-path prefix all its rows share, so a plan keeps every part that tells it apart.
 
 import { b } from "./bytes.ts";
@@ -70,29 +70,22 @@ const short = (text: string, cut: string): string => {
   return out + s;
 };
 
-/** TSV rows from next, with only the prefix every plan shares cut from each plan path. */
-export const tabView = (rows: readonly string[], pre: string): string => {
+/** TSV rows from next as a JSON array, with the shared prefix cut from names and reasons. */
+export const jsonView = (rows: readonly string[], pre: string): string => {
   const cut = sharedPrefix(rows, pre);
-  return rows
-    .map(
-      (r) =>
-        `${r
-          .split("\t")
-          .map((x) => short(x, cut))
-          .join("\t")}\n`,
-    )
-    .join("");
-};
-
-/** TSV rows from next as a Markdown table, with "|" escaped and the shared prefix cut. */
-export const mdView = (rows: readonly string[], pre: string): string => {
-  const cut = sharedPrefix(rows, pre);
-  let out = "| plan | status | parent | action | reason |\n|---|---|---|---|---|\n";
-  for (const row of rows) {
-    const f = row.split("\t").map((x) => short(x, cut).replace(/\|/g, "\\|"));
-    out += `| ${f[0] ?? ""} | ${marked(f[1] ?? "", STATUS)} | ${f[2] ?? ""} | ${marked(f[3] ?? "", MARK)} | ${f[4] ?? ""} |\n`;
-  }
-  return out;
+  const out = rows.map((row) => {
+    const [rawPlan = "", status = "", rawParent = "", action = "", rawReason = ""] =
+      row.split("\t");
+    return {
+      plan: short(rawPlan, cut),
+      path: rawPlan,
+      status,
+      parent: rawParent === "-" ? null : short(rawParent, cut),
+      action,
+      reason: rawReason === "-" ? null : short(rawReason, cut),
+    };
+  });
+  return `${JSON.stringify(out)}\n`;
 };
 
 /** TSV rows from next, root first and parents before children, as a tree. */

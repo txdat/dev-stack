@@ -512,6 +512,7 @@ test("tool_result and tool_execution_end: a shell rollback is restored and repor
 
 test("/dev-stack-* commands run dev-stack in-process", async () => {
   assert.deepEqual([...commands.keys()].filter((n) => n.startsWith("dev-stack-")).sort(), [
+    "dev-stack-approve",
     "dev-stack-check",
     "dev-stack-list",
     "dev-stack-next",
@@ -522,10 +523,39 @@ test("/dev-stack-* commands run dev-stack in-process", async () => {
     "dev-stack-tree",
   ]);
   sent.length = 0;
-  await withEnv(ENV, () => commands.get("dev-stack-next")?.handler("12_pi/pr1.spec.md --md", ctx));
+  await withEnv(ENV, () =>
+    commands.get("dev-stack-next")?.handler("12_pi/pr1.spec.md --json", ctx),
+  );
   assert.equal(sent.length, 1);
   assert.equal(sent[0]?.customType, "dev-stack");
-  assert.ok(sent[0]?.content.includes("| pr1 | ◆ auto-approved |"), sent[0]?.content);
+  assert.deepEqual(JSON.parse(sent[0]?.content ?? ""), [
+    {
+      plan: "pr1",
+      path: "12_pi/pr1.spec.md",
+      status: "auto-approved",
+      parent: null,
+      action: "execute-feature",
+      reason: null,
+    },
+  ]);
+  const explicit = sent[0]?.content;
+  sent.length = 0;
+  await withEnv(ENV, () => commands.get("dev-stack-next")?.handler("12_pi/pr1.spec.md", ctx));
+  assert.equal(sent[0]?.content, explicit, "the default view is JSON");
+  sent.length = 0;
+  await withEnv(ENV, () =>
+    commands.get("dev-stack-next")?.handler("12_pi/pr1.spec.md --tree", ctx),
+  );
+  assert.equal(sent[0]?.content, "pr1 ◆ auto-approved  ▸ execute-feature");
+  for (const args of [
+    "12_pi/pr1.spec.md --tab",
+    "12_pi/pr1.spec.md --md",
+    "12_pi/pr1.spec.md --json --tree",
+  ]) {
+    sent.length = 0;
+    await withEnv(ENV, () => commands.get("dev-stack-next")?.handler(args, ctx));
+    assert.match(sent[0]?.content ?? "", /^Usage: \/dev-stack-next /, args);
+  }
   sent.length = 0;
   await withEnv(ENV, () => commands.get("dev-stack-next")?.handler("--md", ctx));
   assert.match(sent[0]?.content ?? "", /^Usage: \/dev-stack-next /);

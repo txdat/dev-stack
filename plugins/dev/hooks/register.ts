@@ -19,7 +19,7 @@ import {
 type Verdict = { deny: string } | { report: string } | { error: string } | Record<string, never>;
 
 // The person at the terminal or through Remote Control; plugins, the SDK, and agents are refused,
-// since run-stack lets only the user resume or reopen a plan.
+// since these commands let only the user approve, resume, or reopen a plan.
 const USER_ORIGINS = new Set(["composer", "bridge"]);
 
 const HOOK_TIMEOUT_MS = 30_000;

@@ -65,10 +65,16 @@ const typed = (command: string, args: string) => ({
 test("a command runs bin/dev-stack-command.js once, in the session directory", async ($, on) => {
   const calls = engine(on);
   await $.command.run(typed("dev-stack-stop", `${PLAN}  flaky test`));
-  await $.command.run(typed("dev-stack-next", `${PLAN} --md`));
+  await $.command.run(typed("dev-stack-approve", PLAN));
+  await $.command.run(typed("dev-stack-next", `${PLAN} --json`));
+  await $.command.run(typed("dev-stack-next", `${PLAN} --tree`));
+  await $.command.run(typed("dev-stack-next", PLAN));
   expect(calls).toEqual([
     [...NODE, "bin/dev-stack-command.js", "dev-stack-stop", `${PLAN}  flaky test`],
-    [...NODE, "bin/dev-stack-command.js", "dev-stack-next", `${PLAN} --md`],
+    [...NODE, "bin/dev-stack-command.js", "dev-stack-approve", PLAN],
+    [...NODE, "bin/dev-stack-command.js", "dev-stack-next", `${PLAN} --json`],
+    [...NODE, "bin/dev-stack-command.js", "dev-stack-next", `${PLAN} --tree`],
+    [...NODE, "bin/dev-stack-command.js", "dev-stack-next", PLAN],
   ]);
   expect(new Set(calls.cwds)).toEqual(new Set([CWD]));
 });
@@ -77,6 +83,11 @@ test("a missing argument shows usage and runs nothing", async ($, on) => {
   const calls = engine(on);
   for (const [command, args] of [
     ["dev-stack-next", ""],
+    ["dev-stack-next", `${PLAN} --tab`],
+    ["dev-stack-next", `${PLAN} --md`],
+    ["dev-stack-next", `${PLAN} --json --tree`],
+    ["dev-stack-approve", ""],
+    ["dev-stack-approve", `${PLAN} extra`],
     ["dev-stack-review", PLAN],
     ["dev-stack-resume", "  "],
   ] as const) {
@@ -122,6 +133,7 @@ test("a write runs only from the user, at the terminal or through Remote Control
   ] as const;
   const writes: [string, string][] = [
     ["dev-stack-review", `${PLAN} ready`],
+    ["dev-stack-approve", PLAN],
     ["dev-stack-stop", `${PLAN} reason`],
     ["dev-stack-resume", PLAN],
     ["dev-stack-reopen", PLAN],
@@ -156,6 +168,7 @@ test("reads run mid-turn and writes wait for the turn", async ($, on) => {
     { name: "dev-stack-list", immediate: true },
     { name: "dev-stack-check", immediate: true },
     { name: "dev-stack-review", immediate: undefined },
+    { name: "dev-stack-approve", immediate: undefined },
     { name: "dev-stack-stop", immediate: undefined },
     { name: "dev-stack-resume", immediate: undefined },
     { name: "dev-stack-reopen", immediate: undefined },

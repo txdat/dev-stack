@@ -1,6 +1,6 @@
 # Plan-backed
 
-How [run-stack](SKILL.md) delivers one unit from its root plan: take the stack through review-feature, execute-feature, review-code, and create-pr. `node $DEV_LIB/bin/dev-stack.js next <root>` prints each plan's next action; a phase it names runnable has passed its gate. Its plan column names each plan by `pr<N>` in `<root>`'s directory; join the two for a `<plan>` path below. If `next` fails, report its error and stop the unit.
+How [run-stack](SKILL.md) delivers one unit from its root plan: take the stack through review-feature, execute-feature, review-code, and create-pr. `node $DEV_LIB/bin/dev-stack.js next <root>` prints a JSON array of each plan's next action; a phase it names runnable has passed its gate. Each entry's `plan` field names the plan by `pr<N>` in `<root>`'s directory, and `path` holds its full plan path for a `<plan>` below. If `next` fails, report its error and stop the unit.
 
 [plan-stops.md](../../rules/plan-stops.md) owns when a plan stops, how this session records the stop, and how it ends.
 
@@ -35,7 +35,7 @@ Under `--auto-approve`:
 
    Invoke each phase skill under [CORE.md — Skills](../../rules/CORE.md#skills).
 3. As each subagent or merge forward returns, finish its step, rerun `next`, and start what became runnable. The lane ends when nothing is running and step 2 has nothing to start.
-4. Report the tree from `dev-stack.js next <root> --tree` in a text block, or the table from `--md` when the user asks for one. Then group the plans as: for the user, blocked with the reason, waiting on a parent, and done.
+4. Report the tree from `dev-stack.js next <root> --tree` in a text block. Then group the plans as: for the user, blocked with the reason, waiting on a parent, and done.
    - Under "for the user", list each approval to give, and each decision on a plan that is not stopped, with options and a recommendation.
    - Also list there each stopped plan with its reason, any decision it awaits with options and a recommendation, any round such as `3/3`, and its open blocking findings. Give how it continues under [Continue after a stop](#continue-after-a-stop), with the exact command and full plan path.
    - After create-pr, also list each PR's URL, draft or ready, and, under "for the user", each branch and worktree it kept with its reason, and, under `--auto-approve`, each auto-approved plan.

@@ -1,5 +1,5 @@
-// The record guard on a shell command before it runs (record-guard.ts): resume and reopen are the
-// user's, and only dev-stack and dev-check write the stack log. Each command segment is read as
+// The record guard on a shell command before it runs (record-guard.ts): resume, reopen, and
+// approve --user are the user's, and only dev-stack and dev-check write the stack log. Each command segment is read as
 // shell words, quotes and escapes removed, so a runner such as `timeout 60` or `xargs`, a keyword
 // such as `then`, a `bash -c` string, or a log path written relative to an earlier `cd` is read as
 // the command it runs. Heredoc bodies are data unless a shell runs them. It catches mistakes and
@@ -13,7 +13,7 @@ import { stripHeredocs } from "./serial-check.ts";
 import { basename } from "./sys.ts";
 
 export const LOG_BLOCK =
-  "The stack log is written only by dev-stack.js (review, code-review, approve, next, check, stop, fix-failed, renumber, drop, and autopilot's claim, release, and auto-reopen) and dev-check.js red (a proof rerun); next and check also record manual approvals. Resume and reopen are the user's. Read it, never write it (rules/plan-gate.md).";
+  "The stack log is written only by dev-stack.js (review, code-review, approve, next, check, stop, fix-failed, renumber, drop, and autopilot's claim, release, and auto-reopen) and dev-check.js red (a proof rerun); next and check also record manual approvals. Approve --user, resume, and reopen are the user's. Read it, never write it (rules/plan-gate.md).";
 
 // ── shell commands, before they run ──────────────────────────────────
 
@@ -332,18 +332,21 @@ const findNodeOrBun = (
   return undefined;
 };
 
-/** Whether a segment runs dev-stack resume or reopen, however quoted or prefixed. */
+/** Whether a segment runs a user-only command, however quoted or prefixed. */
 const runsUserVerb = (words: readonly string[]): string => {
   const [cli = "", ...rest] = commandWords(words);
   const name = cli.slice(cli.lastIndexOf("/") + 1);
   const args = rest.filter((w) => !w.startsWith("-"));
   if (/^dev-stack(\.(sh|ts|js))?$/.test(name)) {
     const verb = args[0] ?? "";
-    return verb === "resume" || verb === "reopen" ? verb : "";
+    if (verb === "resume" || verb === "reopen") return verb;
+    if (verb === "approve" && rest.includes("--user")) return "approve --user";
+    return "";
   }
   if (/^dev-stack-command\.(ts|js)$/.test(name)) {
-    const m = /^dev-stack-(resume|reopen)$/.exec(args[0] ?? "");
-    return m?.[1] ?? "";
+    const m = /^dev-stack-(resume|reopen|approve)$/.exec(args[0] ?? "");
+    const verb = m?.[1] ?? "";
+    return verb === "approve" ? "approve --user" : verb;
   }
   return "";
 };
@@ -424,10 +427,15 @@ const wordsBlock = (cmd: string, startDir = "", depth = 0): string => {
   return "";
 };
 
-const userBlock = (verb: string): never =>
+const userBlock = (verb: string): never => {
+  if (verb === "approve --user")
+    block(
+      "dev-stack.js approve --user is the user's alone: only the user approves a plan as user through it, never an agent. Report the plan as waiting on the user (rules/plan-gate.md).",
+    );
   block(
     `dev-stack.js ${verb} is the user's alone: it clears a stop, grants more rounds or fix attempts, or reopens an approved plan. Report the stop and what the user would decide (rules/plan-stops.md).`,
   );
+};
 
 export const shellGuard = (input: HookInput, ctx: GateCtx): void => {
   const cmd = str(member(input["tool_input"], "command")) ?? "";

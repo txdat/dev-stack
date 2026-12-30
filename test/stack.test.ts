@@ -10,7 +10,7 @@ import { test } from "node:test";
 import { b, utf8 } from "../plugins/dev/core/bytes.ts";
 import { PlanLib, planMentions, withLogLock } from "../plugins/dev/core/plan-lib.ts";
 import { devStack } from "../plugins/dev/core/stack.ts";
-import { mdView, tabView, treeView } from "../plugins/dev/core/stack-view.ts";
+import { jsonView, treeView } from "../plugins/dev/core/stack-view.ts";
 import { design, type Env, gate, git, read, repo, run, tmp, write } from "./helpers.ts";
 
 const ROOT = tmp("dev-stack-test");
@@ -88,16 +88,25 @@ const fails = (want: string, ...argv: string[]) => {
 const skillGate = (skill: string, plan: string) =>
   gate({ tool_input: { skill, args: plan } }, { cwd: REPO, env: ENV });
 
+type JsonRow = {
+  plan: string;
+  path: string;
+  status: string;
+  parent: string | null;
+  action: string;
+  reason: string | null;
+};
 type Row = { plan: string; status: string; parent: string; action: string; reason: string };
-// next's tab rows name a plan by pr<N> in the root's directory; rows() joins the two back.
+const jsonRows = (root: string): JsonRow[] => JSON.parse(ok("next", root)) as JsonRow[];
+// next's JSON rows name a plan by pr<N> and carry the full path; rows() uses the path and "-".
 const rows = (root: string): Row[] =>
-  ok("next", root)
-    .split("\n")
-    .map((l) => {
-      const [named = "", status = "", parent = "", action = "", ...rest] = l.split("\t");
-      const plan = /^pr[0-9]+$/.test(named) ? `${path.dirname(root)}/${named}.spec.md` : named;
-      return { plan, status, parent, action, reason: rest.join("\t") };
-    });
+  jsonRows(root).map((r) => ({
+    plan: r.path,
+    status: r.status,
+    parent: r.parent ?? "-",
+    action: r.action,
+    reason: r.reason ?? "-",
+  }));
 const rowOf = (root: string, plan?: string) => {
   const r = rows(root).find((x) => plan === undefined || x.plan === plan);
   return r === undefined ? "" : `${r.action}|${r.reason}`;
@@ -335,10 +344,13 @@ test("approve: an agent's approval, as auto-approved", () => {
   setStatus(C, "auto-approved");
   expectNext("root execute-feature child wait-parent sib wait-parent grand wait-user");
   assert.equal(skillGate("dev-review-feature", G), "");
-  assert.equal(
-    ok("next", R, "--md").split("\n")[2],
-    "| pr1 | ◆ auto-approved | - | ▸ execute-feature | - |",
-  );
+  assert.deepEqual(rows(R)[0], {
+    plan: R,
+    status: "auto-approved",
+    parent: "-",
+    action: "execute-feature",
+    reason: "-",
+  });
   assert.equal(ok("check", R).split("\n")[0], `SKIP ${R} (auto-approved)`);
   assert.ok(skillGate("dev-review-code", R).includes("not yet implemented"));
   assert.ok(skillGate("dev-create-pr", R).includes("not yet executed"));
@@ -375,21 +387,86 @@ test("approve: an agent's approval, as auto-approved", () => {
   writePlan(G, "planning", "feat/grand", "pr2");
 });
 
+test("approve --user: the user's approval, without a claim", () => {
+  const U = `${REPO}/docs/plans/12_userapprove`;
+  const U1 = `${U}/pr1.spec.md`;
+  const U2 = `${U}/pr2.spec.md`;
+  const U3 = `${U}/pr3.spec.md`;
+  writePlan(U1, "planning", "feat/u1");
+  fails("approve needs a ready plan", "approve", U1, "--user");
+  const forged = utf8(lib().planHash(b(U1)) ?? "");
+  edit(U1, (t) =>
+    t.replace(/^Status: .*$/m, "Status: ready").replace(/^Spec: .*$/m, `Spec: ${forged}`),
+  );
+  fails("no ready verdict from dev-stack.js review", "approve", U1, "--user");
+  writePlan(U1, "planning", "feat/u1");
+  writePlan(U2, "planning", "feat/u2", "pr1");
+  writePlan(U3, "planning", "feat/u3", "pr1");
+  ok("review", U1, "ready");
+  ok("review", U2, "ready");
+  fails("in a stack autopilot has not claimed", "approve", U1);
+  fails(`${U1} must be approved or auto-approved first`, "approve", U2, "--user");
+  const hash1 = fieldOf(U1, "Spec");
+  assert.equal(ok("approve", U1, "--user"), `Status: approved recorded in ${U1}`);
+  assert.ok(hasLine(U1, "Status: approved") && hasLine(U1, `Spec: ${hash1}`));
+  assert.ok(hasLine(`${U}/log`, `pr1: approve approved at ${hash1}`));
+  fails("approve needs a ready plan", "approve", U1, "--user");
+  assert.equal(ok("approve", U2, "--user"), `Status: approved recorded in ${U2}`);
+  assert.ok(hasLine(U2, "Status: approved"));
+  ok("review", U3, "ready");
+  ok("autopilot", U1);
+  assert.equal(ok("approve", U3), `Status: auto-approved recorded in ${U3}`);
+  const hash3 = fieldOf(U3, "Spec");
+  assert.equal(ok("approve", U3, "--user"), `Status: approved recorded in ${U3}`);
+  assert.ok(hasLine(U3, "Status: approved") && hasLine(U3, `Spec: ${hash3}`));
+  assert.ok(hasLine(`${U}/log`, `pr3: approve approved at ${hash3}`));
+  assert.equal(lib().approvalKind(b(U3)), "approved");
+  fails("carries the user's approval", "auto-reopen", U3);
+  fails("Usage", "approve", U3, "--user", "extra");
+  fails("Usage", "approve", U3, "--bogus");
+});
+
 test("next views", () => {
-  const md = ok("next", R, "--md").split("\n");
-  assert.deepEqual(md.slice(0, 2), [
-    "| plan | status | parent | action | reason |",
-    "|---|---|---|---|---|",
-  ]);
-  assert.equal(md[2], "| pr1 | ◇ approved | - | ▸ execute-feature | - |");
-  assert.equal(md[3], "| pr2 | ◇ approved | pr1 | ⧗ wait-parent | pr1 must be reviewed first |");
-  assert.equal(md.length, 6);
-  fails("Usage", "next", R, "--json");
-  assert.equal(ok("next", R, "--tab"), ok("next", R));
-  assert.deepEqual(ok("next", R, "--tab").split("\n").slice(0, 2), [
-    "pr1\tapproved\t-\texecute-feature\t-",
-    "pr2\tapproved\tpr1\twait-parent\tpr1 must be reviewed first",
-  ]);
+  const expected: JsonRow[] = [
+    {
+      plan: "pr1",
+      path: R,
+      status: "approved",
+      parent: null,
+      action: "execute-feature",
+      reason: null,
+    },
+    {
+      plan: "pr2",
+      path: C,
+      status: "approved",
+      parent: "pr1",
+      action: "wait-parent",
+      reason: "pr1 must be reviewed first",
+    },
+    {
+      plan: "pr3",
+      path: S,
+      status: "planning",
+      parent: "pr1",
+      action: "review-feature",
+      reason: null,
+    },
+    {
+      plan: "pr4",
+      path: G,
+      status: "planning",
+      parent: "pr2",
+      action: "review-feature",
+      reason: null,
+    },
+  ];
+  assert.equal(ok("next", R), ok("next", R, "--json"), "the default view is JSON");
+  assert.ok(st(["next", R, "--json"]).out.endsWith("\n"));
+  assert.deepEqual(jsonRows(R), expected);
+  for (const flag of ["--tab", "--md"]) fails("Usage", "next", R, flag);
+  fails("Usage", "next", R, "--json", "--tree");
+  fails("Usage", "next", R, "--tree", "--json");
   assert.equal(
     ok("next", R, "--tree"),
     [
@@ -407,34 +484,61 @@ test("next views cut only the plan prefix every plan shares", () => {
     "/r/docs/plans/12_a/pr1.spec.md\tready\t-\treview-feature\t-",
     "/r/docs/plans/13_b/pr2.spec.md\tready\t-\treview-feature\t/r/docs/plans/13_b/pr2.spec.md waits",
   ];
-  assert.equal(
-    tabView(mixed, pre),
-    "12_a/pr1\tready\t-\treview-feature\t-\n13_b/pr2\tready\t-\treview-feature\t13_b/pr2 waits\n",
-  );
-  assert.ok(mdView(mixed, pre).includes("| 12_a/pr1 |"), mdView(mixed, pre));
+  assert.ok(jsonView(mixed, pre).endsWith("\n"));
+  assert.deepEqual(JSON.parse(jsonView(mixed, pre)), [
+    {
+      plan: "12_a/pr1",
+      path: "/r/docs/plans/12_a/pr1.spec.md",
+      status: "ready",
+      parent: null,
+      action: "review-feature",
+      reason: null,
+    },
+    {
+      plan: "13_b/pr2",
+      path: "/r/docs/plans/13_b/pr2.spec.md",
+      status: "ready",
+      parent: null,
+      action: "review-feature",
+      reason: "13_b/pr2 waits",
+    },
+  ]);
   assert.ok(treeView(mixed, pre).includes("12_a/pr1"), treeView(mixed, pre));
   const named = [
     "/r/docs/plans/12_a/pr1.spec.md\tready\t-\treview-feature\t-",
     "/r/docs/plans/12_ab/pr2.spec.md\tready\t-\treview-feature\t-",
   ];
-  assert.equal(
-    tabView(named, pre),
-    "12_a/pr1\tready\t-\treview-feature\t-\n12_ab/pr2\tready\t-\treview-feature\t-\n",
+  assert.deepEqual(
+    (JSON.parse(jsonView(named, pre)) as JsonRow[]).map((r) => r.plan),
+    ["12_a/pr1", "12_ab/pr2"],
     "one dir name a prefix of another still cuts only what both share",
   );
   const shared = mixed.map((r) => r.replace("13_b", "12_a"));
-  assert.ok(tabView(shared, pre).startsWith("pr1\tready"), tabView(shared, pre));
+  assert.ok(
+    (JSON.parse(jsonView(shared, pre)) as JsonRow[])[0]?.plan === "pr1",
+    jsonView(shared, pre),
+  );
   const prose = [
     "/r/docs/plans/12_a/pr1.spec.md\tready\t-\tblocked\t/r/docs/plans/12_a/pr1.spec.md changed (rules/plan-stacks.md#merge-forward); once /r/docs/plans/12_a/pr1.spec.md is reviewed",
   ];
   assert.equal(
-    tabView(prose, pre),
-    "pr1\tready\t-\tblocked\tpr1 changed (rules/plan-stacks.md#merge-forward); once pr1 is reviewed\n",
+    (JSON.parse(jsonView(prose, pre)) as JsonRow[])[0]?.reason,
+    "pr1 changed (rules/plan-stacks.md#merge-forward); once pr1 is reviewed",
   );
   const outside = mixed.map((r) => r.replace("/r/", "/other/"));
-  assert.equal(
-    tabView(outside, pre),
-    `${outside.join("\n")}\n`,
+  assert.deepEqual(
+    JSON.parse(jsonView(outside, pre)),
+    outside.map((r) => {
+      const [plan = "", status = "", parent = "", action = "", reason = ""] = r.split("\t");
+      return {
+        plan,
+        path: plan,
+        status,
+        parent: parent === "-" ? null : parent,
+        action,
+        reason: reason === "-" ? null : reason,
+      };
+    }),
     "a plan outside pre keeps its path",
   );
 });
@@ -447,11 +551,8 @@ test("runnable actions are the gate's", () => {
     ),
     rowOf(R),
   );
-  assert.ok(
-    ok("next", R, "--md")
-      .split("\n")[2]
-      ?.includes("| ✗ blocked | review-code: Found no 'test(red):' commit"),
-  );
+  assert.equal(rows(R)[0]?.action, "blocked");
+  assert.ok(rows(R)[0]?.reason?.startsWith("review-code: Found no 'test(red):' commit"));
   const seed = head("HEAD");
   for (const p of [R, C, S]) setStatus(p, "reviewed", seed);
   expectNext("root done child done sib done grand review-feature");
@@ -462,7 +563,7 @@ test("runnable actions are the gate's", () => {
     rowOf(R, C).startsWith("merge-forward|pr1 is 'implemented'; merge it forward into this plan"),
     rowOf(R, C),
   );
-  assert.equal(ok("next", R, "--md").split("\n")[3]?.split(" | ")[3], "⇄ merge-forward");
+  assert.equal(rows(R).find((r) => r.plan === C)?.action, "merge-forward");
   assert.ok(ok("next", R, "--tree").includes("├─ pr2 ■ reviewed  ⇄ merge-forward — "));
   setStatus(R, "bogus");
   assert.equal(rowOf(R, C), "blocked|pr1 has unknown status 'bogus'");
@@ -488,7 +589,13 @@ test("runnable actions are the gate's", () => {
     "pr1 ★ published  ✓ done\n├─ pr2 ★ published  ✓ done\n│  └─ pr4 ★ published  ✓ done\n└─ pr3 ★ published  ✓ done",
   );
   assert.equal(ok("stack", R).split("\n").length, 4);
-  assert.equal(ok("next", R, "--md").split("\n")[2], "| pr1 | ★ published | - | ✓ done | - |");
+  assert.deepEqual(rows(R)[0], {
+    plan: R,
+    status: "published",
+    parent: "-",
+    action: "done",
+    reason: "-",
+  });
   fails("is published", "stop", R, "why");
   fails("is published", "review", R, "ready");
   fails("is published", "resume", R);
@@ -586,11 +693,7 @@ test("run stops", () => {
   ok("code-review", S, "pass", tipOf(S));
   assert.match(ok("fix-failed", S, "after a pass"), /^Failed fixes: 1\/3 — after a pass/);
   setStatus(S, "planning");
-  assert.ok(
-    ok("next", R, "--md")
-      .split("\n")
-      .filter((l) => l.startsWith("| ")).length >= 5,
-  );
+  assert.ok(rows(R).length >= 4);
 });
 
 test("records and failures", () => {
@@ -629,9 +732,11 @@ test("views of a second stack: multi-line reasons and number order", () => {
     tree.slice(1).map((l) => l.split(" ").slice(0, 2).join(" ")),
     ["├─ pr2", "└─ pr10"],
   );
-  assert.equal(ok("next", `${E}/pr1.spec.md`, "--md").split("\n").length, 5);
-  assert.equal(ok("next", `${E}/pr1.spec.md`).split("\n").length, 3);
-  fails("Usage", "next", `${E}/pr1.spec.md`, "--md", "--tree");
+  const json = JSON.parse(ok("next", `${E}/pr1.spec.md`)) as JsonRow[];
+  assert.equal(json.length, 3);
+  assert.equal(ok("next", `${E}/pr1.spec.md`), ok("next", `${E}/pr1.spec.md`, "--json"));
+  for (const flag of ["--tab", "--md"]) fails("Usage", "next", `${E}/pr1.spec.md`, flag);
+  fails("Usage", "next", `${E}/pr1.spec.md`, "--json", "--tree");
 });
 
 test("the review hash ignores only the Status, Spec, and Tip values", () => {
@@ -719,7 +824,9 @@ test("next tells a repair still to make from a tip to re-review", () => {
   assert.ok(
     ok("next", P, "--tree").startsWith("pr1 □ implemented  ▸ review-code — needs-changes (1/3)"),
   );
-  assert.ok(ok("next", P, "--md").includes("| ▸ review-code | needs-changes (1/3)"));
+  const repair = jsonRows(P)[0];
+  assert.equal(repair?.action, "review-code");
+  assert.ok(repair?.reason?.startsWith("needs-changes (1/3)"), repair?.reason ?? "");
   git(wt, "commit", "-q", "--allow-empty", "-m", "fix: repair");
   assert.equal(
     rowOf(P),
@@ -1216,19 +1323,28 @@ test("doc-review and doc-check: runbooks and architecture documents", () => {
   assert.equal(ok("doc-check", wt), `${wt} ready spec-holds`);
 });
 
-test("a view marks an unknown status and leaves '-' alone", () => {
+test("tree marks an unknown status and leaves '-' alone", () => {
   const P = `${REPO}/docs/plans/13_views/pr1.spec.md`;
   writePlan(P, "bogus", "feat/views");
-  assert.equal(
-    ok("next", P, "--md").split("\n")[2],
-    "| pr1 | ? bogus | - | ✗ blocked | unknown status 'bogus' |",
-  );
+  assert.equal(ok("next", P, "--tree"), "pr1 ? bogus  ✗ blocked — unknown status 'bogus'");
+  assert.deepEqual(jsonRows(P)[0], {
+    plan: "pr1",
+    path: P,
+    status: "bogus",
+    parent: null,
+    action: "blocked",
+    reason: "unknown status 'bogus'",
+  });
   replaceLine(P, /^Status: .*$/m, "");
-  assert.equal(
-    ok("next", P, "--md").split("\n")[2],
-    "| pr1 | - | - | ✗ blocked | unknown status '' |",
-  );
   assert.equal(ok("next", P, "--tree"), "pr1 -  ✗ blocked — unknown status ''");
+  assert.deepEqual(jsonRows(P)[0], {
+    plan: "pr1",
+    path: P,
+    status: "-",
+    parent: null,
+    action: "blocked",
+    reason: "unknown status ''",
+  });
   fs.rmSync(path.dirname(P), { recursive: true, force: true });
 });
 

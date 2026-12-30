@@ -2,6 +2,16 @@
 
 All notable changes to the `dev` plugin are recorded here. Versions follow the plugin manifests.
 
+## [1.4.8] - 2026-12-30
+
+### Added
+
+- **User-only approval command:** `dev-stack.js approve <plan> --user` and `/dev-stack-approve <spec file>` set `Status: approved` without an autopilot claim. It accepts a `ready` plan whose review by `review` still holds, or upgrades an `auto-approved` plan to `approved`, when its parent is `approved` or later; it logs `approve approved at <hash>` so `auto-reopen` treats it as the user's approval. Agents are blocked from running `approve --user` from bash, while `approve <plan>` keeps the autopilot `auto-approved` flow.
+
+### Changed
+
+- **`dev-stack.js next` output:** defaults to a JSON array of `{ plan, path, status, parent, action, reason }` objects (shortened names with the full plan `path`), keeps `--tree`, and removes `--tab` and `--md`; `/dev-stack-next` accepts only `--json` and `--tree`. `run-stack` reports the tree from `next <root> --tree`.
+
 ## [1.4.7] - 2026-12-30
 
 ### Changed

@@ -37,14 +37,14 @@ test("each command runs its dev-stack.ts subcommand, a plan path with spaces kep
   const { calls, run } = runner();
   const cases: [string, string, string[]][] = [
     ["dev-stack-next", PLAN, ["next", PLAN]],
-    ["dev-stack-next", `${PLAN} --tab`, ["next", PLAN, "--tab"]],
+    ["dev-stack-next", `${PLAN} --json`, ["next", PLAN, "--json"]],
     ["dev-stack-next", `${PLAN} --tree`, ["next", PLAN, "--tree"]],
-    ["dev-stack-next", `${PLAN} --md`, ["next", PLAN, "--md"]],
     ["dev-stack-tree", "12", ["tree", "12"]],
     ["dev-stack-tree", "#12", ["tree", "#12"]],
     ["dev-stack-list", PLAN, ["stack", PLAN]],
     ["dev-stack-check", PLAN, ["check", PLAN]],
     ["dev-stack-review", `${PLAN} needs-changes`, ["review", PLAN, "needs-changes"]],
+    ["dev-stack-approve", PLAN, ["approve", PLAN, "--user"]],
     [
       "dev-stack-stop",
       `${PLAN}  Failed fixes: 3/3 — flaky test`,
@@ -67,9 +67,14 @@ test("a missing argument shows usage and runs nothing", () => {
     ["dev-stack-review", `${PLAN} approved`],
     ["dev-stack-review", "notaplan ready"],
     ["dev-stack-stop", PLAN],
+    ["dev-stack-approve", ""],
+    ["dev-stack-approve", `${PLAN} extra`],
     ["dev-stack-resume", "  "],
     ["dev-stack-reopen", `${PLAN} extra`],
-    ["dev-stack-next", `${PLAN} --json`],
+    ["dev-stack-next", `${PLAN} --tab`],
+    ["dev-stack-next", `${PLAN} --md`],
+    ["dev-stack-next", `${PLAN} --json --tree`],
+    ["dev-stack-next", `${PLAN} --tree --json`],
     ["dev-stack-tree", ""],
     ["dev-stack-tree", "12 13"],
     ["dev-stack-tree", "--all"],
@@ -84,6 +89,10 @@ test("a missing argument shows usage and runs nothing", () => {
 test("only a successful write carries a note", () => {
   const { run } = runner();
   assert.match(run("dev-stack-resume", PLAN).note ?? "", /cleared the stop on \/tmp\/my repo/);
+  assert.equal(
+    run("dev-stack-approve", PLAN).note,
+    `The user approved ${PLAN} with dev-stack.js approve --user.`,
+  );
   assert.equal(run("dev-stack-list", PLAN).note, undefined);
   const failed = runner({ code: 1, stdout: "", stderr: "Plan not found: x" }).run(
     "dev-stack-resume",
@@ -105,14 +114,44 @@ test("a plan outside the repository gets a hint", () => {
 test("plan paths show without the repository's docs/plans prefix", () => {
   const { run } = runner({
     code: 0,
-    stdout:
-      "/home/u/repo/docs/plans/12_s/pr1.spec.md\tplanning\t-\treview-feature\t-\n~/repo/docs/plans/12_s/pr2.spec.md\n",
+    stdout: `${JSON.stringify([
+      {
+        plan: "12_s/pr1",
+        path: "/home/u/repo/docs/plans/12_s/pr1.spec.md",
+        status: "planning",
+        parent: null,
+        action: "review-feature",
+        reason: null,
+      },
+      {
+        plan: "12_s/pr2",
+        path: "~/repo/docs/plans/12_s/pr2.spec.md",
+        status: "planning",
+        parent: "12_s/pr1",
+        action: "review-feature",
+        reason: null,
+      },
+    ])}\n`,
     stderr: "",
   });
-  assert.equal(
-    run("dev-stack-next", PLAN).text,
-    "12_s/pr1.spec.md\tplanning\t-\treview-feature\t-\n12_s/pr2.spec.md",
-  );
+  assert.deepEqual(JSON.parse(run("dev-stack-next", PLAN).text), [
+    {
+      plan: "12_s/pr1",
+      path: "12_s/pr1.spec.md",
+      status: "planning",
+      parent: null,
+      action: "review-feature",
+      reason: null,
+    },
+    {
+      plan: "12_s/pr2",
+      path: "12_s/pr2.spec.md",
+      status: "planning",
+      parent: "12_s/pr1",
+      action: "review-feature",
+      reason: null,
+    },
+  ]);
 });
 
 test("outside a repository a plan path passes through as typed and nothing is shortened", () => {

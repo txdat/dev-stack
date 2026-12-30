@@ -1979,6 +1979,23 @@ test("record guard: Bash, Edit, and Write calls", () => {
     "dev-stack.js reopen is the user's alone",
     "reopen through the command CLI",
   );
+  const userApprove = "dev-stack.js approve --user is the user's alone";
+  blocks(
+    bashGuard(`dev-stack.js approve ${P} --user`),
+    userApprove,
+    "an agent cannot approve as the user",
+  );
+  blocks(
+    bashGuard(`node ${PLUGIN}/bin/dev-stack.ts approve --user ${P}`),
+    userApprove,
+    "user approval before the plan path is caught",
+  );
+  blocks(
+    bashGuard(`${viaCommand} dev-stack-approve ${P}`),
+    userApprove,
+    "user approval through the command CLI is caught",
+  );
+  passes(bashGuard(`dev-stack.js approve ${P}`), "autopilot approve without --user passes");
   passes(bashGuard(`${viaCommand} dev-stack-next ${P}; cat ${LOG}`), "its reads pass");
   passes(
     bashGuard(
@@ -2036,6 +2053,11 @@ test("record guard: Bash, Edit, and Write calls", () => {
     bashGuard(`${RUN} "$DEV_LIB/bin/dev-stack-command.js" dev-stack-reopen ${P}`),
     "dev-stack.js reopen is the user's alone",
     "reopen through the built command CLI is caught",
+  );
+  blocks(
+    bashGuard(`${RUN} "$DEV_LIB/bin/dev-stack-command.js" dev-stack-approve ${P}`),
+    userApprove,
+    "user approval through the built command CLI is caught",
   );
   passes(bashGuard(`cat ${LOG} 2>/dev/null; tail -3 ${LOG}`), "an agent reads the stack log");
   passes(
@@ -2150,6 +2172,9 @@ test("record guard: quoting, runners, keywords, and an earlier cd never hide a u
     `! dev-stack.js resume ${P}`,
     `x=$(dev-stack.js reopen ${P})`,
     `"dev-stack.js" "resume" ${P}`,
+    `node $DEV_LIB/bin/dev-stack.js approve ${P} --user`,
+    `node $DEV_LIB/bin/dev-stack.js approve --user ${P}`,
+    `"dev-stack.js" "approve" ${P} "--user"`,
   ])
     blocks(bashGuard(cmd), userOnly, cmd);
   for (const cmd of [

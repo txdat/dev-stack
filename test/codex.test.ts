@@ -175,7 +175,14 @@ test("UserPromptSubmit runs /dev-stack-* commands and shows their result without
   write(plan, planText({ Status: "planning", Base: "main", Branch: "p1", PR: "none" }));
   const next = prompt(dir, "/dev-stack-next 12_cmd/pr1.spec.md");
   assert.equal(next?.["decision"], "block");
-  assert.match(String(next?.["reason"]), /^pr1\tplanning\t-\t/);
+  const rows = JSON.parse(String(next?.["reason"])) as {
+    plan: string;
+    path: string;
+    status: string;
+  }[];
+  assert.equal(rows[0]?.plan, "pr1");
+  assert.equal(rows[0]?.path, "12_cmd/pr1.spec.md");
+  assert.equal(rows[0]?.status, "planning");
   const usage = prompt(dir, "/dev-stack-next");
   assert.match(String(usage?.["reason"]), /^Usage: \/dev-stack-next /);
   const stop = prompt(dir, `/dev-stack-stop ${plan} waiting on API`);

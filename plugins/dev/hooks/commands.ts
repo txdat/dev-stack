@@ -2,7 +2,16 @@
 // commands' table, parsing, and output shaping. No Node and no engine API: each adapter supplies its
 // own IO, so every adapter, core/gate-check.ts, and core/stack-command.ts import it alike.
 
-type Sub = "next" | "tree" | "stack" | "check" | "review" | "stop" | "resume" | "reopen";
+type Sub =
+  | "next"
+  | "tree"
+  | "stack"
+  | "check"
+  | "review"
+  | "approve"
+  | "stop"
+  | "resume"
+  | "reopen";
 
 export type Parsed = { argv: [sub: Sub, arg: string, ...rest: string[]] } | { usage: true };
 
@@ -96,10 +105,10 @@ export const COMMANDS: readonly Command[] = [
   {
     name: "dev-stack-next",
     description: "Show each plan's next action in a stack (dev-stack.js next)",
-    argumentHint: "<root spec file> [--tab|--tree|--md]",
+    argumentHint: "<root spec file> [--json|--tree]",
     parse: (text) => {
-      // A trailing view flag; dev-stack.ts defaults to --tab, its tab-separated rows.
-      const VIEW = /(?:^|[ \t\n\v\f\r])(--tab|--tree|--md)$/;
+      // A trailing view flag; dev-stack.ts defaults to --json, a JSON array of rows.
+      const VIEW = /(?:^|[ \t\n\v\f\r])(--json|--tree)$/;
       const view = text.match(VIEW)?.[1];
       const spec = text.replace(VIEW, "").trim();
       if (!isPlan(spec)) return { usage: true };
@@ -140,6 +149,16 @@ export const COMMANDS: readonly Command[] = [
     write: {
       note: ([, plan, verdict]) =>
         `The user recorded the review-feature verdict ${verdict} on ${plan} with dev-stack.js review.`,
+    },
+  },
+  {
+    name: "dev-stack-approve",
+    description:
+      "Approve a ready plan as the user (dev-stack.js approve --user; only the user runs it)",
+    argumentHint: "<spec file>",
+    parse: (text) => (isPlan(text) ? { argv: ["approve", text, "--user"] } : { usage: true }),
+    write: {
+      note: ([, plan]) => `The user approved ${plan} with dev-stack.js approve --user.`,
     },
   },
   {

@@ -6,7 +6,7 @@ A claim is a log row that starts with `stack: autopilot`. `dev-stack.js autopilo
 
 Only [dev-stack.js](../bin/dev-stack.js) and [dev-check.js](../bin/dev-check.js) write the stack directory's `log`. dev-stack.js records each verdict, approval, stop, `fix-failed`, `resume`, `reopen`, `auto-reopen`, and autopilot claim, relabels lines on `renumber` and `drop`, and `release` removes a claim. dev-check.js records each `red` rerun.
 
-dev-stack.js binds each approval, the user's included, to the spec hash approved; `next` and `check` record the user's approval.
+dev-stack.js binds each approval, the user's included, to the spec hash approved; `next`, `check`, and `approve --user` record the user's approval.
 
 The plugin's [gate](../core/gate-check.js) refuses an agent's call that:
 - sets `approved`
@@ -14,14 +14,14 @@ The plugin's [gate](../core/gate-check.js) refuses an agent's call that:
 - returns an approved plan below `approved` other than through `dev-stack.js auto-reopen`
 - changes a frozen plan's spec or a published plan, or moves or deletes a plan the stack log names
 - sets `published` on a plan that is not `reviewed` with a logged review-code pass at its `Tip:`
-- runs `dev-stack.js resume` or `reopen`, or writes to the stack log other than by running dev-stack.js or dev-check.js
+- runs `dev-stack.js resume`, `reopen`, or `approve --user`, or writes to the stack log other than by running dev-stack.js or dev-check.js
 - commits, merges, pulls, cherry-picks, reverts, or runs `git am` while the checkout is on a protected branch, or pushes to one ([GIT.md — Branches](GIT.md#branches)); a merge or pull from a remote branch named like the checked-out branch passes
 
 It refuses an edit tool's call before it lands. Before a shell call, it snapshots the current repository's plans. After the call, it restores any plan or stack log changed in a way the list above refuses, judged by the stack log as it then stands. A lost log line other than a claim row goes back without dropping lines added meanwhile, and an added line in no shape dev-stack.js or dev-check.js writes is removed.
 
 The gate catches mistakes and shortcuts, not an agent set on evading it:
 - It cannot tell a verdict or claim that dev-stack.js logged from one no review or autopilot run backs.
-- A claim no one releases stays, so `approve` then refuses nothing on that stack.
+- A claim no one releases stays, so `approve` without `--user` then refuses nothing on that stack.
 - A claim names no instance, so two autopilot runs on one stack share it, and the first `release` ends it for both. No check tells that a claim's holder is gone.
 - A lost claim row triggers no restore, since `release` removes it; when another lost log line triggers a restore in the same call, the claim row comes back with the rest.
 - A background job that changes plans after its call returns goes unchecked.
