@@ -1,6 +1,6 @@
-// The record guard (../rules/plan-gate.md): resume, reopen, and approve --user are the user's, dev-stack and
-// dev-check write the stack log, only dev-stack approve (or approve --user) sets `approved` and only dev-stack approve
-// sets `auto-approved`
+// The record guard (../rules/plan-gate.md): resume, reopen, and approve --user are the user's,
+// dev-stack and dev-check write the stack log, only the user (editing the plan or running
+// dev-stack approve --user) sets `approved` and only dev-stack approve sets `auto-approved`
 // (no unapproved plan reaches a later Status otherwise), and an approved plan's Status never
 // returns to planning nor its spec changes; a runbook's or architecture document's Status and Spec
 // lines and frozen body hold, and a runbook's log only grows after approval

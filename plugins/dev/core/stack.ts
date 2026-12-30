@@ -733,7 +733,11 @@ class Stack {
     const status = this.lib.status(plan);
     const ready = status === "ready" || (user && status === "auto-approved");
     if (!ready || this.lib.reviewState(plan) !== "ready")
-      fail(`${plan} is '${status}'; approve needs a ready plan whose review still holds.`);
+      fail(
+        user
+          ? `${plan} is '${status}'; approve --user needs a ready or auto-approved plan whose review still holds.`
+          : `${plan} is '${status}'; approve needs a ready plan whose review still holds.`,
+      );
     if (!this.lib.reviewLogged(plan))
       fail(
         `${plan} has no ready verdict from dev-stack.js review at its current spec since its last reopen; approve needs one.`,

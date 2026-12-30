@@ -393,7 +393,7 @@ test("approve --user: the user's approval, without a claim", () => {
   const U2 = `${U}/pr2.spec.md`;
   const U3 = `${U}/pr3.spec.md`;
   writePlan(U1, "planning", "feat/u1");
-  fails("approve needs a ready plan", "approve", U1, "--user");
+  fails("approve --user needs a ready or auto-approved plan", "approve", U1, "--user");
   const forged = utf8(lib().planHash(b(U1)) ?? "");
   edit(U1, (t) =>
     t.replace(/^Status: .*$/m, "Status: ready").replace(/^Spec: .*$/m, `Spec: ${forged}`),
@@ -410,7 +410,7 @@ test("approve --user: the user's approval, without a claim", () => {
   assert.equal(ok("approve", U1, "--user"), `Status: approved recorded in ${U1}`);
   assert.ok(hasLine(U1, "Status: approved") && hasLine(U1, `Spec: ${hash1}`));
   assert.ok(hasLine(`${U}/log`, `pr1: approve approved at ${hash1}`));
-  fails("approve needs a ready plan", "approve", U1, "--user");
+  fails("approve --user needs a ready or auto-approved plan", "approve", U1, "--user");
   assert.equal(ok("approve", U2, "--user"), `Status: approved recorded in ${U2}`);
   assert.ok(hasLine(U2, "Status: approved"));
   ok("review", U3, "ready");
