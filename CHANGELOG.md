@@ -2,6 +2,12 @@
 
 All notable changes to the `dev` plugin are recorded here. Versions follow the plugin manifests.
 
+## [1.4.7] - 2026-12-30
+
+### Changed
+
+- **Pi delegation `workerExtensions` check:** `rules/delegation-pi.md` now accepts either `workerExtensions: "load"` or an explicit path array containing the dev Pi extension (`$DEV_LIB/pi/dev.js`) in `$HOME/.pi/agent/pi-swarm.json` (for `pi-swarm` 0.5.3+).
+
 ## [1.4.6] - 2026-12-30
 
 ### Changed
