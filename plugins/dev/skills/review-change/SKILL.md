@@ -77,7 +77,7 @@ Never report these as a finding:
 
 The reviewer works in this order:
 
-1. Run the passes on each file the finder left off its list, and the third pass with each rule file it did not read. Add any findings to the candidates. List each file still left off as `unreviewed`.
+1. Run the passes on each file the finder left off its list, and the third pass with each rule file it did not read. Add any findings to the candidates. List each file the reviewer cannot read as `unreviewed`, with the reason.
 2. Merge candidates and suspects that name the same defect at the same `file:line` into one, keeping the evidence of each.
 3. Check each candidate.
 4. Read the cited evidence of each suspect's result. Check the suspect itself when the result is `unsettled` or missing, or when the evidence does not support it.
@@ -91,7 +91,7 @@ A check, by the reviewer or the finder, follows these steps:
 2. Prove runtime behavior with a run where an existing command, such as an affected test with crafted inputs, shows it without changing a file or shared state. For a PR, run it only when the current checkout is at `headRefOid`; otherwise the finding is at most `traced`.
 3. Label each finding `ran`, `traced`, `located`, or `asserted` as [review.md — Code review](../../rules/review.md#code-review) defines them.
 
-Drop a candidate or suspect only when it falls under [Never report](#never-report), or when the check cites the `file:line`, rule file, or run that refutes it. One that the reviewer cannot settle is `asserted`.
+The reviewer drops a candidate or suspect only when it falls under [Never report](#never-report), or when the check cites the `file:line`, rule file, or run that refutes it. One that the reviewer cannot settle is `asserted`.
 
 ## Blocking
 
@@ -116,7 +116,7 @@ Every other finding is a note.
 1. Name the target with its base SHA and its head SHA. For a branch, say whether it has uncommitted or untracked changes; for a PR, give `baseRefOid` and `headRefOid` from `gh pr view <PR> --json baseRefOid,headRefOid`.
 2. List every blocking finding in the order above, none dropped or capped. Give each its class, `file:line`, the defect in one sentence, the failure scenario as the input or state and the wrong result, its evidence, and its label. A Unit of work finding gives the two changes and why no chain of needs connects them instead of a failure scenario.
 3. List the notes.
-4. List each file `skipped`, with its reason; each file left `unreviewed`; and the number of changed files reviewed.
+4. List each file `skipped`, with its reason; each file left `unreviewed`, with its reason; and the number of changed files reviewed.
 5. List the rule files and conflicts, as the project-rules pass in [review.md — Code review](../../rules/review.md#code-review) says.
 6. List each candidate and suspect dropped under [Verify](#verify), with the evidence that refutes it or the Never report item it falls under.
 7. When nothing blocks, say so and name the passes that ran.

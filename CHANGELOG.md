@@ -2,7 +2,7 @@
 
 All notable changes to the `dev` plugin are recorded here. Versions follow the plugin manifests.
 
-## [Unreleased]
+## [1.4.6] - 2026-12-30
 
 ### Changed
 
