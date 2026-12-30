@@ -206,6 +206,7 @@ const SKILLS = [
 ];
 
 const COMMAND_NAMES = [
+  "dev-stack-approve",
   "dev-stack-check",
   "dev-stack-list",
   "dev-stack-next",

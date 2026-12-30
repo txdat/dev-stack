@@ -1,6 +1,7 @@
 // The stack tree of plans (../rules/plan-stacks.md), for design-feature, create-pr, and run-stack.
 // `review` sets a planning plan's Status and Spec; `autopilot` claims a stack, and `approve` sets a
-// ready plan of a claimed stack auto-approved;
+// ready plan of a claimed stack auto-approved, or with --user sets a ready or auto-approved plan
+// approved for the user;
 // `reopen` returns approved plans to planning, and `auto-reopen` auto-approved ones once each;
 // `renumber` and `drop` reshape a stack before approval. Each write appends to the stack's log
 // (plan-lib.ts stackLog), as do `code-review`, `stop`, `fix-failed`, and `resume`, and `next` and
@@ -24,7 +25,7 @@ import {
   withLogLock,
 } from "./plan-lib.ts";
 import { docCheck, docReview } from "./stack-doc.ts";
-import { mdView, tabView, treeView } from "./stack-view.ts";
+import { jsonView, treeView } from "./stack-view.ts";
 import {
   basename,
   dirname,
@@ -41,12 +42,12 @@ import { mainRoot } from "./utils.ts";
 
 const USAGE = [
   "Usage: dev-stack.js stack <root plan>",
-  "       dev-stack.js next <root plan> [--tab|--tree|--md]",
+  "       dev-stack.js next <root plan> [--json|--tree]",
   "       dev-stack.js tree <issue>",
   "       dev-stack.js review <plan> ready|needs-changes",
   "       dev-stack.js autopilot <root plan>",
   "       dev-stack.js release <root plan>",
-  "       dev-stack.js approve <plan>",
+  "       dev-stack.js approve <plan> [--user]",
   "       dev-stack.js code-review <plan> pass <reviewed SHA>|needs-changes",
   "       dev-stack.js stop <plan> <reason>",
   "       dev-stack.js fix-failed <plan> <failure>",
@@ -59,18 +60,19 @@ const USAGE = [
   "       dev-stack.js doc-review <document> ready|needs-changes",
   "       dev-stack.js doc-check <document>",
   "stack lists the unpublished plans, or every plan once the root is",
-  "published, parents before children. next prints, per listed plan,",
-  '"<plan> <status> <parent> <action> <reason>" tab-separated, with "-" for none',
-  "(--tab, the default; only the plan prefix every plan shares is cut);",
+  "published, parents before children. next prints, per listed plan, a JSON",
+  "array of { plan, path, status, parent, action, reason } objects (--json, the",
+  "default); plan and parent drop the plan prefix every plan shares, path keeps",
+  'the full plan path, and parent and reason are null where the row has "-".',
   "action is a runnable phase (review-feature, execute-feature, review-code,",
   "create-pr), revise after a needs-changes review or a reopen, merge-forward when a",
   "reviewed plan's parent is not reviewed or its reviewed SHA lacks the parent's, or",
-  "stopped, wait-parent, wait-user, blocked, or done. --tree prints the stack as a tree",
-  "instead, and --md as a Markdown table, both with a shape per status and a mark",
+  "stopped, wait-parent, wait-user, blocked, or done. --tree prints the stack as a",
+  "tree instead, with a shape per status and a mark",
   b("per action: ○ planning, ◑ needs-changes, ● ready, ◇ approved, ◆"),
   b("auto-approved, □ implemented, ■ reviewed, ★ published; ▸ a runnable phase,"),
   b("⇄ merge-forward, ✎ revise, ⚑ wait-user, ⧗ wait-parent, ✗ blocked,"),
-  b("⊘ stopped, ✓ done. A field that is '-' alone is none."),
+  b("⊘ stopped, ✓ done."),
   "tree prints each stack of one issue, under a header naming its directory, as --tree",
   "prints it, in version order, and writes nothing; a broken directory is reported on",
   "stderr and the rest still print, with exit code 1.",
@@ -82,11 +84,13 @@ const USAGE = [
   "base and the Branch tip; it sets Status to reviewed and Tip to that tip. A needs-changes verdict",
   "at or past the limit stops the plan. The limit starts at 3; resume at or past the limit sets it to the current round plus 3.",
   "autopilot records in the stack's log that run-stack --auto-approve drives the",
-  "stack; approve refuses a plan of a stack without a claim. A second claim changes",
+  "stack; approve without --user refuses a plan of a stack without a claim. A second claim changes",
   "nothing, and a lock wait that runs out refuses. release removes the claim, and",
   "refuses a missing one.",
   "approve sets a ready plan, whose review recorded by review holds and whose parent is approved or later,",
-  "to auto-approved, the agent's approval; only the user sets approved. An",
+  "to auto-approved, the agent's approval. With --user it needs no claim and sets a ready or",
+  "auto-approved plan whose review still holds and whose parent is approved or later to approved,",
+  "the user's approval. An",
   "approved plan is frozen: its Status never returns to planning and its spec",
   "never changes, until the user runs reopen, which returns it and every plan",
   "above it that is approved or later to planning and clears their stops. stop records in the",
@@ -94,7 +98,7 @@ const USAGE = [
   "or resume clears it, and a round limit holds until resume. fix-failed logs a failed fix",
   "on a plan approved or later and prints Failed fixes: <n>/<limit>; at the limit the plan",
   "holds until resume, which grants three more. A review-code pass, reopen, or auto-reopen resets the count.",
-  "Only the user runs resume and reopen.",
+  "Only the user runs approve --user, resume, and reopen.",
   "auto-reopen, autopilot's reopen, returns plans to planning as reopen does when",
   "the approval of each is auto-approved, once per plan; it clears no stop: the",
   "Status change ends ordinary stops, and it refuses a held stop.",
@@ -720,14 +724,19 @@ class Stack {
   }
 
   /**
-   * Sets a ready plan auto-approved: the approval an agent records under dev-autopilot (run-stack
-   * --auto-approve), kept apart from the user's approved. Spec stays, so the gates still bind the
-   * approval to the reviewed spec.
+   * Sets a ready plan approved for the user when user is true, needing no autopilot claim, or
+   * auto-approved: the approval an agent records under dev-autopilot (run-stack --auto-approve),
+   * kept apart from the user's approved. Spec stays, so the gates still bind the approval to the
+   * reviewed spec.
    */
-  approve(plan: string): void {
-    if (this.lib.status(plan) !== "ready" || this.lib.reviewState(plan) !== "ready")
+  approve(plan: string, user = false): void {
+    const status = this.lib.status(plan);
+    const ready = status === "ready" || (user && status === "auto-approved");
+    if (!ready || this.lib.reviewState(plan) !== "ready")
       fail(
-        `${plan} is '${this.lib.status(plan)}'; approve needs a ready plan whose review still holds.`,
+        user
+          ? `${plan} is '${status}'; approve --user needs a ready or auto-approved plan whose review still holds.`
+          : `${plan} is '${status}'; approve needs a ready plan whose review still holds.`,
       );
     if (!this.lib.reviewLogged(plan))
       fail(
@@ -737,14 +746,15 @@ class Stack {
     if (parent !== "" && (this.rank(parent) ?? 0) < 1)
       fail(`${parent} must be approved or auto-approved first.`);
     this.requireOpen(plan);
-    if (!this.lib.autopilotStack(plan))
+    if (!user && !this.lib.autopilotStack(plan))
       fail(
         `${plan} is in a stack autopilot has not claimed; outside autopilot only the user approves, by setting 'Status: approved'. Report the plan as waiting on the user (rules/plan-gate.md).`,
       );
     const hash = this.lib.planHash(plan);
     if (hash === undefined) fail(`Cannot hash ${plan}: a plan below it is missing or unreadable.`);
-    this.logThenHeader(plan, `approve auto-approved at ${hash}`, [["Status", "auto-approved"]]);
-    this.o.out(`Status: auto-approved recorded in ${plan}\n`);
+    const kind = user ? "approved" : "auto-approved";
+    this.logThenHeader(plan, `approve ${kind} at ${hash}`, [["Status", kind]]);
+    this.o.out(`Status: ${kind} recorded in ${plan}\n`);
   }
 
   /**
@@ -1113,7 +1123,8 @@ export const devStack: Command = (ctx) => {
           cmd === "code-review" ||
           cmd === "stop" ||
           cmd === "fix-failed" ||
-          (cmd === "next" && (third === "--tab" || third === "--tree" || third === "--md")))) ||
+          (cmd === "approve" && third === "--user") ||
+          (cmd === "next" && (third === "--json" || third === "--tree")))) ||
       (n === 4 && cmd === "code-review" && third === "pass") ||
       (n >= 3 && cmd === "renumber");
     if (!ok && !(n === 3 && cmd === "doc-review")) usage();
@@ -1144,17 +1155,11 @@ export const devStack: Command = (ctx) => {
       }
       case "next": {
         const plan = s.requirePlan(arg);
-        const view = third ?? "--tab";
+        const view = third ?? "--json";
         const rows: string[] = [];
         s.next(plan, (r) => rows.push(r));
         const pre = `${s.lib.repoPlans}/`;
-        o.out(
-          view === "--md"
-            ? mdView(rows, pre)
-            : view === "--tree"
-              ? treeView(rows, pre)
-              : tabView(rows, pre),
-        );
+        o.out(view === "--tree" ? treeView(rows, pre) : jsonView(rows, pre));
         break;
       }
       case "tree":
@@ -1173,7 +1178,7 @@ export const devStack: Command = (ctx) => {
         s.release(s.requirePlan(arg));
         break;
       case "approve":
-        s.approve(s.requireLive(arg));
+        s.approve(s.requireLive(arg), third === "--user");
         break;
       case "code-review": {
         const v = third ?? usage();

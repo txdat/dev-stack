@@ -17,13 +17,13 @@ Read only the files a step needs:
 
 ## Sequence
 
-design-feature → review-feature → user sets `Status: approved` (or run-stack `--auto-approve` sets `auto-approved`) → execute-feature → review-code → create-pr
+design-feature → review-feature → user sets `Status: approved` or runs `dev-stack.js approve --user` (or run-stack `--auto-approve` sets `auto-approved`) → execute-feature → review-code → create-pr
 
 | Status | Set by |
 |---|---|
 | `planning` | design-feature, a revision before approval, the user's `dev-stack.js reopen`, or autopilot's `dev-stack.js auto-reopen` |
 | `needs-changes`, `ready` | review-feature's verdict, recorded with `Spec:` |
-| `approved` | the user only, from `ready` |
+| `approved` | the user only, from `ready` or `auto-approved`, with `dev-stack.js approve --user` or by editing the plan |
 | `auto-approved` | `dev-stack.js approve`, from `ready`, on a stack that `dev-stack.js autopilot` claimed ([plan-gate.md](plan-gate.md)); gates treat it as `approved` |
 | `implemented` | execute-feature, or the main agent after any change to a `reviewed` plan's Branch, such as a merge forward ([plan-stacks.md — Merge forward](plan-stacks.md#merge-forward)) |
 | `reviewed` | `dev-stack.js code-review <plan> pass <reviewed SHA>`, from `implemented`, which logs the pass and sets `Tip:` to the Branch tip |
