@@ -39,9 +39,9 @@ When run-stack runs outside autopilot:
 
 ## Resume
 
-`run-stack <handoff path> [<answers>]` continues a run from its handoff, `docs/handoff/<session-id>.md`, with the answers labeled as the user's. It takes no unit path or option beside it.
+`run-stack <handoff path> [<answers>]` continues a run from its handoff, `docs/handoff/<session-id>.md`, with the answers labeled as the user's. It takes no unit path or option beside it, and keeps `--auto-approve` when the handoff's `Skill:` line for run-stack records it.
 
-1. When the handoff's `Skill:` lines name autopilot, report `autopilot <handoff path>` as the way to continue, and start nothing.
+1. When the handoff's `Skill:` lines name autopilot or autopilot-design, report that skill with the handoff path, such as `autopilot-design <handoff path>`, as the way to continue, and start nothing.
 2. Check the state under [handoff — Resume](../handoff/SKILL.md#resume). An answer that changes the run brief goes through [run-brief.md — Change](../../rules/run-brief.md#change) before any unit continues.
 3. Take the units of `Current Plan` in its order, skipping each delivered one:
    - A unit not started or in progress runs in its lane.
@@ -53,4 +53,11 @@ When run-stack runs outside autopilot:
 
 ## Questions
 
-A question goes to the user with options and a recommendation. Only [autopilot](../autopilot/SKILL.md) passes `--auto-approve`; [autopilot — Decisions](../autopilot/decisions.md) then decides each question unless it stops.
+A question goes to the user with options and a recommendation. Under `--auto-approve`, [autopilot — Decisions](../autopilot/decisions.md) decides it instead, unless it stops.
+
+Only these pass `--auto-approve`:
+
+- [autopilot](../autopilot/SKILL.md);
+- a handover: the user invokes run-stack, or asks an agent to, on the units [autopilot-design](../autopilot-design/SKILL.md) printed.
+
+In a handover, an `auto-approved` plan follows the "outside autopilot" row of the [plan-changes.md](../../rules/plan-changes.md) table.

@@ -181,6 +181,7 @@ const command = async (h: Awaited<ReturnType<typeof host>>, name: string, text: 
 
 const SKILLS = [
   "autopilot",
+  "autopilot-design",
   "create-issue",
   "create-pr",
   "create-qa-checklist",

@@ -2,6 +2,8 @@
 
 Diagram of the flow from a request to PRs, run by the user skill by skill or by [autopilot](autopilot/SKILL.md) in one line. [fix-bug](fix-bug/SKILL.md), [design-feature](design-feature/SKILL.md), [run-stack](run-stack/SKILL.md), and its lane files [plan-backed.md](run-stack/plan-backed.md) and [direct-edit.md](run-stack/direct-edit.md) own the rules of their steps.
 
+[autopilot-design](autopilot-design/SKILL.md) runs autopilot's part of the flow up to each plan's auto-approval, then prints the units. `run-stack <unit> ... --auto-approve` delivers them, on the same harness or another.
+
 ```mermaid
 flowchart TD
   IN([issue, requirement, or grill-me brief]) --> WHO{who drives?}

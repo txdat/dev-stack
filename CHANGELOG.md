@@ -2,6 +2,12 @@
 
 All notable changes to the `dev` plugin are recorded here. Versions follow the plugin manifests.
 
+## [1.4.10] - 2027-01-01
+
+### Added
+
+- **`autopilot-design`:** runs autopilot's triage, design, plan review, and auto-approval without delivering anything. A complete run ends with `READY_FOR_RUN_STACK: <unit> ...`, and `run-stack <unit> ... --auto-approve` delivers those units on the same harness or another. Given an `autopilot-design` handoff, `run-stack` reports `autopilot-design <handoff path>` as the way to continue.
+
 ## [1.4.9] - 2027-01-01
 
 ### Added

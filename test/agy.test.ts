@@ -749,7 +749,7 @@ test("scripts/build-agy.ts builds a valid Antigravity bundle", () => {
   const reviewCode = read(path.join(out, "skills/review-code/SKILL.md"));
   assert.doesNotMatch(reviewCode, /^(?:model|effort):/m);
 
-  for (const orch of ["autopilot", "run-stack"]) {
+  for (const orch of ["autopilot", "autopilot-design", "run-stack"]) {
     const text = read(path.join(out, `skills/${orch}/SKILL.md`));
     assert.doesNotMatch(text, /^(?:model|effort):/m, orch);
     assert.doesNotMatch(text, /Antigravity Delegation/, orch);

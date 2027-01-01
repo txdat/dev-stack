@@ -89,11 +89,11 @@ const editGuard = (tool: string, input: HookInput, ctx: GateCtx): void => {
     block(PUBLISH_BLOCK(real, oldStatus));
   if (newStatus === "approved" && oldStatus !== "approved")
     block(
-      "Only the user sets 'Status: approved', with dev-stack.js approve --user (rules/plan.md#sequence); an edit tool cannot. Under autopilot, run-stack --auto-approve runs dev-stack.js approve, which sets auto-approved.",
+      "Only the user sets 'Status: approved', with dev-stack.js approve --user (rules/plan.md#sequence); an edit tool cannot. Under autopilot, run-stack --auto-approve or autopilot-design runs dev-stack.js approve, which sets auto-approved.",
     );
   if (newStatus === "auto-approved" && oldStatus !== "auto-approved")
     block(
-      "Only dev-stack.js approve sets 'Status: auto-approved', under run-stack --auto-approve (rules/plan.md#sequence).",
+      "Only dev-stack.js approve sets 'Status: auto-approved', under run-stack --auto-approve or autopilot-design (rules/plan.md#sequence).",
     );
   const oldRank = statusRank(oldStatus);
   const newRank = statusRank(newStatus);

@@ -6,6 +6,7 @@ import * as path from "node:path";
 import { test } from "node:test";
 import { b } from "../plugins/dev/core/bytes.ts";
 import { byteEnv } from "../plugins/dev/core/cli.ts";
+import { skillSlug } from "../plugins/dev/core/gate-check.ts";
 import {
   phaseLoadHint,
   type ShellReadAt,
@@ -78,6 +79,41 @@ test("skillReadBlock unlocks review-feature for an orchestrator prompt when a ru
     false,
   );
   assert.equal(verdict, undefined, `runnable plan should unlock review-feature: ${verdict}`);
+
+  // An input that names a plan the phase cannot run unlocks only when it invokes an orchestrator.
+  const naming = (input: string) =>
+    skillReadBlock(
+      {
+        hook_event_name: "PreToolUse",
+        tool_name: "Skill",
+        tool_input: {
+          skill: "dev:review-feature",
+          arguments: `${input} docs/plans/9_gone/pr1.spec.md`,
+        },
+      },
+      { cwd: b(dir), env: { ...byteEnv(process.env), HOME: b(base) } },
+      false,
+    );
+  for (const input of [
+    "/dev:autopilot",
+    "/dev:autopilot-design",
+    "autopilot-design",
+    "/dev:run-stack",
+  ])
+    assert.equal(naming(input), undefined, input);
+  for (const input of ["explain autopilot-design", "/dev:autopilot-designer"])
+    assert.match(naming(input) ?? "", /Starting review-feature on/, input);
+});
+
+test("skillSlug names autopilot-design apart from autopilot", () => {
+  for (const name of [
+    "dev:autopilot-design",
+    "/dev-autopilot-design #12",
+    "/skill:autopilot-design",
+  ])
+    assert.equal(skillSlug(name), "autopilot-design", name);
+  assert.equal(skillSlug("/dev:autopilot #12"), "autopilot");
+  assert.equal(skillSlug("dev:autopilot-designer"), "");
 });
 
 test("phaseLoadHint names the plans that can run the phase, by full path", () => {
