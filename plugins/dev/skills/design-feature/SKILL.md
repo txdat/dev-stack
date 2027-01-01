@@ -36,6 +36,8 @@ When an outcome is speed or resource use, measure it at Base before choosing a d
 
 ### Split
 
+Unless the task gives one unit, first list the request's outcomes, each with a check that shows it is done. An outcome is ambiguous when its readings give the user different results and no code, doc, or test settles which holds. Ask about each ambiguous outcome as a Decisions row in [Brief the user](#2-brief-the-user).
+
 Frame the work as one graph:
 
 1. **Changes.** List each change with its edit points: a file and symbol, or, for one it creates, its path confirmed absent. Name each code change's test files too.
@@ -56,7 +58,7 @@ Before creating a plan or `edit.md`, send one brief and wait for the answer:
 - **Goal:** <intended outcome>
 - **Scope:** in <…>; out <…>
 - **Outcomes:**
-  1. <one observable outcome per future AC, or per direct-edit unit>
+  1. <one observable outcome per future AC, or per direct-edit unit; for two or more units, each outcome [Split](#split) listed, with its check>
 - **Units:**
 
   | Unit | Changes | Needs, each with its reason | Route and the condition that decides it |
@@ -87,6 +89,8 @@ Record every decision as a `DD-n` in a plan, and cite it rather than repeating i
 
 ## 3. Write each unit
 
+When the split gives two or more units, or the request already has a run brief, first follow [run-brief.md — Write](../../rules/run-brief.md#write). Write each unit a run brief lists under [run-brief.md — Use](../../rules/run-brief.md#use).
+
 Record an external claim's evidence in the `Why:` of the decision that rests on it. When the user accepted an `unverified` claim, record there the probe command and that acceptance.
 
 For a direct-edit unit, write its `edit.md` under [edit.md](../../rules/edit.md). Copy each regression patch beside the file.
@@ -105,7 +109,7 @@ Save each plan at its [plan.md — Artifact](../../rules/plan.md#artifact) path 
 
 Then, from the repository, run `node $DEV_LIB/bin/dev-stack.js check <root plan>` for each stack: the review-feature gate, minus its parent-approval and stop checks, on every plan in the stack not yet approved. Fix each reported block within the recorded DDs and rerun until every plan passes, under the attempt limit in [CORE.md — Work](../../rules/CORE.md#work). A pass proves shape, not correctness.
 
-Hand off a stack only after it passes. Report each unit with its route and file, then the command that delivers them, `run-stack <root plan or edit.md> ...`, naming a stack by its root. A user who runs the phases one by one starts a stack at [review-feature](../review-feature/SKILL.md).
+Hand off a stack only after it passes. Report any run brief's path and each unit with its route and file, then the command that delivers them, `run-stack <root plan or edit.md> ...`, naming a stack by its root. A user who runs the phases one by one starts a stack at [review-feature](../review-feature/SKILL.md).
 
 ## 5. Revise after review
 

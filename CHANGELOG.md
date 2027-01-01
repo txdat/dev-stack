@@ -2,6 +2,17 @@
 
 All notable changes to the `dev` plugin are recorded here. Versions follow the plugin manifests.
 
+## [1.4.9] - 2027-01-01
+
+### Added
+
+- **Run brief:** a request that `design-feature` splits into two or more units gets `docs/plans/<issue>_<slug>_brief.md`, the one source of its goal, outcomes, and what counts as done. Each plan and `edit.md` cites the outcomes it serves, and only the main agent edits the file (`rules/run-brief.md`).
+- **Outcome check:** once every unit of a run brief is delivered, `run-stack` gives each outcome a result with its evidence. Units that share a Base are combined in a scratch and verified by a fresh reviewer. A failure stops for the user.
+
+### Changed
+
+- **Ambiguous outcomes:** `design-feature` and `autopilot` list a request's outcomes before splitting it, and ask about each one whose readings give the user different results. `autopilot` used to take the narrowest option.
+
 ## [1.4.8] - 2026-12-30
 
 ### Added

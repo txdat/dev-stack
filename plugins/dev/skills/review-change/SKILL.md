@@ -41,7 +41,7 @@ The brief gives, in this order:
 
 - the finder's job, steps 4 to 6 of [Find](#find), with the child-subagent limits from [review.md — Reviewer](../../rules/review.md#reviewer);
 - the target's worktree path or PR number, its base, and `headRefOid` for a PR;
-- the author's intent, the user's request, any issue body, each choice the task records as the user's, and any Measurement with its scripts;
+- the author's intent, the user's request, any run brief's path and the unit's name in it, any issue body, each choice the task records as the user's, and any Measurement with its scripts;
 - the paths of this file, [review.md](../../rules/review.md), [scope.md](../../rules/scope.md), and [project-rules.md](../../rules/project-rules.md);
 - every changed file, untracked files included, in reading order, with related files together, such as an interface and its implementations;
 - the callers and contracts to read with them;

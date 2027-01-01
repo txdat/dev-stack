@@ -36,6 +36,7 @@ Route: contained|exempt|user
 - `Branch:` is a new branch under [worktree.md](worktree.md); [GIT.md — Branches](GIT.md#branches) chooses Base.
 - `Route:` is `contained` for row 5 of the Route table, `exempt` for row 3, and `user` when the user chose the route.
 - Edit Points and Test Files give paths from the repository root. Omit Test Files for `config` and `docs`, Evidence without a Proposal, and Decisions when there are none.
+- When a run brief lists the unit, the Requirement follows [run-brief.md — Use](run-brief.md#use).
 - When another unit delivers an outcome of the issue, the Requirement's out-of-scope part names the outcome and that unit.
 - Include Measurement when an outcome is speed or resource use, such as documents read per call; omit it otherwise.
   - Its workload shows the cost the requirement names. Any script it needs stays beside the `edit.md` and loads the code under test from the working directory.

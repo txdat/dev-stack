@@ -26,12 +26,13 @@ Every snapshot, a checkpoint included, takes this form:
 Updated: <date and time>
 Kind: checkpoint|handoff
 ## Goal
-<the request, the user's constraints, and any brief verbatim>
+<the request, the user's constraints, any brief verbatim, and any run brief's path>
 ## Current State
 - Issue: #N
 - Temporary directory: <absolute path>
 - Skill: <name and arguments>
 - Step: <skill or unit> — finished: <last step finished>; in progress|stopped: <step>
+- Outcome: O-<n> — met|unmet|user-check|accepted — <evidence>
 - Worktree: <unit> — <absolute path>, <branch> at <SHA>
 - Check: <unit> — <command> — pass|fail|unrun
 - Proof: <unit> — <commit> — <test command, test names, stub paths, in-source test paths, or the config check>

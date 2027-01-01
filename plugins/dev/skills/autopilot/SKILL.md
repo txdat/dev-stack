@@ -23,7 +23,7 @@ When the user invokes autopilot after a [grill-me](../grill-me/SKILL.md) brief i
 - With an issue, the brief adds to the issue's text and takes precedence where the two conflict.
 - A requirement text replaces the brief.
 - Triage and [Split](#split) decide by their own rules; the brief's Next step never decides them.
-- fix-bug's inspector returns the deferred questions its fix relies on; each planner decides its unit's, and the main agent every other.
+- fix-bug's inspector returns the deferred questions its fix relies on; each planner decides those of its unit that the main agent has not decided, and the main agent every other.
 - Pass the brief verbatim to each subagent whose row lists it.
 
 With no input and no brief, report it and start nothing.
@@ -36,7 +36,7 @@ Each prompt follows [delegation.md — Handoff](../../rules/delegation.md#handof
 |---|---|---|---|---|---|
 | fix-bug | [inspector](../../agents/inspector.md); fix-bug | report or issue, expected and actual behavior, where it was seen; the brief under [Grill-me brief](#grill-me-brief); that the main agent, not the inspector, decides for the user under [Decisions](decisions.md), so the inspector confirms nothing and returns each open question | fix-bug's scratch, the task's temporary directory, its report file | applying a fix, commits, refs, plan worktrees, shared-environment writes | whether it reproduced, mechanism support, the Proposal, regression patch path, each evidence or access need, each open question with its options, including each deferred brief question the fix relies on |
 | explore | general-purpose; explore | the items' requirements, the modules to read, and the questions [Split](#split) leaves open | nothing | any edit except the report file, Git mutations, deciding the split | each fact with its `file:line`, and each question it could not settle |
-| design-feature | [planner](../../agents/planner.md), Design; design-feature | one plan-backed unit: its changes, needs with reasons, route with its deciding condition, and reserved directory and branch names; the rule list; the kind and requirement of each item it serves, the requirement labeled as the user's own words or as issue text; each other unit's changes, as out of scope, and reserved names, as taken; `#N`; the brief under [Grill-me brief](#grill-me-brief); for each of its items with a Proposal, that Proposal, its chosen fix option, and patch path; the user's answers labeled as the user's; that it decides for the user under [Decisions](decisions.md) | the unit's plan files, with their regression patches and Measurement scripts, at the paths [plan.md — Artifact](../../rules/plan.md#artifact) gives; design-feature's measurement scratch | code, tests, Git mutations, any other worktree, other units' files, `dev-stack.js` writes, `approved` or `auto-approved` | the root plan's path; each plan's Status and check results; a wrong split or another route with what [design-feature — Split](../design-feature/SKILL.md#split) returns for it; each decision it took with its options and follow-ups; any `renumber` or `drop` a reshape needs; each question Decisions stops on with options and a recommendation |
+| design-feature | [planner](../../agents/planner.md), Design; design-feature | one plan-backed unit: its changes, needs with reasons, route with its deciding condition, and reserved directory and branch names; the rule list; the kind and requirement of each item it serves, the requirement labeled as the user's own words or as issue text; each other unit's changes, as out of scope, and reserved names, as taken; `#N`; any [run brief](../../rules/run-brief.md)'s path; the brief under [Grill-me brief](#grill-me-brief), with each deferred question the main agent decided, its choice labeled as autopilot's; for each of its items with a Proposal, that Proposal, its chosen fix option, and patch path; the user's answers labeled as the user's; that it decides for the user under [Decisions](decisions.md) | the unit's plan files, with their regression patches and Measurement scripts, at the paths [plan.md — Artifact](../../rules/plan.md#artifact) gives; design-feature's measurement scratch | code, tests, Git mutations, any other worktree, other units' files, the run brief, `dev-stack.js` writes, `approved` or `auto-approved` | the root plan's path; each plan's Status and check results; a wrong split or another route with what [design-feature — Split](../design-feature/SKILL.md#split) returns for it; each decision it took with its options and follow-ups; any `renumber` or `drop` a reshape needs; each question Decisions stops on with options and a recommendation |
 
 ## 1. Triage
 
@@ -69,6 +69,8 @@ The main agent splits every remaining item at once into units and routes them un
 - When a row stops a unit for the user, record that stop and go on with the other units.
 
 Reserve for each unit a directory name under [artifact.md — Naming and language](../../rules/artifact.md#naming-and-language) and a new branch name under [worktree.md — Commands](../../rules/worktree.md#commands). A stack that needs more branches names each after the reserved one with a suffix.
+
+When the split gives two or more units, or the request already has a run brief, follow [run-brief.md — Write](../../rules/run-brief.md#write). First decide each deferred question an outcome rests on.
 
 Then write a [checkpoint](../handoff/SKILL.md#checkpoint) that records each unit with its changes, needs, route, reserved names, state, and whether a wrong split already split it again.
 
@@ -108,16 +110,17 @@ Autopilot also handles these cases on a plan-backed unit:
 
 ## 4. Finish
 
-The run is complete when every item ended with no change or every unit is delivered: each plan of its stack `published`, or its direct-edit PR open. Then delete this session's checkpoint and, on a resumed run, the handoff it resumed from, under [handoff.md](../handoff/SKILL.md).
+The run is complete when every item ended with no change or every unit is delivered, as [run-brief.md — Check the outcomes](../../rules/run-brief.md#check-the-outcomes) defines it, and no outcome check stopped. Once the run is complete, delete this session's checkpoint and, on a resumed run, the handoff it resumed from, under [handoff.md](../handoff/SKILL.md).
 
-Any other outcome is a stop, with its unit's worktrees kept. A stop in Triage ends the run there. Any other stop ends its unit, and the run stops once no other unit can go on.
+Any other outcome is a stop, with its unit's worktrees kept. A stop in Triage, or in Split on an ambiguous outcome, ends the run there. Any other stop ends its unit, and the run stops once no other unit can go on.
 
 On a stop, write a [handoff](../handoff/SKILL.md) recording:
 
-- the input, any brief verbatim, the options, the issue's `#N`, and each item with its kind, `Triage` section, and any choice of no change;
+- the input, any brief verbatim, any run brief's path, the options, the issue's `#N`, and each item with its kind, `Triage` section, and any choice of no change;
 - for each item with a Proposal, that Proposal, its chosen fix option, and its patch's path, kept under [CORE.md — Temporary files](../../rules/CORE.md#temporary-files);
 - the step that stopped, the items that finished it, and any `Failed fixes: <n>/<limit>`;
 - each unit with its route, its root plan or `edit.md` path, and its state: not written, not started, in progress, delivered with its PRs, or stopped with its reason;
+- the results of any outcome check;
 - each decision taken for the user that no plan or `edit.md` records;
 - each unit already split again after a wrong split;
 - for a unit without a finished `edit.md` or stack, whether not written or stopped, its changes, needs, and reserved names, and any open questions on it with their options;

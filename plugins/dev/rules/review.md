@@ -11,6 +11,7 @@ Give the reviewer only:
 - its agent file, under [delegation.md — Handoff](delegation.md#handoff);
 - the review skill and the files that skill links directly;
 - the artifact path, the user's request, and the worktree and refs it needs;
+- the path of any [run brief](run-brief.md) the plan or `edit.md` cites;
 - each answer or choice of the user's that permits breaking a project rule ([project-rules.md — Conflicts with the work](project-rules.md#conflicts-with-the-work));
 - for a plan, a change, or code, the rule list, with each `ref` left out ([project-rules.md — Rule list](project-rules.md#rule-list)), and each conflict between two rules the design recorded;
 - the model and effort it runs on, which its child subagents take under [delegation.md — Models](delegation.md#models);

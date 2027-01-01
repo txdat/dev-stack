@@ -16,6 +16,8 @@ Stop for the user when (other stops follow [Finish](SKILL.md#4-finish)):
 
 - a needs-changes verdict lands at or past a review's round limit, or fixes reach their limit, such as `3/3` or `Failed fixes: 3/3`;
 - no option meets the whole requirement;
+- [design-feature — Split](../design-feature/SKILL.md#split) finds an ambiguous outcome; ask about every such outcome at once;
+- [run-brief.md](../../rules/run-brief.md) asks the user or stops for the user;
 - a measurement at Base raises the question in [design-feature.md — Understand](../design-feature/SKILL.md#1-understand);
 - [project-rules.md](../../rules/project-rules.md) gives the user a conflict, between two project rules or between the requirement and a rule;
 - a decision rests on an `unverified` claim the user has not accepted, under [design-principles.md — Understand](../../rules/design-principles.md#understand);

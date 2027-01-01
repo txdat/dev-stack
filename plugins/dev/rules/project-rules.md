@@ -20,7 +20,7 @@ The rule list holds every instruction file printed, and each `ref` that states r
 
 Who makes and reads the list:
 
-1. The main agent makes it before it writes an `edit.md` or starts a planner, an executor, or a reviewer of a plan, a change, or code, in the checkout that agent works in. It gives the agent the list, and each `ref` left out with the reason.
+1. The main agent makes it before it writes an `edit.md` or starts a planner, an executor, or a reviewer of a plan, a change, or code, in the checkout that agent works in. It gives the agent the list, and each `ref` left out with the reason. A [combined review](run-brief.md#combined-review) neither gets nor makes a list, since each unit's own review applied it.
 2. That agent reads each listed file whole, from that checkout, and applies it only to the paths it covers.
 3. A design or review agent runs the command again on the files it changes or reviews, and adds what the list lacks. An agent that got no list makes it.
 
