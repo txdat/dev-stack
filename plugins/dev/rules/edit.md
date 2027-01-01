@@ -40,6 +40,7 @@ Route: contained|exempt|user
 - When another unit delivers an outcome of the issue, the Requirement's out-of-scope part names the outcome and that unit.
 - Include Measurement when an outcome is speed or resource use, such as documents read per call; omit it otherwise.
   - Its workload shows the cost the requirement names. Any script it needs stays beside the `edit.md` and loads the code under test from the working directory.
+  - When a `fix`, `feature`, or `refactor` must keep results identical, Test Files include a test that passes both before and after it.
   - Target is the one the requirement states, unchanged. When it states none, Target is a value better than Base by more than repeated runs vary.
 - Each regression patch is `regression-<n>.patch`, numbered from 1, beside the `edit.md`.
 

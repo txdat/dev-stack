@@ -19,7 +19,7 @@ When grill-me or autopilot takes a request, the main agent checks, before any de
 
 - **Already met:** existing code or config already delivers the outcome.
 - **Symptom only:** the requested change leaves the problem's cause in place.
-- **Disproportionate:** the change is not contained under [scope.md](scope.md), while the outcome reaches only one caller, input, or user.
+- **Disproportionate:** the change spans more than one module under [scope.md — Route](scope.md#route), or changes a contract, data model, dependency, or rollout behavior, while the outcome reaches only one caller, input, or user.
 - **Reverses a decision:** a doc, DD, or commit chose the opposite on purpose.
 - **Duplicate:** an open issue or open PR already covers the outcome.
 

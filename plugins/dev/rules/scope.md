@@ -33,6 +33,20 @@ A unit takes one route as a whole. The agent that splits the work, the one runni
 
 The user may choose the other route for a unit that rows 4 to 6 decide.
 
-A change is contained when it stays in one module and changes no contract, data model, dependency, or rollout behavior.
+A change is contained unless one of these holds. One that the agent cannot rule out counts as holding:
+
+- **Irreversible:** when the change works as designed, reverting its PR still leaves something to repair in stored data or an external system.
+- **Concurrency:** it adds or changes a lock, a transaction, or the handling of overlapping writes or jobs.
+- **Security:** it changes authentication, secrets, or validation that guards a security boundary, adds or removes a permission the server enforces, or changes who holds one.
+- **Payment:** it changes how an existing flow calculates what a customer pays or the tax on it, such as the order in which vouchers and service charge apply.
+- **Data schema:** it needs a migration or backfill, adds a required field or unique index, or renames, retypes, removes, or redefines a stored field.
+- **API contract:** it breaks a deployed version of another app, such as by rejecting a request that version can still send, or changes a contract used outside this repository.
+- **External service:** it changes what is sent to, or how it calls, a service outside this repository or another deployment, and no test environment of that service that the project's own team manages can check the change. A mock, or a sandbox the provider runs, does not count, even through the team's own account or staging.
+
+These do not by themselves meet the condition named:
+
+- **Irreversible or Data schema:** a changed calculation of a stored value, or a changed cache.
+- **Security:** filtering within permissions already held.
+- **External service:** a call between this repository's services in one environment, or a call to the app's own database or cache.
 
 A module is a package, a service, or, in a repository with neither, a top-level source directory. Every directory inside one module, such as `src/board/` and `src/extension/` of a single-package repository, is part of that module.
