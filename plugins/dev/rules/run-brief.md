@@ -44,11 +44,11 @@ Once written, only the main agent changes the run brief. It updates Units when t
 
 An agent that finds the run brief wrong, incomplete, or ambiguous in a way that changes the result for the user returns the evidence. The main agent then stops each undelivered unit that serves what is in doubt, a plan under [plan-stops.md](plan-stops.md), and asks the user.
 
-After a change outside Units, the main agent checks every undelivered unit against the changed text before continuing it:
+After a change outside Units, the main agent checks every unit, delivered or not, against the changed text before any unit continues:
 
 - A new outcome, or one that no unit serves any longer, goes through [design-feature — Split](../skills/design-feature/SKILL.md#split).
-- A plan that no longer meets the run brief follows [plan-changes.md](plan-changes.md), and an `edit.md` follows [edit.md — Changes](edit.md#changes). An `edit.md` changed after its Build started resumes at [Build](../skills/run-stack/direct-edit.md#build).
-- A change to a delivered unit becomes a new unit through the same Split.
+- In an undelivered unit, a plan that no longer meets the run brief follows [plan-changes.md](plan-changes.md), and an `edit.md` follows [edit.md — Changes](edit.md#changes). An `edit.md` changed after its Build started resumes at [Build](../skills/run-stack/direct-edit.md#build).
+- A delivered unit that no longer meets the run brief stays as it is; the change it needs becomes a new unit through the same Split.
 
 ## Check the outcomes
 
@@ -70,7 +70,7 @@ The check stops for the user, since the units' PRs are already open, on each of 
 The user's answer settles each one:
 
 - **Accepted as it is:** record it in the run brief's Decisions. For a combined review that could not start, report the outcomes as not checked together.
-- **A change:** it becomes a new unit under [Change](#change). When it needs code of an open PR, record it under the handoff's Blockers instead, until the user merges that PR and resumes.
+- **A change:** it becomes a new unit under [Change](#change). When it needs code of an open PR, record it under the handoff's Blockers instead, until the user merges that PR and resumes. While any change waits this way, the check stays stopped and does not run again.
 
 ### Combined review
 
@@ -79,7 +79,7 @@ When two or more delivered units share a Base, a fresh [code-reviewer](../agents
 The main agent prepares each review:
 
 1. Run `git fetch --prune origin`.
-2. Read each PR with `gh pr view <PR> --json state,baseRefName,headRefOid`. A merged PR needs no patch, since Base already holds its change; its unit still counts as in the scratch.
+2. Read each PR with `gh pr view <PR> --json state,baseRefName,headRefOid`. A merged PR needs no patch, since Base already holds its change; its unit still counts as in the scratch. Save its diff with `gh pr diff <PR>` for the reviewer to read, never to apply. When a PR is closed without a merge, the review cannot start.
 3. Save one patch per open PR in the task's temporary directory, with `git diff --binary --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ origin/<baseRefName>...<headRefOid>`.
 4. Run `node $DEV_LIB/bin/dev-worktree.js scratch <issue>_<slug>-combined-<k> origin/<Base> <patch> ...`, numbering the Bases `<k>` from 1, each stack's patches parents first. Before a repeat, remove a leftover scratch of that name by its path with `dev-worktree.js scratch-remove <scratch>`.
 5. When a patch changes a dependency manifest, run `dev-worktree.js isolate-dep <scratch> <path>` and install there.
@@ -87,15 +87,15 @@ The main agent prepares each review:
 
 | Agent, job | Inputs | Delegated | Off-limits | Returns |
 |---|---|---|---|---|
-| code-reviewer, combined review | the run brief's path; the scratch's path; each unit in the scratch with its patches and its affected tests' commands | commands in the scratch, and check scripts under `/tmp` | any other edit except the report file, commits, refs, posting | the report the reviewer's last step below gives |
+| code-reviewer, combined review | the run brief's path; the scratch's path; each unit in the scratch with its patches, any merged PR's diff, and its affected tests' commands; the reviewer's model and effort ([review.md — Reviewer](review.md#reviewer)) | commands in the scratch, and check scripts under `/tmp` | any other edit except the report file, commits, refs, posting | the report the reviewer's last step below gives |
 
 A patch that does not apply means that its PR conflicts with Base or with a PR whose patch came before it. Start no reviewer, and give the user that PR and the command's error.
 
 The reviewer works in this order, and runs no project-rules pass:
 
-1. Read the run brief, and take the outcomes that a unit in the scratch serves. Write a check for each from its Done when before reading any patch.
+1. Read the run brief, and take the outcomes that a unit in the scratch serves. Write a check for each from its Done when before reading any patch or diff.
 2. Run each check and the units' affected tests in the scratch.
-3. Read the patches together for a change in one unit that breaks another, and for a change outside Scope or against a constraint.
+3. Read the patches and the merged PRs' diffs together for a change in one unit that breaks another, and for a change outside Scope or against a constraint.
 4. Report each of those outcomes as `met` with the command and its output, `user-check`, or `unmet` with the failure. Report each break and each Scope or constraint violation as a finding with its `file:line`. Reading code alone never makes an outcome `met`. When part of an outcome belongs to a unit outside the scratch, judge only the part in it.
 
 The main agent reports the SHA of `origin/<Base>` and each PR's `headRefOid` with the result, which holds for those commits only.

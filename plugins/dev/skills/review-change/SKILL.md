@@ -23,9 +23,10 @@ A round uses at most two agents: the reviewer and one fresh child subagent, the 
 Where you cannot start subagents, run the finder's steps here after step 2, and say so in the report.
 
 1. **Rules:** the reviewer completes the rule list under [project-rules.md — Rule list](../../rules/project-rules.md#rule-list) on the changed files.
-2. **Read:** the reviewer reads the whole changed-file list, the diff, the commit messages, and the author's intent once. It lists as a suspect each defect it notices, and each of these:
+2. **Read:** the reviewer reads the whole changed-file list, the diff, the commit messages, the author's intent, and any run brief once. It lists as a suspect each defect it notices, and each of these:
    - The change holds more than one unit of work under [scope.md](../../rules/scope.md).
-   - The change misses an outcome or measured target under [Blocking](#blocking)'s Requirement class. Check each outcome the requirement, the issue, and the user's request state for this change against any choices the task records as the user's.
+   - The change misses an outcome or measured target under [Blocking](#blocking)'s Requirement class. Check each outcome the requirement, the issue, the user's request, and the unit's part of each outcome in any run brief state for this change against any choices the task records as the user's.
+   - With a run brief, the requirement disagrees with it or narrows the unit's part of an outcome ([run-brief.md — Use](../../rules/run-brief.md#use)).
    - The requirement demands what a project rule forbids: a Rule conflict under [project-rules.md — Conflicts with the work](../../rules/project-rules.md#conflicts-with-the-work).
    - A Measurement the task gives misses its Target. Run its command from the target's worktree as the working directory.
 3. **Brief:** the reviewer starts the finder with the [brief](#brief).
@@ -41,8 +42,8 @@ The brief gives, in this order:
 
 - the finder's job, steps 4 to 6 of [Find](#find), with the child-subagent limits from [review.md — Reviewer](../../rules/review.md#reviewer);
 - the target's worktree path or PR number, its base, and `headRefOid` for a PR;
-- the author's intent, the user's request, any run brief's path and the unit's name in it, any issue body, each choice the task records as the user's, and any Measurement with its scripts;
-- the paths of this file, [review.md](../../rules/review.md), [scope.md](../../rules/scope.md), and [project-rules.md](../../rules/project-rules.md);
+- the author's intent, the user's request, any run brief's path and the unit's directory name in its Units, any issue body, each choice the task records as the user's, and any Measurement with its scripts;
+- the paths of this file, [review.md](../../rules/review.md), [scope.md](../../rules/scope.md), [project-rules.md](../../rules/project-rules.md), and, with a run brief, [run-brief.md](../../rules/run-brief.md);
 - every changed file, untracked files included, in reading order, with related files together, such as an interface and its implementations;
 - the callers and contracts to read with them;
 - the rule list, with the paths each file applies to and the checkout to read them from, and each conflict between two rules the task records;
@@ -101,9 +102,10 @@ A finding blocks when it has a location and evidence and is not `asserted`. Orde
 2. **Data integrity:** data loss, corruption, or a race that leaves state inconsistent.
 3. **Correctness:** a wrong result, a crash, or code that fails to build.
 4. **Rule conflict:** the requirement demands what an applicable rule forbids, as [project-rules.md — Conflicts with the work](../../rules/project-rules.md#conflicts-with-the-work) defines it. Its location is the code the two disagree on.
-5. **Requirement:** the change misses an outcome or a measured target that the requirement, the issue, or the user's request states for it.
+5. **Requirement:** the change misses an outcome or a measured target that the requirement, the issue, the user's request, or the unit's part of each outcome in any run brief states for it.
    - The finding quotes the outcome and gives the run, measurement, or code that shows the miss. Its location is the code where the outcome belongs.
-   - An outcome that the requirement narrows from the issue or the user's request blocks too, unless the task records that the user chose it.
+   - An outcome that the requirement narrows from the issue, the user's request, or the unit's part in the run brief blocks too, unless the task records that the user chose it.
+   - Code that follows the requirement where it disagrees with the run brief blocks too, unless the task records that the user chose it.
    - An outcome is not a miss when the author's intent names another change that delivers it, or a PR stacked with this one delivers it.
 6. **Cost:** unbounded or repeated work on a production path.
 7. **Project rule:** a rule from a file on the rule list, quoted, that the change breaks, including a rule that governs style or wording.
@@ -119,6 +121,7 @@ Every other finding is a note.
 4. List each file `skipped`, with its reason; each file left `unreviewed`, with its reason; and the number of changed files reviewed.
 5. List the rule files and conflicts, as the project-rules pass in [review.md — Code review](../../rules/review.md#code-review) says.
 6. List each candidate and suspect dropped under [Verify](#verify), with the evidence that refutes it or the Never report item it falls under.
-7. When nothing blocks, say so and name the passes that ran.
+7. With a run brief, give any evidence that [run-brief.md — Change](../../rules/run-brief.md#change) has an agent return.
+8. When nothing blocks, say so and name the passes that ran.
 
 Return `PASS` when nothing blocks, else `NEEDS CHANGES`.
