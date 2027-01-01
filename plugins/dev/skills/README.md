@@ -23,8 +23,9 @@ flowchart TD
   MER -- "the user chose no change" --> NOCH([item ends with no change])
 
   ISS --> SPL["autopilot's main agent: split into units, route each"]
-  SPL -- "plan-backed unit" --> PLN["one planner per unit: design-feature on it"] --> PL
-  SPL -- "direct-edit unit" --> ED
+  SPL --> ABRF["for two or more units: run brief"]
+  ABRF -- "plan-backed unit" --> PLN["one planner per unit: design-feature on it"] --> PL
+  ABRF -- "direct-edit unit" --> ED
   SPL -- "design-system document, or a shared-environment write" --> STOP2
   PLN -- "wrong split" --> SPL
   PLN -- "direct edit after all: edit points" --> ED
@@ -32,9 +33,9 @@ flowchart TD
 
   subgraph DESIGN["design-feature: one run when the user drives; autopilot joins at the files"]
     DG["changes and needs, then units"] --> SP["split each unit into PRs"] --> RT{route each unit}
-    RT --> BR["the user answers the brief"]
-    BR -- "plan-backed unit" --> PL["a stack of plans"]
-    BR -- "direct-edit unit" --> ED["one edit.md"]
+    RT --> BR["the user answers the brief"] --> BRF["for two or more units: run brief"]
+    BRF -- "plan-backed unit" --> PL["a stack of plans"]
+    BRF -- "direct-edit unit" --> ED["one edit.md"]
   end
 
   RT -- "design-system document, or a shared-environment write" --> STOP2
@@ -67,8 +68,9 @@ flowchart TD
 
   CP & PUB & STOP2 --> NU{another unit?}
   NU -- yes --> RUN
-  NU -- no --> FIN["report units, PRs, decisions, and what needs the user"]
-  FIN -- "a unit stopped" --> HO["continue with the user's answers; autopilot writes a handoff first"]
+  NU -- "no, and every unit of a run brief is delivered" --> CHK["check the outcomes; combined review for units that share a Base"] --> FIN
+  NU -- "no, otherwise" --> FIN["report units, PRs, decisions, and what needs the user"]
+  FIN -- "a unit or the outcome check stopped" --> HO["continue with the user's answers; autopilot writes a handoff first"]
   STOP1 --> HO
 
   classDef triage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
@@ -81,10 +83,10 @@ flowchart TD
   classDef io fill:#f1f5f9,stroke:#475569,color:#0f172a
   class IN,NOCH,WHO io
   class T1,T2,FB,MER,ISS,UFB triage
-  class DG,SP,RT,BR,PL,ED,SPL,PLN design
+  class DG,SP,RT,BR,BRF,ABRF,PL,ED,SPL,PLN design
   class RV,AA,EF,RP plan
   class WT,EX,MCK,FIX,PUB direct
-  class RF,RC,PRV,RCH review
+  class RF,RC,PRV,RCH,CHK review
   class STOP1,STOP2,HO stop
   class CP,FIN done
   style TRIAGE fill:#eff6ff,stroke:#2563eb

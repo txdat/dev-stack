@@ -40,6 +40,6 @@ The header is the `<Key>: <value>` lines between the title and the first `##` he
 
 Optional sections: `## Context`, `## Affected Existing Tests` (how to find them and the expected effect). Omit Design Decisions when there are none. A DD may carry a fenced pseudo code block after its fields ([artifact.md — Pseudo code](artifact.md#pseudo-code)).
 
-IDs are `AC`, `TC`, `ST`, `PC`, and `DD`, numbered from 1, never renumbered or reused. Declare each at the start of a line in its own section, outside code fences. List IDs one by one, never as ranges. Cite only this plan's IDs; refer to other artifacts by path. Each TC proves exactly one AC, and every AC, TC, and ST is linked.
+IDs are `AC`, `TC`, `ST`, `PC`, and `DD`, numbered from 1, never renumbered or reused. Declare each at the start of a line in its own section, outside code fences. List IDs one by one, never as ranges. Cite only this plan's IDs; refer to other artifacts by path. The one exception is an `O-n` after its [run brief](run-brief.md#use)'s path. Each TC proves exactly one AC, and every AC, TC, and ST is linked.
 
 The gate checks this shape at review-feature and review-code. At review-feature it also requires each AC's `Source:`, `Success:`, and `Failure:`, each TC's `Fixture:`, `Action:`, and `Expected:`, and each DD's `Options:`, `Choice:`, and `Why:`. Each of these fields must carry a value, on the lines after the declaration and before the next ID declaration, `##` heading, or unindented line that is not a field.

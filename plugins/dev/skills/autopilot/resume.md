@@ -2,6 +2,8 @@
 
 A resume invokes autopilot with `<handoff path> <answers>`, or with the path alone when the handoff awaits no answer, such as a checkpoint of a lost session. It takes the options, any brief, and state from the handoff and labels the answers as the user's.
 
+An answer that changes the run brief goes through [run-brief.md — Change](../../rules/run-brief.md#change) first.
+
 It checks the state under [handoff — Resume](../handoff/SKILL.md#resume), then continues at the step that stopped, or the step a checkpoint has in progress:
 
 - **Triage:** continue [Triage](SKILL.md#1-triage) at the step that stopped, on each item that has not finished it. Then run each later step on every item, skipping create-issue when the handoff has `#N`, and continue to [Design](SKILL.md#2-design).
@@ -15,6 +17,7 @@ It checks the state under [handoff — Resume](../handoff/SKILL.md#resume), then
   - **The unit holds another unit's changes:** the revise step below removes them from the stopped plan. Run [Split](SKILL.md#split) and [Write the units](SKILL.md#write-the-units) on them, and deliver the units that result.
   - **The unit needs a change of a unit whose delivery has not started:** the revise step adds that change to the stack. Then update the other unit under the Wrong split item of [Write the units](SKILL.md#write-the-units).
   - **The unit needs a change of a unit whose delivery has started:** the plan stays stopped until that unit's PRs merge into Base and the user resumes the run. The revise step then plans against the merged change.
+- **Outcome check:** when the check in [run-stack](../run-stack/SKILL.md#check-the-outcomes) stopped the run, settle it with the answer under [run-brief.md — Check the outcomes](../../rules/run-brief.md#check-the-outcomes). Each change that waits on no merge goes through [Split](SKILL.md#split), [Write the units](SKILL.md#write-the-units), and [Deliver](SKILL.md#3-deliver). Unless a change still waits on a merge, Deliver's run-stack then runs the check again. When no change went through Deliver and none waits on a merge, run the check here.
 - **Sent back:** when an answer changes a direct-edit unit's route or splits it, or the handoff records an unfinished send-back, run [direct-edit.md — Send back to design-feature](../run-stack/direct-edit.md#send-back-to-design-feature). Then deliver every unit it returns.
 
 Before publication, approved plans stay frozen under [plan-changes.md](../../rules/plan-changes.md). Run [plan-backed.md](../run-stack/plan-backed.md)'s revise step on the stopped plan and each plan above it that the answers change, where unapproved. Give it the stop's findings, the user's answers, and the main agent's choices from [Decisions](decisions.md) labeled as autopilot's, stating that the planner decides the rest for the user under Decisions.

@@ -97,7 +97,7 @@ Claude Code runs an agent as `dev:<name>`. The other harnesses start one under t
 | Diagnose a bug | [inspector](plugins/dev/agents/inspector.md) |
 | Design or revise plans and design documents | [planner](plugins/dev/agents/planner.md) |
 | Review a plan or design document (review-feature, review-system, review-infra) | [plan-reviewer](plugins/dev/agents/plan-reviewer.md) |
-| Review code (review-code, review-change, project-instruction review) | [code-reviewer](plugins/dev/agents/code-reviewer.md) |
+| Review code (review-code, review-change, project-instruction review, combined review) | [code-reviewer](plugins/dev/agents/code-reviewer.md) |
 
 ## Layout
 

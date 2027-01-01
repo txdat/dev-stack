@@ -20,29 +20,36 @@ The user invoking or asking for run-stack authorizes each unit's pushes and pull
 
 This session is the main agent for every unit.
 
-After the last unit, report each unit under its lane's report, stopped units first.
+After the last unit, run [Check the outcomes](#check-the-outcomes), then report each unit under its lane's report, stopped units first.
+
+## Check the outcomes
+
+When the units' files cite a [run brief](../../rules/run-brief.md) and every unit it lists is delivered, check the delivered units against it under [run-brief.md — Check the outcomes](../../rules/run-brief.md#check-the-outcomes). Report its path and a table with columns Outcome, Units, Result, and Evidence, `user-check` steps included. When a unit it lists is not delivered, report the outcomes as unchecked and name that unit.
+
+While a change waits on a merge under that section, never run the check; report it as still stopped, with each such change and its PR.
 
 ## Checkpoints
 
-Write a [checkpoint](../handoff/SKILL.md#checkpoint) before the first unit starts and after each unit's lane ends. It records the units in order, each with its path and its state: delivered with its PRs, not started, in progress, or stopped with its reason.
+Write a [checkpoint](../handoff/SKILL.md#checkpoint) before the first unit starts and after each unit's lane ends, and after the outcome check with its results. It records the units in order, each with its path and its state: delivered with its PRs, not started, in progress, or stopped with its reason.
 
 When run-stack runs outside autopilot:
 
-- Once every unit is delivered, delete the checkpoint under [handoff — Resume](../handoff/SKILL.md#resume).
-- When a unit is left, keep the checkpoint and report its path; the user continues in a new session with [Resume](#resume).
+- Once every unit is delivered and the outcome check is not stopped, delete the checkpoint under [handoff — Resume](../handoff/SKILL.md#resume).
+- When a unit is left or the outcome check is stopped, keep the checkpoint and report its path; the user continues in a new session with [Resume](#resume).
 
 ## Resume
 
 `run-stack <handoff path> [<answers>]` continues a run from its handoff, `docs/handoff/<session-id>.md`, with the answers labeled as the user's. It takes no unit path or option beside it.
 
 1. When the handoff's `Skill:` lines name autopilot, report `autopilot <handoff path>` as the way to continue, and start nothing.
-2. Check the state under [handoff — Resume](../handoff/SKILL.md#resume).
+2. Check the state under [handoff — Resume](../handoff/SKILL.md#resume). An answer that changes the run brief goes through [run-brief.md — Change](../../rules/run-brief.md#change) before any unit continues.
 3. Take the units of `Current Plan` in its order, skipping each delivered one:
    - A unit not started or in progress runs in its lane.
    - A stopped unit continues with the user's answer, under [plan-backed.md — Continue after a stop](plan-backed.md#continue-after-a-stop) or [direct-edit.md — Stop](direct-edit.md#stop).
    - A unit stopped by a failed command, which waits for no answer, retries at the step that stopped.
    - A stopped unit without the answer it waits for stays stopped, and the report lists it again.
-4. Once every unit is delivered, also delete the handoff it resumed from.
+4. When the outcome check had stopped, this step replaces the check after the last unit. Settle the stop with the answer under [run-brief.md — Check the outcomes](../../rules/run-brief.md#check-the-outcomes). Run [design-feature](../design-feature/SKILL.md) on each change that waits on no merge, with the run brief's path, add the new unit to `Current Plan`, and run its lane. Then, unless a change still waits on a merge, run [Check the outcomes](#check-the-outcomes) again.
+5. Once every unit is delivered and the outcome check is not stopped, also delete the handoff it resumed from.
 
 ## Questions
 
