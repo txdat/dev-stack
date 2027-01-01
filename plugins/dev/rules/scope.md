@@ -2,7 +2,7 @@
 
 The plan-backed workflow covers application code and developer tooling other than this dev flow, with their tests, including refactors. It applies in these cases:
 
-- The user invokes [design-feature](../skills/design-feature/SKILL.md), or [autopilot](../skills/autopilot/SKILL.md), which runs it. Each unit is then routed under [Route](#route).
+- The user invokes [design-feature](../skills/design-feature/SKILL.md), or [autopilot](../skills/autopilot/SKILL.md) or [autopilot-design](../skills/autopilot-design/SKILL.md), which run it. Each unit is then routed under [Route](#route).
 - The user invokes a later phase on a plan: review-feature, execute-feature, review-code, or create-pr.
 - The user invokes [run-stack](../skills/run-stack/SKILL.md), which delivers routed units.
 

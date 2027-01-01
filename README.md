@@ -78,6 +78,7 @@ Claude Code is the reference harness. These differences affect how you use the o
 | Rebuild an open PR chain so one merge does not force rebases, on request only | [rebase-pr-stack](plugins/dev/skills/rebase-pr-stack/SKILL.md) |
 | Deliver routed units, a stack of plans or an `edit.md`, to PRs | [run-stack](plugins/dev/skills/run-stack/SKILL.md) |
 | Run the whole flow from an issue, a requirement, or this session's grill-me brief, auto-approving | [autopilot](plugins/dev/skills/autopilot/SKILL.md) |
+| Run autopilot's triage, design, plan review, and auto-approval only, and print the units for run-stack to deliver | [autopilot-design](plugins/dev/skills/autopilot-design/SKILL.md) |
 | Diagnose a bug and hand its fix to design-feature | [fix-bug](plugins/dev/skills/fix-bug/SKILL.md) |
 | Design/review system boundaries | [design-system](plugins/dev/skills/design-system/SKILL.md), [review-system](plugins/dev/skills/review-system/SKILL.md) |
 | Design/review an infrastructure runbook | [design-infra](plugins/dev/skills/design-infra/SKILL.md), [review-infra](plugins/dev/skills/review-infra/SKILL.md) |

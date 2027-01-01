@@ -72,6 +72,7 @@ const listener = (handlers: Map<string, Handler>, event: string) => {
 
 const SKILLS = [
   "autopilot",
+  "autopilot-design",
   "create-issue",
   "create-pr",
   "create-qa-checklist",

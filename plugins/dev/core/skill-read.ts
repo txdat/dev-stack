@@ -27,9 +27,9 @@ export const skillFromPath = (filePath: string): string => {
   return m?.[1] ?? "";
 };
 
-/** Whether `text` invokes an orchestrator (`autopilot` or `run-stack`). */
+/** Whether `text` invokes an orchestrator (`autopilot`, `autopilot-design`, or `run-stack`). */
 const isOrchestratorInput = (text: string): boolean =>
-  /^[ \t\n\v\f\r]*\/?(?:skill:(?:dev[:-])?|dev[:-])?(?:autopilot|run-stack)(?:[^a-z0-9_-]|$)/i.test(
+  /^[ \t\n\v\f\r]*\/?(?:skill:(?:dev[:-])?|dev[:-])?(?:autopilot(?:-design)?|run-stack)(?:[^a-z0-9_-]|$)/i.test(
     text.replace(/_/g, "-"),
   );
 

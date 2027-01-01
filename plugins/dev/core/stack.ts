@@ -83,7 +83,7 @@ const USAGE = [
   "record for each TC, at a commit between the review",
   "base and the Branch tip; it sets Status to reviewed and Tip to that tip. A needs-changes verdict",
   "at or past the limit stops the plan. The limit starts at 3; resume at or past the limit sets it to the current round plus 3.",
-  "autopilot records in the stack's log that run-stack --auto-approve drives the",
+  "autopilot records in the stack's log that run-stack --auto-approve or autopilot-design drives the",
   "stack; approve without --user refuses a plan of a stack without a claim. A second claim changes",
   "nothing, and a lock wait that runs out refuses. release removes the claim, and",
   "refuses a missing one.",
@@ -725,7 +725,7 @@ class Stack {
 
   /**
    * Sets a ready plan approved for the user when user is true, needing no autopilot claim, or
-   * auto-approved: the approval an agent records under dev-autopilot (run-stack --auto-approve),
+   * auto-approved: the approval an agent records under run-stack --auto-approve or autopilot-design,
    * kept apart from the user's approved. Spec stays, so the gates still bind the approval to the
    * reviewed spec.
    */

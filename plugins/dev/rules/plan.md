@@ -17,7 +17,7 @@ Read only the files a step needs:
 
 ## Sequence
 
-design-feature → review-feature → user sets `Status: approved` or runs `dev-stack.js approve --user` (or run-stack `--auto-approve` sets `auto-approved`) → execute-feature → review-code → create-pr
+design-feature → review-feature → user sets `Status: approved` or runs `dev-stack.js approve --user` (or run-stack `--auto-approve` or autopilot-design sets `auto-approved`) → execute-feature → review-code → create-pr
 
 | Status | Set by |
 |---|---|

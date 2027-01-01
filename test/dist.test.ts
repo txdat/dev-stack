@@ -83,6 +83,7 @@ test("the build emits JavaScript and copies the plugin's files", () => {
     "opencode/package.json",
     "bin/hook.js",
     "rules/CORE.md",
+    "skills/autopilot-design/SKILL.md",
     "skills/run-stack/SKILL.md",
     "agents/planner.md",
     "agents/plan-reviewer.md",

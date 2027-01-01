@@ -74,7 +74,7 @@ The resumed session's first snapshot carries over everything in the old one that
 
 ## Checkpoint
 
-A checkpoint is a snapshot the main agent writes while it goes on working, at the points [autopilot](../autopilot/SKILL.md#2-design), [run-stack](../run-stack/SKILL.md#checkpoints), and [direct-edit.md](../run-stack/direct-edit.md) name. It fills the whole [Template](#template), with what those files list.
+A checkpoint is a snapshot the main agent writes while it goes on working, at the points [autopilot](../autopilot/SKILL.md#2-design), [autopilot-design](../autopilot-design/SKILL.md#2-review-and-approve), [run-stack](../run-stack/SKILL.md#checkpoints), and [direct-edit.md](../run-stack/direct-edit.md) name. It fills the whole [Template](#template), with what those files list.
 
 Give the path of a plan or an `edit.md` instead of repeating what it or its stack log holds. Each checkpoint keeps what earlier ones recorded and still holds.
 
