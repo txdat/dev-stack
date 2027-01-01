@@ -6,7 +6,7 @@ All notable changes to the `dev` plugin are recorded here. Versions follow the p
 
 ### Changed
 
-- **Direct edit or plan by risk:** a unit that fits one PR is `contained`, and takes a direct edit, unless its change is irreversible, or touches concurrency, security, payment calculation, the data schema, an incompatible or outside API contract, or a call to an external service that no sandbox can check. It used to be `contained` only within one module, with no change to a contract, data model, dependency, or rollout behavior (`rules/scope.md`).
+- **Direct edit or plan by risk:** a unit that fits one PR is `contained`, and takes a direct edit, unless its change is irreversible, or touches concurrency, security, payment calculation, the data schema, an incompatible or outside API contract, or a call to an external service when no test environment of it that the team manages can check the change. It used to be `contained` only within one module, with no change to a contract, data model, dependency, or rollout behavior (`rules/scope.md`).
 - **Results kept by an optimization:** when a `fix`, `feature`, or `refactor` with a Measurement must keep results identical, its `edit.md` names a test that passes both before and after the change. A new one goes in a `test(update)` commit before the change.
 
 ## [1.4.10] - 2027-01-01

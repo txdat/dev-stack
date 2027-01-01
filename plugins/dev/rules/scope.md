@@ -41,7 +41,7 @@ A change is contained unless one of these holds. One that the agent cannot rule 
 - **Payment:** it changes how an existing flow calculates what a customer pays or the tax on it, such as the order in which vouchers and service charge apply.
 - **Data schema:** it needs a migration or backfill, adds a required field or unique index, or renames, retypes, removes, or redefines a stored field.
 - **API contract:** it breaks a deployed version of another app, such as by rejecting a request that version can still send, or changes a contract used outside this repository.
-- **External service:** it changes what is sent to, or how it calls, a service outside this repository or another deployment, and no sandbox or test environment of that service can check the change.
+- **External service:** it changes what is sent to, or how it calls, a service outside this repository or another deployment, and no test environment of that service that the project's own team manages can check the change. A mock, or a sandbox the provider runs, does not count, even through the team's own account or staging.
 
 These do not by themselves meet the condition named:
 
