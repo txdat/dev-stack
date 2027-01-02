@@ -1,6 +1,6 @@
 # Repository Audit Criteria
 
-Use this checklist for read-only audits of `dev-stack` prose, `plugins/dev/core/` TypeScript, harness adapters, the `claude-acp` package, and their contract alignment. Existing authoring and code rules remain owned by [AGENTS.md](../AGENTS.md); this document adds the pass/fail audit criteria and evidence tests without restating those rules.
+Use this checklist for read-only audits of `dev-stack` prose, `plugins/dev/core/` TypeScript, harness adapters, and their contract alignment. Existing authoring and code rules remain owned by [AGENTS.md](../AGENTS.md); this document adds the pass/fail audit criteria and evidence tests without restating those rules.
 
 Every audit checks against two goals: [AGENTS.md — Goal](../AGENTS.md#goal) for prose, and the thinnest footprint and fastest tool call in [AGENTS.md — Code](../AGENTS.md#code) for code.
 
@@ -76,19 +76,6 @@ Group `core/` and `bin/` inspection into four subsystems:
 | **C10** | Thinnest footprint | Meets the thinnest footprint in [AGENTS.md — Code](../AGENTS.md#code). Each removal candidate names the tests that prove behavior is unchanged and its net line count. | Code of a kind the owner lists, such as an unused export. |
 | **C11** | Fastest tool call | Meets the fastest tool call in [AGENTS.md — Code](../AGENTS.md#code). A latency claim cites a timed run of the same calls before and after. | A tool call, given as hook input, that starts a process or reads a file although its tool name and arguments rule it out. |
 
-### The `claude-acp` package
-
-Scope: `plugins/claude-acp/`, whose consumer is the ACP client of pi-swarm (`src/runtime/acp-*.ts` in a pi-swarm checkout). Its baseline is the package's own commands in [AGENTS.md — Commands](../AGENTS.md#commands), since `npm run check` only lints it, and its code lines, `cat plugins/claude-acp/src/*.ts | wc -l`.
-
-| ID | Criterion | Pass | Fail |
-|---|---|---|---|
-| **A1** | Turn and process lifecycle | Every prompt gets one answer, a cancel reaches only its own turn, and no process outlives a close or a kill, except the limits its README lists. | A lost or double answer, usage counted twice, or a surviving process outside those limits. |
-| **A2** | Cache-stable prefix | Within a session, each request keeps the previous request's tools, system prompt, and messages as its prefix, across turns, effort and model switches, added prompts, and a resume. Workers in different directories send identical tools and system prompts. | Any byte that differs before the appended messages. |
-| **A3** | Smallest prompt | The first request holds only what a worker uses, within the limit in `test/e2e/prompt.test.ts`. | A tool, skill, or instruction that no worker task needs. |
-| **A4** | Footprint and speed | C10 holds, with the Claude Agent SDK as the only runtime dependency. A latency claim cites repeated runs of `dist/` before and after. | Code of a kind C10 fails, or an unmeasured speed claim. |
-
-Prove A2 and A3 with the request bodies that `test/e2e/fake-api.ts` records. They show what the CLI sends, not that the real cache hits; report a claim about real hits as unverified without the `cachedReadTokens` of a live run.
-
 ## 4. Prose <-> Core contract alignment
 
 | ID | Criterion | Check |
@@ -108,8 +95,7 @@ Run full audits read-only, with one agent, the auditor, for the whole audit. The
 2. Prose (section 2).
 3. `core/` and `bin/`, one subsystem at a time (section 3).
 4. The adapters, `scripts/*.ts`, and manifests (C6, C7, C11).
-5. The `claude-acp` package (A1-A4).
-6. The cross-checks X1-X6 and C10, which span every subsystem.
+5. The cross-checks X1-X6 and C10, which span every subsystem.
 
 The audit report is one deduplicated list: before filing a finding, the auditor matches it against the report and the accepted exceptions in section 6. One root cause is one finding; a symptom of a filed cause extends that finding. Report before editing. Keep code fixes and prose fixes separate; prose edits follow [AGENTS.md — Changing rules](../AGENTS.md#changing-rules).
 
